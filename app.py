@@ -5,11 +5,12 @@ from html import escape
 import pandas as pd
 import streamlit as st
 
+import auth
 import config
 import prep_esco
 import ui
 from engine import curriculum_gap, excel_exporter, foresight_radar, roadmap_recommender
-from engine.catalog import DOMAINS, FACULTIES
+from engine.catalog import DOMAINS, FACULTIES, FUTURE_SKILLS, OBSOLETE_TERMS
 from engine.thesaurus_search import Thesaurus, ingest_ads
 
 REQUIRED_COLUMNS = {
@@ -18,8 +19,8 @@ REQUIRED_COLUMNS = {
     "resources": ["path_id", "resource"],
 }
 
-st.set_page_config(page_title=st.session_state.get("brand", config.BRAND_NAME), page_icon="🧭", layout="wide",
-                   initial_sidebar_state="expanded")
+st.set_page_config(page_title=st.session_state.get("brand", config.BRAND_NAME) if auth.is_admin()
+                   else config.BRAND_NAME, page_icon="🧭", layout="wide", initial_sidebar_state="expanded")
 st.html(f"<style>{(config.ROOT / 'assets' / 'style.css').read_text(encoding='utf-8')}</style>")
 
 
@@ -73,14 +74,16 @@ thesaurus, meta = load_thesaurus()
 
 with st.sidebar:
     brand_slot = st.empty()
-    offline = st.toggle("وضع العرض الآمن (Demo Offline)", value=True)
+    offline = st.toggle("وضع العرض الآمن (Demo Offline)", value=True, key="offline") if auth.is_admin() else True
     status_slot = st.empty()
-    brand = st.selectbox("اسم البراند المقترح", config.BRAND_OPTIONS, key="brand")
+    brand = (st.selectbox("اسم البراند المقترح", config.BRAND_OPTIONS, key="brand")
+             if auth.is_admin() else config.BRAND_NAME)
     brand_slot.html(f'<div class="side-brand">{ui.logo(38)}<div>{escape(brand)}'
                     f'<small>لوحة التحكم التنفيذية</small></div></div>')
     ui.html('<div class="side-stats">' + "".join(
         f"<div><span>{label}</span><b>{meta[key]:,}</b></div>"
         for label, key in (("الوظائف", "occupations"), ("المهارات", "skills"), ("العلاقات", "relations"))) + "</div>")
+    auth.sidebar_panel()
 
 data = load_foresight(offline)
 patents = load_patents()
@@ -112,30 +115,55 @@ radar_tab, market_tab, gap_tab, path_tab, export_tab = st.tabs(
      ":material/dataset: التصدير والنموذج المؤسسي"])
 
 with radar_tab:
+    first, base, last = data["years"][0], data["years"][-5], data["years"][-1]
+    period = ui.isolate(f"{base}–{last}")
+    counts_by_domain = {d: entry["counts"] for d, entry in data["domains"].items()}
+    if data["source"] == "illustrative":
+        ui.html(f'<div class="notice">{ui.icon("alert")}<span><b>بيانات استرشادية — غير مسحوبة من OpenAlex.</b> '
+                f'تاريخ أول نسخة كاش: {ui.ltr(config.ILLUSTRATIVE_CACHE_DATE)}</span></div>')
     top = radar.iloc[0]
     fastest = radar.loc[radar["CAGR"].idxmax()]
     cautious = int(radar["التصنيف"].isin(["منحسرة", "معرضة للتشبع"]).sum())
     ui.kpi_row(
         ui.render_kpi_card("أعلى زخم", top["المجال"], f"{top['مؤشر الزخم']:.1f} من 100", "up", top["التصنيف"]),
-        ui.render_kpi_card("أسرع نمو سنوي", f"{fastest['CAGR']:.1%}", fastest["المجال"], "info", "CAGR لآخر 4 سنوات"),
+        ui.render_kpi_card("أسرع نمو سنوي", f"{fastest['CAGR']:.1%}", fastest["المجال"], "info",
+                           f"CAGR {period}: من {counts_by_domain[fastest['domain_id']][-5]:,} "
+                           f"إلى {fastest['أحدث عدد']:,}"),
         ui.render_kpi_card("مجالات تحتاج حذرًا", f"{cautious:,}", "تشبع أو انحسار", "down", "تراجع أو تباطؤ النمو"),
         ui.render_kpi_card("مصدر البيانات", source_label, "مباشر" if live else "Cache",
-                           "up" if live else "warn", f"من {data['years'][0]} إلى {data['years'][-1]}"))
+                           "up" if live else "warn", f"من {first} إلى {last}"))
     ui.html(f'<div class="explain"><span><b>مؤشر الزخم</b> (من 100): درجة مركبة، 70% من النمو و30% من التسارع (تغيّر معدل النمو بين آخر سنتين وما قبلهما)'
             f'{"، مع وزن 30% للبراءات عند توفرها" if patents else ""}.</span>'
-            f'<span><b>{ui.ltr("CAGR")}</b>: معدل النمو السنوي المركب في عدد المنشورات خلال آخر 4 سنوات.</span></div>')
+            f'<span><b>{ui.ltr("CAGR")}</b>: معدل النمو السنوي المركب لعدد المنشورات على 4 سنوات '
+            f'({ui.ltr(f"{base}–{last}")})، وليس على كامل السلسلة.</span></div>')
+    with st.expander("كيف نحسب المؤشرات؟"):
+        st.code(f"""CAGR         = (N{last} / N{base}) ^ (1/4) - 1
+recent       = (N{last} / N{last - 2}) ^ (1/2) - 1
+previous     = (N{last - 2} / N{base}) ^ (1/2) - 1
+acceleration = recent - previous                  (percentage points)
+
+g = clip((CAGR + 0.10) / 0.60, 0, 1)              (-10% .. +50%)
+a = clip((acceleration + 0.30) / 0.60, 0, 1)      (-30 .. +30 points)
+momentum = 100 x (0.7 g + 0.3 a)
+
+with patents: 0.7 x publications momentum + 0.3 x patents momentum""", language=None)
+        st.markdown("التسارع: نمو آخر سنتين ناقص نمو السنتين السابقتين، ووحدته **نقطة مئوية**. "
+                    "إذا كان عدد سنة البداية صفرًا يُحتسب النمو صفرًا.")
+        st.markdown("**تنبيه:** الأوزان والحدود وعتبات التصنيف اختيارات تصميمية أولية لم تُتحقق تجريبيًا بعد.")
     st.caption(config.FORECAST_NOTICE + " براءات الاختراع: "
                + ("مدمجة من data/user/patents.csv." if patents else "غير مدمجة بعد (تحتاج مصدرًا مرخصًا)."))
     ui.section("مؤشر الزخم حسب المجال", "radar")
     st.plotly_chart(ui.momentum_chart(radar), width="stretch", config={"displayModeBar": False})
-    ui.table(["المجال", "أحدث عدد", "CAGR", "التسارع", "الزخم", "التصنيف"], [
-        [escape(r["المجال"]), f"{r['أحدث عدد']:,}", ui.ltr(f"{r['CAGR']:.1%}"), ui.ltr(f"{r['التسارع']:+.1%}"),
+    ui.table(["المجال", f"N{base}", f"N{last}", f"CAGR {period}", "التسارع (نقطة مئوية)", "الزخم", "التصنيف"], [
+        [escape(r["المجال"]), f"{counts_by_domain[r['domain_id']][-5]:,}", f"{r['أحدث عدد']:,}",
+         ui.ltr(f"{r['CAGR']:.1%}"), ui.ltr(f"{r['التسارع'] * 100:+.1f}"),
          f"<b>{r['مؤشر الزخم']:.1f}</b>", ui.pill(r["التصنيف"], ui.CATEGORY_TONE[r["التصنيف"]])]
         for r in radar.to_dict("records")], full=True)
     ui.section("مسار مجال بعينه", "route")
     domain = st.selectbox("تفاصيل مجال", list(data["domains"]), format_func=lambda d: DOMAINS.get(d, (d,))[0])
     counts = data["domains"][domain]["counts"]
-    st.plotly_chart(ui.trend_chart(data["years"], counts, foresight_radar.project(counts, data["years"][-1])),
+    st.plotly_chart(ui.trend_chart(data["years"], counts, foresight_radar.project(counts, data["years"][-1]),
+                                   "استرشادي" if data["source"] == "illustrative" else "مرصود"),
                     width="stretch", config={"displayModeBar": False})
 
 with market_tab:
@@ -168,11 +196,21 @@ with market_tab:
             ui.table(["الوجه", "القيمة"], rows)
 
     ui.section("محرك جمع بيانات متعدد المصادر", "layers")
-    st.caption("ارفع ملفات CSV من مصادر مرخصة (عمود text إلزامي، وsource وcountry اختياريان).")
-    uploads = st.file_uploader("إعلانات وظائف", type="csv", accept_multiple_files=True)
+    uploads = []
+    if auth.is_admin():
+        ui.html(f'<div class="explain"><span>ملفات CSV من مصادر مرخصة: عمود {ui.ltr("text")} إلزامي، '
+                f'والعمودان {ui.ltr("source")} و {ui.ltr("country")} اختياريان.</span></div>')
+        ui.html(f'<div class="notice">{ui.icon("alert")}<span><b>لا ترفع أي بيانات شخصية أو أرقام هواتف</b>، '
+                f'التزامًا بقانون حماية البيانات الشخصية رقم 151 لسنة 2020.</span></div>')
+        for upload in st.file_uploader("استيراد إعلانات وظائف", type="csv", accept_multiple_files=True,
+                                       max_upload_size=config.MAX_UPLOAD_MB) or []:
+            if upload.size > config.MAX_UPLOAD_MB * 1024 * 1024:
+                st.error(f"الملف {upload.name} أكبر من {config.MAX_UPLOAD_MB} ميجابايت ولم يُستورد.")
+            else:
+                uploads.append(upload)
     frames = [pd.read_csv(config.PROCESSED_DIR / "market_snapshot.csv")]
     try:
-        frames += [pd.read_csv(f) for f in uploads or []]
+        frames += [pd.read_csv(f) for f in uploads]
         ads = ingest_ads(*frames)
     except (ValueError, UnicodeDecodeError) as error:
         st.error(f"تعذر قراءة الملف: {error}")
@@ -221,7 +259,17 @@ with gap_tab:
         ui.section("التوصيات", "route")
         for item in result["recommendations"]:
             st.markdown(f"- {item}")
-        st.download_button("تنزيل تقرير A4", branded(curriculum_gap.report_html(result, course, NOTE), brand),
+        skills_total = len(result["covered"]) + len(result["missing"])
+        sample = "التجريبي " if meta["mode"] == "demo" else ""
+        limits = (
+            f"المهارات الـ {skills_total} مأخوذة من قائمة منفصلة تضم {len(FUTURE_SKILLS)} مهارة مستقبلية موسومة "
+            f"بالكلية (وليست من مكنز الـ {meta['skills']:,} {sample}). المطابقة بالكلمات المفتاحية دون أوزان "
+            f"للكليات. تقيس النتيجة نص مقرر واحد (المثال المعروض مقرر تمهيدي) وتحتاج مراجعة أستاذ متخصص. "
+            f"قائمة «المحتوى المتقادم» ({len(OBSOLETE_TERMS)} مصطلحات) أولية ومُعدّة يدويًا بانتظار اعتماد "
+            f"لجان الأقسام.")
+        ui.html(f'<div class="notice">{ui.icon("alert")}<span><b>حدود النتيجة:</b> {escape(limits)}</span></div>')
+        report = curriculum_gap.report_html(result, course, f"{NOTE} حدود النتيجة: {limits}")
+        st.download_button("تنزيل تقرير A4", branded(report, brand),
                            "curriculum_report.html", "text/html", icon=":material/download:")
 
 with path_tab:
@@ -279,7 +327,9 @@ with path_tab:
 
 with export_tab:
     ui.section("تصدير المكنز", "layers")
-    if st.button("تجهيز ملف Excel", icon=":material/table_view:"):
+    if not auth.is_admin():
+        st.caption("تصدير المكنز الكامل متاح للمشرف فقط.")
+    elif st.button("تجهيز ملف Excel", icon=":material/table_view:"):
         st.download_button("تنزيل .xlsx", build_excel(meta["mode"]), "thesaurus.xlsx",
                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                            icon=":material/download:")
@@ -290,5 +340,6 @@ with export_tab:
         [ui.ltr("Freemium B2C"), "الطلاب والباحثون عن عمل", ui.pill("مجاني مع خدمات مدفوعة")],
     ])
 
-ui.html(f'<div class="site-footer"><span>{escape(brand)} — {escape(config.INSTITUTION)}</span>'
-        f'<span>{ui.ltr(config.ESCO_ATTRIBUTION)}</span><span>{escape(config.ESCO_MODIFIED_NOTICE)}</span></div>')
+esco_note = (f'<span>{escape(config.ESCO_DEMO_FOOTER)}</span>' if meta["mode"] == "demo" else
+             f'<span>{ui.ltr(config.ESCO_ATTRIBUTION)}</span><span>{escape(config.ESCO_MODIFIED_NOTICE)}</span>')
+ui.html(f'<div class="site-footer"><span>{escape(brand)} — {escape(config.INSTITUTION)}</span>{esco_note}</div>')

@@ -6,6 +6,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 import config
+from engine.catalog import FACULTIES
 
 C = config.COLORS
 FONT = "Cairo, Segoe UI, Tahoma, Arial, sans-serif"
@@ -71,6 +72,11 @@ def counted(number, unit: str) -> str:
     return f"{number:,} {word}"
 
 
+def isolate(text: str) -> str:
+    """عزل اتجاه LTR داخل نص عربي عادي (LRI…PDI) حيث لا يمكن استخدام HTML."""
+    return f"\u2066{text}\u2069"
+
+
 def section(title: str, icon_name: str) -> None:
     html(f'<div class="section">{icon(icon_name)}<span>{escape(title)}</span></div>')
 
@@ -96,10 +102,10 @@ def table(headers: list, rows: list, full: bool = False) -> None:
 
 def hero(brand: str, pills: list) -> None:
     glass = "".join(f"<div><b>{escape(str(v))}</b>{escape(k)}</div>" for v, k in pills)
-    html(f'<div class="hero"><span class="badge">استشراف مهارات {ltr("2029–2031")} • النواة البحثية {ltr("TRL 5–6")}</span>'
+    html(f'<div class="hero"><span class="badge">استشراف مهارات {ltr("2029–2031")} • {ltr("TRL 4–5")} (نموذج أولي)</span>'
          f'<div class="hero-title">{logo()}<span>{escape(brand)}</span></div>'
-         f'<p>من رصد وظائف اليوم إلى استشراف مهارات الغد: مواءمة المناهج ومسارات التعلم لكل كليات '
-         f'{escape(config.INSTITUTION)}.</p><div class="glass">{glass}</div></div>')
+         f'<p>من رصد وظائف اليوم إلى استشراف مهارات الغد: مواءمة المناهج ومسارات التعلم لـ {len(FACULTIES)} كليات '
+         f'مشمولة في النموذج الأولي.</p><div class="glass">{glass}</div></div>')
 
 
 def _style(figure: go.Figure, height: int) -> go.Figure:
@@ -131,10 +137,10 @@ def momentum_chart(data) -> go.Figure:
     return _style(figure, 580)
 
 
-def trend_chart(years: list, counts: list, future: dict) -> go.Figure:
+def trend_chart(years: list, counts: list, future: dict, observed: str = "مرصود") -> go.Figure:
     figure = go.Figure()
-    series = [("مرصود", years, counts, C["teal"], "rgba(13,148,136,.12)", "solid"),
-              ("سيناريو استرشادي", [years[-1], *future], [counts[-1], *future.values()], C["sky"],
+    series = [(observed, years, counts, C["teal"], "rgba(13,148,136,.12)", "solid"),
+              ("سيناريو استرشادي لا تنبؤًا", [years[-1], *future], [counts[-1], *future.values()], C["sky"],
                "rgba(2,132,199,.07)", "dash")]
     for name, x, y, color, fill, dash in series:
         figure.add_scatter(x=x, y=y, name=name, mode="lines+markers", fill="tozeroy", fillcolor=fill,

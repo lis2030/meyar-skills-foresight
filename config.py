@@ -23,6 +23,10 @@ OPENALEX_URL = "https://api.openalex.org/works"
 FORESIGHT_YEARS = list(range(2019, 2026))
 GRADUATION_YEARS = list(range(2027, 2032))
 
+ILLUSTRATIVE_CACHE_DATE = "2026-12-26"
+MAX_UPLOAD_MB = 10
+ESCO_DEMO_FOOTER = "مهيأة لاستخدام تصنيف ESCO؛ البيانات المعروضة حاليًا عينة تجريبية"
+
 ILLUSTRATIVE_NOTICE = "بيانات استرشادية للعرض التوضيحي فقط، وليست قياسات حقيقية."
 FORECAST_NOTICE = (
     "الاستشراف مؤشر احتمالي مبني على اتجاهات النشر العلمي، وليس تنبؤًا مضمونًا، "

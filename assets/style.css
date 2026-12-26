@@ -101,6 +101,10 @@
 .stDownloadButton button:hover { background:#10325A; color:#fff; border-color:var(--teal); }
 [data-testid="stPlotlyChart"] { background:#fff; border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); overflow:hidden; }
 
+/* كتلة المعادلات بالإنجليزية */
+[data-testid="stCode"] { direction:ltr; text-align:left; }
+[data-testid="stCode"] code { display:block; }
+
 /* ---------- رفع الملفات: منطقة سحب وإفلات ---------- */
 [data-testid="stFileUploader"], [data-testid="stFileUploaderDropzone"] { width:100%; }
 [data-testid="stFileUploaderDropzone"] { flex-direction:column; align-items:center; justify-content:center; gap:8px;

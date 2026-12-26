@@ -177,8 +177,54 @@ def test_counted_follows_arabic_number_rules():
     assert [ui.counted(n, "month") for n in (3, 10.8, 42, 100)] == ["3 أشهر", "10.8 أشهر", "42 شهرًا", "100 شهر"]
 
 
-def test_app_runs_without_errors():
+def _app(password=None):
     from streamlit.testing.v1 import AppTest
 
-    app = AppTest.from_file(str(Path(config.ROOT) / "app.py"), default_timeout=60).run()
+    app = AppTest.from_file(str(Path(config.ROOT) / "app.py"), default_timeout=60)
+    if password:
+        app.secrets["ADMIN_PASSWORD"] = password
+    return app.run()
+
+
+def _admin_controls(app) -> tuple:
+    return (len(app.toggle), sum(s.label == "اسم البراند المقترح" for s in app.selectbox),
+            len(app.get("file_uploader")), sum(b.label == "تجهيز ملف Excel" for b in app.button))
+
+
+def _login(app, password):
+    next(t for t in app.text_input if t.label == "كلمة المرور").input(password)
+    next(b for b in app.button if b.label == "دخول").click()
+    return app.run()
+
+
+def test_app_runs_without_errors():
+    app = _app()
     assert not app.exception and not app.error
+    assert _admin_controls(app) == (0, 0, 0, 0)
+
+
+@pytest.mark.parametrize("configured, typed", [(None, "anything"), ("s3cret-سر", "wrong")])
+def test_admin_login_is_refused(configured, typed):
+    app = _login(_app(configured), typed)
+    assert not app.exception and _admin_controls(app) == (0, 0, 0, 0)
+    assert "is_admin" not in app.session_state or app.session_state["is_admin"] is False
+
+
+def test_admin_login_and_logout():
+    app = _login(_app("s3cret-سر"), "s3cret-سر")
+    assert not app.exception and app.session_state["is_admin"] is True
+    assert _admin_controls(app) == (1, 1, 1, 1)
+    next(b for b in app.button if b.label == "تسجيل خروج المشرف").click()
+    app.run()
+    assert not app.exception and _admin_controls(app) == (0, 0, 0, 0)
+
+
+def test_verify_password_fails_closed_when_secrets_raise(monkeypatch):
+    import auth
+
+    class Broken:
+        def get(self, _):
+            raise RuntimeError("no secrets file")
+
+    monkeypatch.setattr(auth.st, "secrets", Broken())
+    assert auth.verify_password("x") is False
