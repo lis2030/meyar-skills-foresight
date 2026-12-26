@@ -1,0 +1,8 @@
+data/raw/
+data/user/
+data/processed/*
+!data/processed/foresight_cache.json
+.streamlit/secrets.toml
+__pycache__/
+.pytest_cache/
+.venv/

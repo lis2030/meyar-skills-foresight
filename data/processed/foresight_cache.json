@@ -1,0 +1,183 @@
+{
+ "source": "illustrative",
+ "notice": "بيانات استرشادية للعرض التوضيحي فقط، وليست قياسات حقيقية.",
+ "years": [
+  2019,
+  2020,
+  2021,
+  2022,
+  2023,
+  2024,
+  2025
+ ],
+ "domains": {
+  "genai": {
+   "query": "large language model",
+   "counts": [
+    300,
+    500,
+    900,
+    1800,
+    9000,
+    24000,
+    41000
+   ]
+  },
+  "agents": {
+   "query": "LLM agent",
+   "counts": [
+    120,
+    150,
+    200,
+    280,
+    800,
+    2900,
+    8200
+   ]
+  },
+  "data": {
+   "query": "data science",
+   "counts": [
+    21000,
+    25000,
+    30000,
+    34000,
+    37000,
+    40000,
+    42500
+   ]
+  },
+  "cyber": {
+   "query": "cybersecurity",
+   "counts": [
+    9000,
+    11000,
+    13500,
+    16000,
+    19000,
+    22500,
+    26000
+   ]
+  },
+  "heritage": {
+   "query": "digital heritage",
+   "counts": [
+    1500,
+    1800,
+    2200,
+    2500,
+    2900,
+    3300,
+    3800
+   ]
+  },
+  "kg": {
+   "query": "knowledge graph",
+   "counts": [
+    2600,
+    3300,
+    4200,
+    5200,
+    6100,
+    7600,
+    9300
+   ]
+  },
+  "fintech": {
+   "query": "fintech",
+   "counts": [
+    2100,
+    3000,
+    4100,
+    5200,
+    6300,
+    7500,
+    8600
+   ]
+  },
+  "sustain": {
+   "query": "renewable energy",
+   "counts": [
+    42000,
+    47000,
+    54000,
+    60000,
+    66000,
+    72000,
+    77000
+   ]
+  },
+  "iot": {
+   "query": "internet of things",
+   "counts": [
+    24000,
+    27000,
+    30000,
+    31500,
+    32000,
+    32300,
+    32400
+   ]
+  },
+  "health": {
+   "query": "digital health",
+   "counts": [
+    4200,
+    7200,
+    9800,
+    11000,
+    12300,
+    14000,
+    15800
+   ]
+  },
+  "agtech": {
+   "query": "smart agriculture",
+   "counts": [
+    1200,
+    1700,
+    2400,
+    3200,
+    4100,
+    5300,
+    6700
+   ]
+  },
+  "edtech": {
+   "query": "educational technology",
+   "counts": [
+    11000,
+    15000,
+    16500,
+    16200,
+    16800,
+    17500,
+    18100
+   ]
+  },
+  "quality": {
+   "query": "higher education accreditation",
+   "counts": [
+    2300,
+    2350,
+    2420,
+    2400,
+    2450,
+    2500,
+    2520
+   ]
+  },
+  "web": {
+   "query": "web design",
+   "counts": [
+    6200,
+    6100,
+    5900,
+    5500,
+    5000,
+    4500,
+    4100
+   ]
+  }
+ }
+}
