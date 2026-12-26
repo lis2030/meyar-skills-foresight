@@ -169,6 +169,14 @@ def test_kpi_card_escapes_dynamic_text():
     assert not any(tag in card for tag in ("<b>", "<script>", "<i>", "<u>"))
 
 
+def test_counted_follows_arabic_number_rules():
+    import ui
+
+    assert [ui.counted(n, "hour") for n in (1, 2, 6, 11, 103)] == \
+        ["ساعة واحدة", "ساعتان", "6 ساعات", "11 ساعة", "103 ساعات"]
+    assert [ui.counted(n, "month") for n in (3, 10.8, 42, 100)] == ["3 أشهر", "10.8 أشهر", "42 شهرًا", "100 شهر"]
+
+
 def test_app_runs_without_errors():
     from streamlit.testing.v1 import AppTest
 

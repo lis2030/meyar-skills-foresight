@@ -18,7 +18,8 @@ REQUIRED_COLUMNS = {
     "resources": ["path_id", "resource"],
 }
 
-st.set_page_config(page_title=config.BRAND_NAME, page_icon="🧭", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title=st.session_state.get("brand", config.BRAND_NAME), page_icon="🧭", layout="wide",
+                   initial_sidebar_state="expanded")
 st.html(f"<style>{(config.ROOT / 'assets' / 'style.css').read_text(encoding='utf-8')}</style>")
 
 
@@ -74,7 +75,7 @@ with st.sidebar:
     brand_slot = st.empty()
     offline = st.toggle("وضع العرض الآمن (Demo Offline)", value=True)
     status_slot = st.empty()
-    brand = st.selectbox("اسم البراند المقترح", config.BRAND_OPTIONS)
+    brand = st.selectbox("اسم البراند المقترح", config.BRAND_OPTIONS, key="brand")
     brand_slot.html(f'<div class="side-brand">{ui.logo(38)}<div>{escape(brand)}'
                     f'<small>لوحة التحكم التنفيذية</small></div></div>')
     ui.html('<div class="side-stats">' + "".join(
@@ -120,6 +121,9 @@ with radar_tab:
         ui.render_kpi_card("مجالات تحتاج حذرًا", f"{cautious:,}", "تشبع أو انحسار", "down", "تراجع أو تباطؤ النمو"),
         ui.render_kpi_card("مصدر البيانات", source_label, "مباشر" if live else "Cache",
                            "up" if live else "warn", f"من {data['years'][0]} إلى {data['years'][-1]}"))
+    ui.html(f'<div class="explain"><span><b>مؤشر الزخم</b> (من 100): درجة مركبة، 70% من النمو و30% من التسارع (تغيّر معدل النمو بين آخر سنتين وما قبلهما)'
+            f'{"، مع وزن 30% للبراءات عند توفرها" if patents else ""}.</span>'
+            f'<span><b>{ui.ltr("CAGR")}</b>: معدل النمو السنوي المركب في عدد المنشورات خلال آخر 4 سنوات.</span></div>')
     st.caption(config.FORECAST_NOTICE + " براءات الاختراع: "
                + ("مدمجة من data/user/patents.csv." if patents else "غير مدمجة بعد (تحتاج مصدرًا مرخصًا)."))
     ui.section("مؤشر الزخم حسب المجال", "radar")
@@ -127,7 +131,7 @@ with radar_tab:
     ui.table(["المجال", "أحدث عدد", "CAGR", "التسارع", "الزخم", "التصنيف"], [
         [escape(r["المجال"]), f"{r['أحدث عدد']:,}", ui.ltr(f"{r['CAGR']:.1%}"), ui.ltr(f"{r['التسارع']:+.1%}"),
          f"<b>{r['مؤشر الزخم']:.1f}</b>", ui.pill(r["التصنيف"], ui.CATEGORY_TONE[r["التصنيف"]])]
-        for r in radar.to_dict("records")])
+        for r in radar.to_dict("records")], full=True)
     ui.section("مسار مجال بعينه", "route")
     domain = st.selectbox("تفاصيل مجال", list(data["domains"]), format_func=lambda d: DOMAINS.get(d, (d,))[0])
     counts = data["domains"][domain]["counts"]
@@ -175,8 +179,12 @@ with market_tab:
         ads = ingest_ads(frames[0])
     ads["المسمى الموحد"] = [thesaurus.analyze_ad(t)["المسمى الموحد"] for t in ads["text"].astype(str).head(2000)] + \
         [""] * max(len(ads) - 2000, 0)
-    st.caption("اللقطة المرفقة أمثلة استرشادية وليست إعلانات حقيقية.")
-    st.dataframe(ads, hide_index=True, width="stretch")
+    st.caption("اللقطة المرفقة أمثلة استرشادية وليست إعلانات حقيقية."
+               + (f" يعرض الجدول أول 100 إعلان من {len(ads):,}." if len(ads) > 100 else ""))
+    ui.table(["نص الإعلان", "المسمى الموحد", "الدولة", "المصدر"], [
+        [escape(str(r["text"])), escape(r["المسمى الموحد"]),
+         *(f'<span class="nowrap">{escape(str(r[k]))}</span>' for k in ("country", "source"))]
+        for r in ads.head(100).to_dict("records")])
 
 with gap_tab:
     ui.section("فحص توصيف مقرر أو لائحة", "file")
@@ -197,11 +205,15 @@ with gap_tab:
                                "مرتبة حسب الزخم"),
             ui.render_kpi_card("محتوى متقادم", f"{len(result['obsolete']):,}", "يحتاج مراجعة", "warn",
                                "مصطلحات مرصودة"))
+        ui.html(f'<div class="explain"><span>يعرض الجدول جميع المهارات: <b>{len(result["missing"]):,}</b> ناقصة '
+                f'ثم <b>{len(result["covered"]):,}</b> مغطاة.</span><span><b>الأولوية حسب مؤشر الزخم:</b> '
+                f'{ui.pill("عالية", "down")} 65 فأكثر، {ui.pill("متوسطة", "warn")} من 45 إلى أقل من 65، '
+                f'{ui.pill("عادية", "info")} أقل من 45. (تصنيف الرادار مبني على النمو، وهو مقياس مختلف.)</span></div>')
         ui.table(["المهارة", "الحالة", "مؤشر الزخم", "الأولوية"], [
-            [escape(s["المهارة"]), ui.pill(state, tone), f"{s['مؤشر الزخم']:.1f}",
+            [escape(s["المهارة"]), ui.pill(state, tone), f"<b>{s['مؤشر الزخم']:.1f}</b>",
              ui.pill(s["الأولوية"], ui.PRIORITY_TONE[s["الأولوية"]])]
             for state, tone, skills in (("ناقصة", "down", result["missing"]), ("مغطاة", "up", result["covered"]))
-            for s in skills])
+            for s in skills], full=True)
         if result["obsolete"]:
             ui.section("المحتويات المتقادمة", "alert")
             ui.table(["المصطلح", "المقترح"],
@@ -233,11 +245,13 @@ with path_tab:
                                                     momentum, user_data["courses"])
         feasible = roadmap["feasible"]
         ui.kpi_row(
-            ui.render_kpi_card("إجمالي الساعات", f"{roadmap['total_hours']:,}", f"{hours} ساعة أسبوعيًا", "info"),
-            ui.render_kpi_card("المدة المطلوبة", f"{roadmap['needed_months']}", "شهرًا", "info"),
-            ui.render_kpi_card("المتاح حتى التخرج", f"{roadmap['available_months']:,}",
+            ui.render_kpi_card("إجمالي الساعات", f"{roadmap['total_hours']:,}",
+                               f"{ui.counted(hours, 'hour')} أسبوعيًا", "info"),
+            ui.render_kpi_card("المدة المطلوبة", ui.counted(roadmap["needed_months"], "month"),
+                               f"بمعدل {ui.counted(hours, 'hour')} أسبوعيًا", "info"),
+            ui.render_kpi_card("المتاح حتى التخرج", ui.counted(roadmap["available_months"], "month"),
                                "الخطة ممكنة" if feasible else "زد ساعاتك", "up" if feasible else "down",
-                               f"شهرًا حتى يونيو {year}"))
+                               f"حتى يونيو {year}"))
         ui.timeline(roadmap["phases"], roadmap_recommender.PHASES[3], roadmap_recommender.PROJECT_HOURS)
         st.download_button("تنزيل خريطتي (A4)",
                            branded(roadmap_recommender.roadmap_html(roadmap, names[target], NOTE), brand),

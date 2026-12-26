@@ -53,6 +53,24 @@ def ltr(text) -> str:
     return f'<span class="ltr" dir="ltr">{escape(str(text))}</span>'
 
 
+_UNITS = {  # مفرد، مثنى، جمع (3-10)، تمييز منصوب (11-99)
+    "hour": ("ساعة", "ساعتان", "ساعات", "ساعة"),
+    "month": ("شهر", "شهران", "أشهر", "شهرًا"),
+}
+
+
+def counted(number, unit: str) -> str:
+    """العدد مع المعدود حسب قاعدة التمييز العربي."""
+    one, two, few, many = _UNITS[unit]
+    if number == 1:
+        return f"{one} {'واحدة' if unit == 'hour' else 'واحد'}"
+    if number == 2:
+        return two
+    last = int(number) % 100
+    word = few if 3 <= last <= 10 else many if last >= 11 else one
+    return f"{number:,} {word}"
+
+
 def section(title: str, icon_name: str) -> None:
     html(f'<div class="section">{icon(icon_name)}<span>{escape(title)}</span></div>')
 
@@ -69,16 +87,16 @@ def kpi_row(*cards: str) -> None:
     html(f'<div class="kpi-grid">{"".join(cards)}</div>')
 
 
-def table(headers: list, rows: list) -> None:
+def table(headers: list, rows: list, full: bool = False) -> None:
     """خلايا الصفوف HTML جاهز (استخدم escape/pill/ltr قبل التمرير)."""
     head = "".join(f"<th>{escape(h)}</th>" for h in headers)
     body = "".join("<tr>" + "".join(f"<td>{c}</td>" for c in row) + "</tr>" for row in rows)
-    html(f'<div class="card table-wrap"><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>')
+    html(f'<div class="card table-wrap{" full" if full else ""}"><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>')
 
 
 def hero(brand: str, pills: list) -> None:
     glass = "".join(f"<div><b>{escape(str(v))}</b>{escape(k)}</div>" for v, k in pills)
-    html(f'<div class="hero"><span class="badge">استشراف مهارات 2029–2031 • النواة البحثية TRL 5–6</span>'
+    html(f'<div class="hero"><span class="badge">استشراف مهارات {ltr("2029–2031")} • النواة البحثية {ltr("TRL 5–6")}</span>'
          f'<div class="hero-title">{logo()}<span>{escape(brand)}</span></div>'
          f'<p>من رصد وظائف اليوم إلى استشراف مهارات الغد: مواءمة المناهج ومسارات التعلم لكل كليات '
          f'{escape(config.INSTITUTION)}.</p><div class="glass">{glass}</div></div>')
@@ -87,11 +105,12 @@ def hero(brand: str, pills: list) -> None:
 def _style(figure: go.Figure, height: int) -> go.Figure:
     figure.update_layout(
         height=height, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(family=FONT, color=C["navy"], size=13), margin=dict(l=10, r=20, t=50, b=10),
-        legend=dict(orientation="h", y=1.02, yanchor="bottom", x=1, xanchor="right", title_text=""),
+        font=dict(family=FONT, color=C["navy"], size=15), margin=dict(l=10, r=20, t=50, b=10),
+        legend=dict(orientation="h", y=1.02, yanchor="bottom", x=1, xanchor="right", title_text="", font=dict(size=15)),
         hoverlabel=dict(bgcolor="#FFFFFF", bordercolor=C["border"], font=dict(family=FONT, color=C["navy"])))
-    figure.update_xaxes(showgrid=False, zeroline=False)
-    figure.update_yaxes(gridcolor=C["border"], zeroline=False)
+    ticks = dict(family=FONT, color=C["navy"], size=15)
+    figure.update_xaxes(showgrid=False, zeroline=False, tickfont=ticks)
+    figure.update_yaxes(gridcolor=C["border"], zeroline=False, tickfont=ticks)
     return figure
 
 
@@ -103,10 +122,13 @@ def momentum_chart(data) -> go.Figure:
         figure.add_bar(x=part["مؤشر الزخم"], y=part["المجال"], orientation="h", name=category, marker_color=color,
                        text=part["مؤشر الزخم"].map("{:.1f}".format), textposition="outside", cliponaxis=False,
                        hovertemplate="%{y}<br>الزخم: %{x:.1f}<extra></extra>")
-    figure.update_yaxes(categoryorder="array", categoryarray=list(ordered["المجال"]), ticksuffix="  ")
-    figure.update_layout(bargap=0.35, barcornerradius=5)
-    figure.update_xaxes(range=[0, 108])
-    return _style(figure, 500)
+    # اتجاه RTL: أسماء المجالات يمينًا بمحاذاة العنوان، والأعمدة تمتد نحو اليسار
+    figure.update_yaxes(categoryorder="array", categoryarray=list(ordered["المجال"]), side="right",
+                        ticklabelstandoff=8, automargin=True)
+    figure.update_layout(bargap=0.3, barcornerradius=5)
+    figure.update_xaxes(range=[110, 0])
+    figure.update_traces(textfont=dict(size=15, color=C["navy"], family=FONT))
+    return _style(figure, 580)
 
 
 def trend_chart(years: list, counts: list, future: dict) -> go.Figure:
@@ -128,9 +150,9 @@ def coverage_donut(coverage: float) -> go.Figure:
     figure = go.Figure(go.Pie(values=[coverage, 100 - coverage], labels=["مغطى", "فجوة"], hole=0.76, sort=False,
                               marker=dict(colors=[color, C["border"]]), textinfo="none",
                               hovertemplate="%{label}: %{value:.1f}%<extra></extra>"))
-    figure.add_annotation(text=f"<b>{coverage}%</b><br><span style='font-size:13px'>نسبة التغطية</span>",
-                          showarrow=False, font=dict(size=30, color=C["navy"], family=FONT))
-    _style(figure, 280)
+    figure.add_annotation(text=f"<b>{coverage}%</b><br><span style='font-size:16px'>نسبة التغطية</span>",
+                          showarrow=False, font=dict(size=34, color=C["navy"], family=FONT))
+    _style(figure, 330)
     return figure.update_layout(showlegend=False, margin=dict(l=10, r=10, t=10, b=10))
 
 
@@ -143,8 +165,8 @@ def timeline(phases: list, project_title: str, project_hours: int) -> None:
                             for i, (name, url) in enumerate(item["resources"], 1))
             body += f'<div class="skill">{escape(item["skill"])}<br>{links}</div>'
         if phase["title"] == project_title:
-            body += f'<div class="skill">مشروع تطبيقي وملف أعمال {pill(f"{project_hours} ساعة", "info")}</div>'
+            body += f'<div class="skill">مشروع تطبيقي وملف أعمال {pill(counted(project_hours, "hour"), "info")}</div>'
         title = phase["title"].split(". ", 1)[-1]
         steps += (f'<div class="step"><div class="step-no">{number}</div><div class="card"><h4>{escape(title)}</h4>'
-                  f'{pill(format(phase["hours"], ",") + " ساعة", "up")}{body}</div></div>')
+                  f'{pill(counted(phase["hours"], "hour"), "up")}{body}</div></div>')
     html(f'<div class="timeline">{steps}</div>')

@@ -1,10 +1,10 @@
 """الإعدادات المركزية. غيّر اسم البراند والشعار من هنا فقط."""
 from pathlib import Path
 
-BRAND_NAME = "مِعيار"
+BRAND_NAME = "نَواة"
 BRAND_TAGLINE = "استشراف مهارات المستقبل ومواءمة المناهج ومسارات التعلم"
 INSTITUTION = "جامعة المنيا"
-BRAND_OPTIONS = [BRAND_NAME, "قَادِم", "طَليعة", "نَواة", "SkillScope AI", "PathIQ"]
+BRAND_OPTIONS = [BRAND_NAME, "مِعيار", "قَادِم", "طَليعة", "SkillScope AI", "PathIQ"]
 
 ESCO_VERSION = "1.2.1"
 ESCO_ATTRIBUTION = "This service uses the ESCO classification of the European Commission."
