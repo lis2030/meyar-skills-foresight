@@ -1,0 +1,150 @@
+"""مكوّنات الواجهة (HTML/SVG والرسوم). كل نص متغير يمر عبر escape."""
+from base64 import b64encode
+from html import escape
+
+import plotly.graph_objects as go
+import streamlit as st
+
+import config
+
+C = config.COLORS
+FONT = "Cairo, Segoe UI, Tahoma, Arial, sans-serif"
+CATEGORY_TONE = {"صاعدة بقوة": "up", "نمو مستقر": "warn", "معرضة للتشبع": "", "منحسرة": "down"}
+CATEGORY_COLOR = {"صاعدة بقوة": C["green"], "نمو مستقر": C["amber"], "معرضة للتشبع": C["slate"], "منحسرة": C["red"]}
+PRIORITY_TONE = {"عالية": "down", "متوسطة": "warn", "عادية": "info"}
+
+_ICONS = {
+    "radar": '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12l6-6"/>',
+    "search": '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+    "file": '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
+    "route": '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 000-6H9a3 3 0 010-6h7"/>',
+    "layers": '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+    "alert": '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
+}
+
+
+def _svg_img(svg: str, size: int) -> str:
+    # st.html يحذف وسوم SVG المباشرة، لذلك تُضمَّن كصورة
+    data = b64encode(svg.encode()).decode()
+    return f'<img class="ico" width="{size}" height="{size}" alt="" src="data:image/svg+xml;base64,{data}">'
+
+
+def icon(name: str, size: int = 19) -> str:
+    return _svg_img(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{C["teal"]}" '
+                    f'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{_ICONS[name]}</svg>', size)
+
+
+def logo(size: int = 46) -> str:
+    return _svg_img('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">'
+            '<path d="M24 2l19 11v22L24 46 5 35V13z" fill="#0D9488" fill-opacity=".18" stroke="#2DD4BF" stroke-width="2"/>'
+            '<path d="M13 32l8-9 6 5 9-13" fill="none" stroke="#38BDF8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>'
+            '<circle cx="36" cy="15" r="3.6" fill="#2DD4BF"/></svg>', size)
+
+
+def html(markup: str) -> None:
+    st.html(markup)
+
+
+def pill(text, tone: str = "") -> str:
+    return f'<span class="pill {tone}">{escape(str(text))}</span>'
+
+
+def ltr(text) -> str:
+    return f'<span class="ltr" dir="ltr">{escape(str(text))}</span>'
+
+
+def section(title: str, icon_name: str) -> None:
+    html(f'<div class="section">{icon(icon_name)}<span>{escape(title)}</span></div>')
+
+
+def render_kpi_card(title, value, delta_text="", delta_type="info", subtitle="") -> str:
+    """delta_type: up | warn | down | info. يعيد HTML لتجميع البطاقات في شبكة واحدة."""
+    delta = pill(delta_text, delta_type) if delta_text else ""
+    return (f'<div class="kpi {delta_type}"><div class="kpi-title">{escape(str(title))}</div>'
+            f'<div class="kpi-value">{escape(str(value))}</div>{delta}'
+            f'<div class="kpi-sub">{escape(str(subtitle))}</div></div>')
+
+
+def kpi_row(*cards: str) -> None:
+    html(f'<div class="kpi-grid">{"".join(cards)}</div>')
+
+
+def table(headers: list, rows: list) -> None:
+    """خلايا الصفوف HTML جاهز (استخدم escape/pill/ltr قبل التمرير)."""
+    head = "".join(f"<th>{escape(h)}</th>" for h in headers)
+    body = "".join("<tr>" + "".join(f"<td>{c}</td>" for c in row) + "</tr>" for row in rows)
+    html(f'<div class="card table-wrap"><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>')
+
+
+def hero(brand: str, pills: list) -> None:
+    glass = "".join(f"<div><b>{escape(str(v))}</b>{escape(k)}</div>" for v, k in pills)
+    html(f'<div class="hero"><span class="badge">استشراف مهارات 2029–2031 • النواة البحثية TRL 5–6</span>'
+         f'<div class="hero-title">{logo()}<span>{escape(brand)}</span></div>'
+         f'<p>من رصد وظائف اليوم إلى استشراف مهارات الغد: مواءمة المناهج ومسارات التعلم لكل كليات '
+         f'{escape(config.INSTITUTION)}.</p><div class="glass">{glass}</div></div>')
+
+
+def _style(figure: go.Figure, height: int) -> go.Figure:
+    figure.update_layout(
+        height=height, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(family=FONT, color=C["navy"], size=13), margin=dict(l=10, r=20, t=50, b=10),
+        legend=dict(orientation="h", y=1.02, yanchor="bottom", x=1, xanchor="right", title_text=""),
+        hoverlabel=dict(bgcolor="#FFFFFF", bordercolor=C["border"], font=dict(family=FONT, color=C["navy"])))
+    figure.update_xaxes(showgrid=False, zeroline=False)
+    figure.update_yaxes(gridcolor=C["border"], zeroline=False)
+    return figure
+
+
+def momentum_chart(data) -> go.Figure:
+    ordered = data.iloc[::-1]
+    figure = go.Figure()
+    for category, color in CATEGORY_COLOR.items():
+        part = ordered[ordered["التصنيف"] == category]
+        figure.add_bar(x=part["مؤشر الزخم"], y=part["المجال"], orientation="h", name=category, marker_color=color,
+                       text=part["مؤشر الزخم"].map("{:.1f}".format), textposition="outside", cliponaxis=False,
+                       hovertemplate="%{y}<br>الزخم: %{x:.1f}<extra></extra>")
+    figure.update_yaxes(categoryorder="array", categoryarray=list(ordered["المجال"]), ticksuffix="  ")
+    figure.update_layout(bargap=0.35, barcornerradius=5)
+    figure.update_xaxes(range=[0, 108])
+    return _style(figure, 500)
+
+
+def trend_chart(years: list, counts: list, future: dict) -> go.Figure:
+    figure = go.Figure()
+    series = [("مرصود", years, counts, C["teal"], "rgba(13,148,136,.12)", "solid"),
+              ("سيناريو استرشادي", [years[-1], *future], [counts[-1], *future.values()], C["sky"],
+               "rgba(2,132,199,.07)", "dash")]
+    for name, x, y, color, fill, dash in series:
+        figure.add_scatter(x=x, y=y, name=name, mode="lines+markers", fill="tozeroy", fillcolor=fill,
+                           line=dict(shape="spline", smoothing=0.7, color=color, width=3, dash=dash),
+                           hovertemplate="%{x}: %{y:,}<extra></extra>")
+    figure.update_xaxes(dtick=1)
+    figure.update_yaxes(tickformat=",")
+    return _style(figure, 360)
+
+
+def coverage_donut(coverage: float) -> go.Figure:
+    color = C["green"] if coverage >= 60 else C["amber"] if coverage >= 30 else C["red"]
+    figure = go.Figure(go.Pie(values=[coverage, 100 - coverage], labels=["مغطى", "فجوة"], hole=0.76, sort=False,
+                              marker=dict(colors=[color, C["border"]]), textinfo="none",
+                              hovertemplate="%{label}: %{value:.1f}%<extra></extra>"))
+    figure.add_annotation(text=f"<b>{coverage}%</b><br><span style='font-size:13px'>نسبة التغطية</span>",
+                          showarrow=False, font=dict(size=30, color=C["navy"], family=FONT))
+    _style(figure, 280)
+    return figure.update_layout(showlegend=False, margin=dict(l=10, r=10, t=10, b=10))
+
+
+def timeline(phases: list, project_title: str, project_hours: int) -> None:
+    steps = ""
+    for number, phase in enumerate(phases, 1):
+        body = ""
+        for item in phase["skills"]:
+            links = "".join(f'<a href="{escape(url)}" target="_blank" rel="noopener" title="{escape(name)}">مصدر {i}</a>'
+                            for i, (name, url) in enumerate(item["resources"], 1))
+            body += f'<div class="skill">{escape(item["skill"])}<br>{links}</div>'
+        if phase["title"] == project_title:
+            body += f'<div class="skill">مشروع تطبيقي وملف أعمال {pill(f"{project_hours} ساعة", "info")}</div>'
+        title = phase["title"].split(". ", 1)[-1]
+        steps += (f'<div class="step"><div class="step-no">{number}</div><div class="card"><h4>{escape(title)}</h4>'
+                  f'{pill(format(phase["hours"], ",") + " ساعة", "up")}{body}</div></div>')
+    html(f'<div class="timeline">{steps}</div>')

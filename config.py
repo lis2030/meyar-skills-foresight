@@ -4,12 +4,14 @@ from pathlib import Path
 BRAND_NAME = "مِعيار"
 BRAND_TAGLINE = "استشراف مهارات المستقبل ومواءمة المناهج ومسارات التعلم"
 INSTITUTION = "جامعة المنيا"
+BRAND_OPTIONS = [BRAND_NAME, "قَادِم", "طَليعة", "نَواة", "SkillScope AI", "PathIQ"]
 
 ESCO_VERSION = "1.2.1"
 ESCO_ATTRIBUTION = "This service uses the ESCO classification of the European Commission."
 ESCO_MODIFIED_NOTICE = f"هذه نسخة معدّلة وموطّنة من تصنيف ESCO v{ESCO_VERSION}."
 
-COLORS = {"navy": "#0F2942", "teal": "#0D9488", "light": "#F8FAFC", "amber": "#D97706", "red": "#B91C1C"}
+COLORS = {"navy": "#0B1F3A", "teal": "#0D9488", "sky": "#0284C7", "light": "#F4F7FA", "border": "#E2E8F0",
+          "green": "#059669", "amber": "#D97706", "red": "#E11D48", "slate": "#94A3B8"}
 
 ROOT = Path(__file__).resolve().parent
 RAW_DIR = ROOT / "data" / "raw"

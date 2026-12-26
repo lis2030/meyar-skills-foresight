@@ -1,26 +1,25 @@
 """واجهة Streamlit. التشغيل: streamlit run app.py"""
 import json
+from html import escape
 
 import pandas as pd
-import plotly.express as px
 import streamlit as st
 
 import config
 import prep_esco
+import ui
 from engine import curriculum_gap, excel_exporter, foresight_radar, roadmap_recommender
 from engine.catalog import DOMAINS, FACULTIES
 from engine.thesaurus_search import Thesaurus, ingest_ads
 
-st.set_page_config(page_title=config.BRAND_NAME, page_icon="🧭", layout="wide")
-C = config.COLORS
-st.markdown(f"""<style>
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap');
-.stApp {{direction:rtl; text-align:right; background:{C['light']}; color:{C['navy']};}}
-.stApp h1,.stApp h2,.stApp h3,.stApp p,.stApp label,.stApp li,.stApp button,.stApp input,.stApp textarea {{font-family:'Cairo',sans-serif;}}
-.stApp h1,.stApp h2,.stApp h3 {{color:{C['navy']}; text-align:right;}}
-[data-testid="stSidebar"] {{border-left:3px solid {C['teal']};}}
-.js-plotly-plot, [data-testid="stSlider"] {{direction:ltr;}}
-</style>""", unsafe_allow_html=True)
+REQUIRED_COLUMNS = {
+    "learning_paths": ["path_id", "industry", "skills", "difficulty"],
+    "courses": ["course_name", "related_skill", "course_url"],
+    "resources": ["path_id", "resource"],
+}
+
+st.set_page_config(page_title=config.BRAND_NAME, page_icon="🧭", layout="wide", initial_sidebar_state="expanded")
+st.html(f"<style>{(config.ROOT / 'assets' / 'style.css').read_text(encoding='utf-8')}</style>")
 
 
 @st.cache_resource
@@ -41,17 +40,56 @@ def build_excel(mode: str):
     return excel_exporter.export_thesaurus(load_thesaurus()[0], mode)
 
 
+def load_user_frames():
+    """ملفات المستخدم مع التحقق من الأعمدة حتى لا يتعطل العرض بملف ناقص."""
+    try:
+        frames = roadmap_recommender.load_user_data()
+    except (ValueError, UnicodeDecodeError) as error:
+        st.error(f"تعذر قراءة ملفات data/user: {error}")
+        return dict.fromkeys(REQUIRED_COLUMNS)
+    for name, columns in REQUIRED_COLUMNS.items():
+        if frames[name] is not None:
+            absent = [c for c in columns if c not in frames[name].columns]
+            if absent:
+                st.error(f"الملف {name}.csv ينقصه: {', '.join(absent)}")
+                frames[name] = None
+    return frames
+
+
+def load_patents():
+    try:
+        return foresight_radar.load_patents()
+    except (KeyError, ValueError, TypeError, UnicodeDecodeError) as error:
+        st.error(f"تعذر قراءة patents.csv (الأعمدة: domain_id, year, count): {error}")
+        return {}
+
+
+def branded(page: str, brand: str) -> str:
+    return page.replace(f"{escape(config.BRAND_NAME)} |", f"{escape(brand)} |")
+
+
 thesaurus, meta = load_thesaurus()
 
 with st.sidebar:
-    st.title(f"🧭 {config.BRAND_NAME}")
-    st.caption(config.BRAND_TAGLINE)
-    offline = st.toggle("وضع العرض الآمن (Demo Offline Mode)", value=True)
+    brand_slot = st.empty()
+    offline = st.toggle("وضع العرض الآمن (Demo Offline)", value=True)
+    status_slot = st.empty()
+    brand = st.selectbox("اسم البراند المقترح", config.BRAND_OPTIONS)
+    brand_slot.html(f'<div class="side-brand">{ui.logo(38)}<div>{escape(brand)}'
+                    f'<small>لوحة التحكم التنفيذية</small></div></div>')
+    ui.html('<div class="side-stats">' + "".join(
+        f"<div><span>{label}</span><b>{meta[key]:,}</b></div>"
+        for label, key in (("الوظائف", "occupations"), ("المهارات", "skills"), ("العلاقات", "relations"))) + "</div>")
 
 data = load_foresight(offline)
-patents = foresight_radar.load_patents()
-table = foresight_radar.radar_table(data, patents)
-momentum = dict(zip(table["domain_id"], table["مؤشر الزخم"]))
+patents = load_patents()
+radar = foresight_radar.radar_table(data, patents)
+momentum = dict(zip(radar["domain_id"], radar["مؤشر الزخم"]))
+
+live = not offline and data["source"] == "openalex" and not data.get("warning")
+source_label = "OpenAlex" if data["source"] == "openalex" else "استرشادي"
+status_slot.html(f'<div class="status"><span class="dot {"live" if live else ""}"></span>'
+                 f'{"متصل مباشرة بـ OpenAlex" if live else f"وضع العرض الآمن: كاش {source_label}"}</div>')
 
 notes = []
 if data["source"] == "illustrative":
@@ -60,60 +98,72 @@ if meta["mode"] == "demo":
     notes.append("المكنز: عينة تجريبية مكتوبة يدويًا وليست بيانات ESCO الرسمية.")
 NOTE = " ".join(notes)
 
-with st.sidebar:
-    st.metric("الوظائف", f"{meta['occupations']:,}")
-    st.metric("المهارات", f"{meta['skills']:,}")
-    st.metric("العلاقات", f"{meta['relations']:,}")
-
-st.title(f"{config.BRAND_NAME} — {config.INSTITUTION}")
-if data.get("warning"):
-    st.warning(data["warning"])
-if NOTE:
-    st.info(NOTE)
+ui.hero(brand, [(f"{len(radar):,}", "مجالًا تحت الرصد"),
+                (f"{int((radar['التصنيف'] == 'صاعدة بقوة').sum()):,}", "مجالات صاعدة بقوة"),
+                (f"{len(FACULTIES):,}", "كليات مشمولة")])
+for message in (data.get("warning"), NOTE):
+    if message:
+        ui.html(f'<div class="notice">{ui.icon("alert")}<span>{escape(message)}</span></div>')
 
 radar_tab, market_tab, gap_tab, path_tab, export_tab = st.tabs(
-    ["📡 رادار الاستشراف", "🗂️ المكنز ومرصد السوق", "📋 فاحص فجوة المناهج", "🎯 مسارك المهني 2030",
-     "📦 التصدير والنموذج المؤسسي"])
+    [":material/radar: رادار الاستشراف", ":material/travel_explore: المكنز ومرصد السوق",
+     ":material/fact_check: فاحص فجوة المناهج", ":material/route: مسارك المهني 2030",
+     ":material/dataset: التصدير والنموذج المؤسسي"])
 
 with radar_tab:
-    st.caption(config.FORECAST_NOTICE)
-    st.caption("براءات الاختراع: " + ("مدمجة من data/user/patents.csv" if patents else "غير مدمجة بعد (تحتاج مصدرًا مرخصًا)."))
-    chart = px.bar(table.iloc[::-1], x="مؤشر الزخم", y="المجال", color="التصنيف", orientation="h", height=500,
-                   color_discrete_map=dict(zip(foresight_radar.CATEGORIES, [C["teal"], C["navy"], C["amber"], C["red"]])))
-    st.plotly_chart(chart)
-    shown = table.drop(columns="domain_id")
-    shown = shown.assign(CAGR=shown["CAGR"].map("{:.1%}".format), التسارع=shown["التسارع"].map("{:+.1%}".format),
-                         **{"أحدث عدد": shown["أحدث عدد"].map("{:,}".format)})
-    st.dataframe(shown, hide_index=True)
+    top = radar.iloc[0]
+    fastest = radar.loc[radar["CAGR"].idxmax()]
+    cautious = int(radar["التصنيف"].isin(["منحسرة", "معرضة للتشبع"]).sum())
+    ui.kpi_row(
+        ui.render_kpi_card("أعلى زخم", top["المجال"], f"{top['مؤشر الزخم']:.1f} من 100", "up", top["التصنيف"]),
+        ui.render_kpi_card("أسرع نمو سنوي", f"{fastest['CAGR']:.1%}", fastest["المجال"], "info", "CAGR لآخر 4 سنوات"),
+        ui.render_kpi_card("مجالات تحتاج حذرًا", f"{cautious:,}", "تشبع أو انحسار", "down", "تراجع أو تباطؤ النمو"),
+        ui.render_kpi_card("مصدر البيانات", source_label, "مباشر" if live else "Cache",
+                           "up" if live else "warn", f"من {data['years'][0]} إلى {data['years'][-1]}"))
+    st.caption(config.FORECAST_NOTICE + " براءات الاختراع: "
+               + ("مدمجة من data/user/patents.csv." if patents else "غير مدمجة بعد (تحتاج مصدرًا مرخصًا)."))
+    ui.section("مؤشر الزخم حسب المجال", "radar")
+    st.plotly_chart(ui.momentum_chart(radar), width="stretch", config={"displayModeBar": False})
+    ui.table(["المجال", "أحدث عدد", "CAGR", "التسارع", "الزخم", "التصنيف"], [
+        [escape(r["المجال"]), f"{r['أحدث عدد']:,}", ui.ltr(f"{r['CAGR']:.1%}"), ui.ltr(f"{r['التسارع']:+.1%}"),
+         f"<b>{r['مؤشر الزخم']:.1f}</b>", ui.pill(r["التصنيف"], ui.CATEGORY_TONE[r["التصنيف"]])]
+        for r in radar.to_dict("records")])
+    ui.section("مسار مجال بعينه", "route")
     domain = st.selectbox("تفاصيل مجال", list(data["domains"]), format_func=lambda d: DOMAINS.get(d, (d,))[0])
     counts = data["domains"][domain]["counts"]
-    future = foresight_radar.project(counts, data["years"][-1])
-    series = pd.DataFrame({"السنة": data["years"] + list(future), "المنشورات": counts + list(future.values()),
-                           "النوع": ["مرصود"] * len(counts) + ["سيناريو استرشادي"] * len(future)})
-    st.plotly_chart(px.line(series, x="السنة", y="المنشورات", color="النوع", markers=True))
+    st.plotly_chart(ui.trend_chart(data["years"], counts, foresight_radar.project(counts, data["years"][-1])),
+                    width="stretch", config={"displayModeBar": False})
 
 with market_tab:
-    st.subheader("البحث في المكنز")
-    query = st.text_input("مسمى وظيفي", "محلل بيانات")
-    found = thesaurus.search(query)
-    if found.empty:
-        st.write("لا توجد نتائج.")
-    else:
-        uri = st.selectbox("النتائج", found["occupation_uri"],
-                           format_func=dict(zip(found["occupation_uri"], found["prefLabel_ar"])).get)
-        skills = thesaurus.skills_for(uri)[["prefLabel_ar", "relation_type"]]
-        st.dataframe(skills.replace(excel_exporter.RELATION_AR).rename(
-            columns={"prefLabel_ar": "المهارة", "relation_type": "العلاقة"}), hide_index=True)
+    left, right = st.columns(2, gap="large")
+    with left:
+        ui.section("البحث في المكنز", "search")
+        query = st.text_input("مسمى وظيفي", "محلل بيانات")
+        found = thesaurus.search(query)
+        if found.empty:
+            st.write("لا توجد نتائج.")
+        else:
+            uri = st.selectbox("النتائج", found["occupation_uri"],
+                               format_func=dict(zip(found["occupation_uri"], found["prefLabel_ar"])).get)
+            chosen = found[found["occupation_uri"] == uri].iloc[0]
+            ui.html(f'<div class="meta"><span>رمز ISCO: {ui.ltr(chosen["isco_group"] or "—")}</span>'
+                    f'<span>المعرّف: {ui.ltr(uri)}</span></div>')
+            ui.table(["المهارة", "العلاقة"], [
+                [escape(r.prefLabel_ar), ui.pill(excel_exporter.RELATION_AR.get(r.relation_type, r.relation_type),
+                                                 "up" if r.relation_type == "essential" else "info")]
+                for r in thesaurus.skills_for(uri).itertuples()])
+    with right:
+        ui.section("محلل إعلان وظيفة", "file")
+        ad = st.text_area("نص الإعلان", "مطلوب محلل بيانات حديث التخرج، دوام كامل، عن بعد، خبرة في بايثون")
+        if ad.strip():
+            result = thesaurus.analyze_ad(ad)
+            result.pop("occupation_uri")
+            mentioned = result.pop("المهارات المذكورة")
+            rows = [[escape(k), f"<b>{escape(v)}</b>"] for k, v in result.items()]
+            rows.append(["المهارات المذكورة", " ".join(ui.pill(m, "info") for m in mentioned) or "لا يوجد"])
+            ui.table(["الوجه", "القيمة"], rows)
 
-    st.subheader("محلل إعلان وظيفة")
-    ad = st.text_area("نص الإعلان", "مطلوب محلل بيانات حديث التخرج، دوام كامل، عن بعد، خبرة في بايثون")
-    if ad.strip():
-        result = thesaurus.analyze_ad(ad)
-        result.pop("occupation_uri")
-        result["المهارات المذكورة"] = "، ".join(result["المهارات المذكورة"]) or "لا يوجد"
-        st.table(pd.DataFrame({"القيمة": result}))
-
-    st.subheader("محرك جمع بيانات متعدد المصادر")
+    ui.section("محرك جمع بيانات متعدد المصادر", "layers")
     st.caption("ارفع ملفات CSV من مصادر مرخصة (عمود text إلزامي، وsource وcountry اختياريان).")
     uploads = st.file_uploader("إعلانات وظائف", type="csv", accept_multiple_files=True)
     frames = [pd.read_csv(config.PROCESSED_DIR / "market_snapshot.csv")]
@@ -126,31 +176,44 @@ with market_tab:
     ads["المسمى الموحد"] = [thesaurus.analyze_ad(t)["المسمى الموحد"] for t in ads["text"].astype(str).head(2000)] + \
         [""] * max(len(ads) - 2000, 0)
     st.caption("اللقطة المرفقة أمثلة استرشادية وليست إعلانات حقيقية.")
-    st.dataframe(ads, hide_index=True)
+    st.dataframe(ads, hide_index=True, width="stretch")
 
 with gap_tab:
-    faculty = st.selectbox("الكلية", list(FACULTIES), format_func=FACULTIES.get, key="gap_faculty")
-    course = st.text_input("اسم المقرر", "مقدمة في تنظيم المعلومات")
-    description = st.text_area("توصيف المقرر أو اللائحة", height=180, value=(
-        "يتناول المقرر الفهرسة البطاقية وقواعد AACR2، ومبادئ الميتاداتا واسترجاع المعلومات، وتحليل البيانات."))
+    ui.section("فحص توصيف مقرر أو لائحة", "file")
+    left, right = st.columns([3, 2], gap="large")
+    with left:
+        faculty = st.selectbox("الكلية", list(FACULTIES), format_func=FACULTIES.get, key="gap_faculty")
+        course = st.text_input("اسم المقرر", "مقدمة في تنظيم المعلومات")
+        description = st.text_area("توصيف المقرر أو اللائحة", height=180, value=(
+            "يتناول المقرر الفهرسة البطاقية وقواعد AACR2، ومبادئ الميتاداتا واسترجاع المعلومات، وتحليل البيانات."))
     if description.strip():
         result = curriculum_gap.analyze(description, faculty, momentum)
-        a, b, c = st.columns(3)
-        a.metric("نسبة التغطية", f"{result['coverage']}%")
-        b.metric("مهارات ناقصة", len(result["missing"]))
-        c.metric("محتوى متقادم", len(result["obsolete"]))
-        for title, key in (("المهارات الناقصة", "missing"), ("المهارات المغطاة", "covered"),
-                           ("المحتويات المتقادمة", "obsolete")):
-            if result[key]:
-                st.subheader(title)
-                st.dataframe(pd.DataFrame(result[key]), hide_index=True)
-        st.subheader("التوصيات")
+        with right:
+            st.plotly_chart(ui.coverage_donut(result["coverage"]), width="stretch", config={"displayModeBar": False})
+        high = sum(m["الأولوية"] == "عالية" for m in result["missing"])
+        ui.kpi_row(
+            ui.render_kpi_card("مهارات مغطاة", f"{len(result['covered']):,}", "مغطى", "up", FACULTIES[faculty]),
+            ui.render_kpi_card("مهارات ناقصة", f"{len(result['missing']):,}", f"{high:,} عالية الأولوية", "down",
+                               "مرتبة حسب الزخم"),
+            ui.render_kpi_card("محتوى متقادم", f"{len(result['obsolete']):,}", "يحتاج مراجعة", "warn",
+                               "مصطلحات مرصودة"))
+        ui.table(["المهارة", "الحالة", "مؤشر الزخم", "الأولوية"], [
+            [escape(s["المهارة"]), ui.pill(state, tone), f"{s['مؤشر الزخم']:.1f}",
+             ui.pill(s["الأولوية"], ui.PRIORITY_TONE[s["الأولوية"]])]
+            for state, tone, skills in (("ناقصة", "down", result["missing"]), ("مغطاة", "up", result["covered"]))
+            for s in skills])
+        if result["obsolete"]:
+            ui.section("المحتويات المتقادمة", "alert")
+            ui.table(["المصطلح", "المقترح"],
+                     [[escape(o["المصطلح"]), escape(o["المقترح"])] for o in result["obsolete"]])
+        ui.section("التوصيات", "route")
         for item in result["recommendations"]:
             st.markdown(f"- {item}")
-        st.download_button("⬇️ تقرير A4 للطباعة", curriculum_gap.report_html(result, course, NOTE),
-                           "curriculum_report.html", "text/html")
+        st.download_button("تنزيل تقرير A4", branded(curriculum_gap.report_html(result, course, NOTE), brand),
+                           "curriculum_report.html", "text/html", icon=":material/download:")
 
 with path_tab:
+    ui.section("خريطة تعلمك حتى سنة التخرج", "route")
     left, right = st.columns(2)
     faculty = left.selectbox("كليتك", list(FACULTIES), format_func=FACULTIES.get, key="path_faculty")
     year = right.selectbox("سنة التخرج", config.GRADUATION_YEARS, index=3)
@@ -161,32 +224,35 @@ with path_tab:
     wanted = left.text_input("ابحث عن مهنة (اختياري)")
     options = thesaurus.search(wanted)["occupation_uri"] if wanted else suited["occupation_uri"]
     target = right.selectbox("المهنة المستهدفة", list(options), format_func=names.get)
-    owned = st.text_input("مهاراتك الحالية (افصل بفاصلة)", "تحليل البيانات")
-    hours = st.slider("ساعات التعلم أسبوعيًا", 1, 30, 6)
-    user_data = roadmap_recommender.load_user_data()
+    owned = left.text_input("مهاراتك الحالية (افصل بفاصلة)", "تحليل البيانات")
+    hours = right.slider("ساعات التعلم أسبوعيًا", 1, 30, 6)
+    user_data = load_user_frames()
     owned_list = roadmap_recommender.safe_list(owned)
     if target:
         roadmap = roadmap_recommender.build_roadmap(thesaurus, target, faculty, year, owned_list, hours,
                                                     momentum, user_data["courses"])
-        message = (f"{roadmap['total_hours']:,} ساعة ≈ {roadmap['needed_months']} شهرًا، "
-                   f"والمتاح حتى التخرج {roadmap['available_months']} شهرًا.")
-        (st.success if roadmap["feasible"] else st.warning)(message)
-        for column, phase in zip(st.columns(4), roadmap["phases"]):
-            with column:
-                st.subheader(phase["title"])
-                st.caption(f"{phase['hours']:,} ساعة")
-                for item in phase["skills"]:
-                    links = " · ".join(f"[مصدر {i}]({u})" for i, (_, u) in enumerate(item["resources"], 1))
-                    st.markdown(f"**{item['skill']}**  \n{links}")
-        st.download_button("⬇️ خريطتي (A4)", roadmap_recommender.roadmap_html(roadmap, names[target], NOTE),
-                           "roadmap.html", "text/html")
+        feasible = roadmap["feasible"]
+        ui.kpi_row(
+            ui.render_kpi_card("إجمالي الساعات", f"{roadmap['total_hours']:,}", f"{hours} ساعة أسبوعيًا", "info"),
+            ui.render_kpi_card("المدة المطلوبة", f"{roadmap['needed_months']}", "شهرًا", "info"),
+            ui.render_kpi_card("المتاح حتى التخرج", f"{roadmap['available_months']:,}",
+                               "الخطة ممكنة" if feasible else "زد ساعاتك", "up" if feasible else "down",
+                               f"شهرًا حتى يونيو {year}"))
+        ui.timeline(roadmap["phases"], roadmap_recommender.PHASES[3], roadmap_recommender.PROJECT_HOURS)
+        st.download_button("تنزيل خريطتي (A4)",
+                           branded(roadmap_recommender.roadmap_html(roadmap, names[target], NOTE), brand),
+                           "roadmap.html", "text/html", icon=":material/download:")
 
     paths = user_data["learning_paths"]
     if paths is not None:
-        st.subheader("مسارات الصناعات الإبداعية والثقافية (النظام السابق)")
-        industry = st.selectbox("المجال المهني", sorted(paths["industry"].dropna().unique()))
+        ui.section("مسارات الصناعات الإبداعية والثقافية (النظام السابق)", "layers")
+        industry = st.selectbox("المجال المهني", sorted(paths["industry"].dropna().astype(str).unique()))
         level = st.slider("مستواك", 1, 3, 2)
-        matches = roadmap_recommender.match_paths(paths, owned_list, industry, level)
+        try:
+            matches = roadmap_recommender.match_paths(paths, owned_list, industry, level)
+        except (ValueError, TypeError):
+            matches = []
+            st.error("عمود difficulty في learning_paths.csv يجب أن يكون 1 أو 2 أو 3.")
         if not matches:
             st.write("لا توجد مسارات مطابقة.")
         resources = user_data["resources"]
@@ -198,17 +264,17 @@ with path_tab:
                         st.write(item)
 
 with export_tab:
-    st.subheader("تصدير المكنز")
-    if st.button("تجهيز ملف Excel"):
-        st.download_button("⬇️ تنزيل .xlsx", build_excel(meta["mode"]), "thesaurus.xlsx",
-                           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-    st.subheader("النموذج المؤسسي")
-    st.table(pd.DataFrame([
-        ["B2U SaaS", "الجامعات ووحدات الجودة ومراكز التطوير المهني", "اشتراك سنوي"],
-        ["B2B / B2G", "الوزارات وشركات التوظيف", "مؤشرات وAPIs ومكنز موطّن"],
-        ["Freemium B2C", "الطلاب والباحثون عن عمل", "مجاني مع خدمات مدفوعة"],
-    ], columns=["النموذج", "العميل", "الإيراد"]))
+    ui.section("تصدير المكنز", "layers")
+    if st.button("تجهيز ملف Excel", icon=":material/table_view:"):
+        st.download_button("تنزيل .xlsx", build_excel(meta["mode"]), "thesaurus.xlsx",
+                           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                           icon=":material/download:")
+    ui.section("النموذج المؤسسي", "file")
+    ui.table(["النموذج", "العميل", "الإيراد"], [
+        [ui.ltr("B2U SaaS"), "الجامعات ووحدات الجودة ومراكز التطوير المهني", ui.pill("اشتراك سنوي", "up")],
+        [ui.ltr("B2B / B2G"), "الوزارات وشركات التوظيف", ui.pill("مؤشرات وAPIs ومكنز موطّن", "info")],
+        [ui.ltr("Freemium B2C"), "الطلاب والباحثون عن عمل", ui.pill("مجاني مع خدمات مدفوعة")],
+    ])
 
-st.divider()
-st.caption(config.ESCO_ATTRIBUTION)
-st.caption(config.ESCO_MODIFIED_NOTICE)
+ui.html(f'<div class="site-footer"><span>{escape(brand)} — {escape(config.INSTITUTION)}</span>'
+        f'<span>{ui.ltr(config.ESCO_ATTRIBUTION)}</span><span>{escape(config.ESCO_MODIFIED_NOTICE)}</span></div>')

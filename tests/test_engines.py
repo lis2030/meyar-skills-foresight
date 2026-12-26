@@ -162,6 +162,13 @@ def test_excel_export(thesaurus):
     assert config.ESCO_ATTRIBUTION in values and config.ESCO_MODIFIED_NOTICE in values
 
 
+def test_kpi_card_escapes_dynamic_text():
+    import ui
+
+    card = ui.render_kpi_card("<b>x</b>", "<script>", "<i>", "up", "<u>")
+    assert not any(tag in card for tag in ("<b>", "<script>", "<i>", "<u>"))
+
+
 def test_app_runs_without_errors():
     from streamlit.testing.v1 import AppTest
 

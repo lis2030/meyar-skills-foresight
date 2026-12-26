@@ -17,6 +17,17 @@ pytest -v
 
 `data/raw` و`data/user` مستبعدان من Git.
 
+## أعمدة ملفات `data/user/` (UTF-8، أسماء الأعمدة حرفيًا)
+| الملف | الأعمدة | ملاحظات |
+|---|---|---|
+| `learning_paths.csv` | `path_id,industry,skills,difficulty` | `skills`: `['مهارة','مهارة']` أو مفصولة بفواصل داخل علامتي اقتباس. `difficulty`: 1 أو 2 أو 3 |
+| `courses.csv` | `course_name,related_skill,course_url` | الرابط يبدأ بـ `http://` أو `https://` |
+| `resources.csv` | `path_id,resource` | `path_id` مطابق لملف المسارات |
+| `patents.csv` | `domain_id,year,count` | السنوات 2021 إلى 2025 على الأقل لكل مجال. قيم `domain_id`: `genai, agents, data, cyber, heritage, kg, fintech, sustain, iot, health, agtech, edtech, quality, web` |
+
+## الواجهة
+التنسيق في `assets/style.css`، ومكوّنات HTML والرسوم في `ui.py`. خط Cairo من Google Fonts، وبدون إنترنت يُستخدم Segoe UI أو Tahoma.
+
 ## حدود النموذج الحالي (اذكرها بصراحة أمام اللجنة)
 - `foresight_cache.json` المرفق **بيانات استرشادية** وليست من OpenAlex. للبيانات الحقيقية أوقف «وضع العرض الآمن» مع اتصال بالإنترنت؛ تُحفظ النتيجة في الكاش. يُفضّل مفتاح مجاني في `OPENALEX_API_KEY`.
 - المكنز في وضع `--demo-seed` عينة صغيرة مكتوبة يدويًا.
