@@ -36,15 +36,19 @@ def analyze(text: str, faculty: str, momentum: dict) -> dict:
             "covered": covered, "missing": missing, "obsolete": obsolete, "recommendations": recommendations}
 
 
-def html_document(title: str, body: str, note: str = "") -> str:
+def html_document(title: str, body: str, note: str = "", mode: str = "demo") -> str:
     """صفحة A4 عربية للطباعة (Ctrl+P ثم حفظ PDF)."""
+    if mode == "esco":
+        esco = f'<p dir="ltr">{escape(config.ESCO_ATTRIBUTION)}</p><p>{escape(config.ESCO_MODIFIED_NOTICE)}</p>'
+    else:
+        esco = f"<p>{escape(config.ESCO_DEMO_FOOTER)}</p>"
     return f"""<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>{escape(title)}</title>
 <style>@page{{size:A4;margin:16mm}} body{{font-family:Cairo,Tahoma,sans-serif;color:{config.COLORS['navy']};max-width:780px;margin:auto}}
 h1,h2{{color:{config.COLORS['navy']};border-bottom:2px solid {config.COLORS['teal']}}} table{{width:100%;border-collapse:collapse}}
 td,th{{border:1px solid #cbd5e1;padding:5px;text-align:right}} tr{{break-inside:avoid}} footer{{margin-top:24px;font-size:11px;color:#475569}}</style></head>
 <body><h1>{escape(config.BRAND_NAME)} | {escape(title)}</h1><p>{escape(config.INSTITUTION)} — {date.today().isoformat()}</p>
 {body}<footer><p>{escape(note)}</p><p>{escape(config.FORECAST_NOTICE)}</p>
-<p dir="ltr">{escape(config.ESCO_ATTRIBUTION)}</p><p>{escape(config.ESCO_MODIFIED_NOTICE)}</p></footer></body></html>"""
+{esco}</footer></body></html>"""
 
 
 def _table(rows: list) -> str:
@@ -55,7 +59,7 @@ def _table(rows: list) -> str:
     return f"<table><tr>{head}</tr>{body}</table>"
 
 
-def report_html(result: dict, course_name: str, note: str = "") -> str:
+def report_html(result: dict, course_name: str, note: str = "", mode: str = "demo") -> str:
     recommendations = "".join(f"<li>{escape(r)}</li>" for r in result["recommendations"])
     body = (f"<p><b>المقرر:</b> {escape(course_name or 'غير مسمى')} — <b>الكلية:</b> {escape(result['faculty'])}</p>"
             f"<h2>نسبة التغطية: {result['coverage']}%</h2>"
@@ -63,4 +67,4 @@ def report_html(result: dict, course_name: str, note: str = "") -> str:
             f"<h2>المهارات الناقصة حسب الأولوية</h2>{_table(result['missing'])}"
             f"<h2>المحتويات المتقادمة</h2>{_table(result['obsolete'])}"
             f"<h2>التوصيات</h2><ol>{recommendations}</ol>")
-    return html_document("تقرير مواءمة المقرر", body, note)
+    return html_document("تقرير مواءمة المقرر", body, note, mode)

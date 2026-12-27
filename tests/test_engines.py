@@ -126,8 +126,16 @@ def test_curriculum_gap(momentum):
 
 
 def test_report_escapes_and_attributes(momentum):
-    page = curriculum_gap.report_html(curriculum_gap.analyze("بايثون", "cs", momentum), "<script>x</script>")
+    page = curriculum_gap.report_html(curriculum_gap.analyze("بايثون", "cs", momentum), "<script>x</script>", mode="esco")
     assert "<script>" not in page and config.ESCO_ATTRIBUTION in page and config.ESCO_MODIFIED_NOTICE in page
+
+
+def test_demo_outputs_do_not_claim_esco(thesaurus, momentum):
+    page = curriculum_gap.report_html(curriculum_gap.analyze("بايثون", "cs", momentum), "x")
+    book = load_workbook(BytesIO(excel_exporter.export_thesaurus(thesaurus, "demo")))
+    values = [c.value for row in book.worksheets[0].iter_rows() for c in row]
+    assert config.ESCO_ATTRIBUTION not in page and config.ESCO_ATTRIBUTION not in values
+    assert config.ESCO_DEMO_FOOTER in page and config.ESCO_DEMO_FOOTER in values
 
 
 def test_roadmap_skips_owned_and_checks_time(thesaurus, momentum):
@@ -156,7 +164,7 @@ def test_course_links_handle_special_characters():
 
 
 def test_excel_export(thesaurus):
-    book = load_workbook(BytesIO(excel_exporter.export_thesaurus(thesaurus)))
+    book = load_workbook(BytesIO(excel_exporter.export_thesaurus(thesaurus, "esco")))
     assert len(book.sheetnames) == 5 and all(ws.sheet_view.rightToLeft for ws in book.worksheets)
     values = [c.value for row in book.worksheets[0].iter_rows() for c in row]
     assert config.ESCO_ATTRIBUTION in values and config.ESCO_MODIFIED_NOTICE in values
@@ -177,8 +185,62 @@ def test_counted_follows_arabic_number_rules():
     assert [ui.counted(n, "month") for n in (3, 10.8, 42, 100)] == ["3 أشهر", "10.8 أشهر", "42 شهرًا", "100 شهر"]
 
 
-def test_app_runs_without_errors():
+def test_highlight_marks_matches_and_escapes():
+    import ui
+
+    out = ui.highlight_html("<b> وتحليل البيانات، ثم CD-ROM", [("hit", ["تحليل البيانات"]), ("old", ["CD-ROM"])])
+    assert '<mark class="hit">وتحليل البيانات،</mark>' in out and '<mark class="old">CD-ROM</mark>' in out
+    assert "<b>" not in out
+
+
+def _app(password=None):
     from streamlit.testing.v1 import AppTest
 
-    app = AppTest.from_file(str(Path(config.ROOT) / "app.py"), default_timeout=60).run()
+    app = AppTest.from_file(str(Path(config.ROOT) / "app.py"), default_timeout=60)
+    if password:
+        app.secrets["ADMIN_PASSWORD"] = password
+    return app.run()
+
+
+def _admin_controls(app) -> tuple:
+    return (len(app.toggle), sum(s.label == "اسم البراند المقترح" for s in app.selectbox),
+            len(app.get("file_uploader")), sum(b.label == "تجهيز ملف Excel" for b in app.button))
+
+
+def _login(app, password):
+    next(t for t in app.text_input if t.label == "كلمة المرور").input(password)
+    next(b for b in app.button if b.label == "دخول").click()
+    return app.run()
+
+
+def test_app_runs_without_errors():
+    app = _app()
     assert not app.exception and not app.error
+    assert _admin_controls(app) == (0, 0, 0, 0)
+
+
+@pytest.mark.parametrize("configured, typed", [(None, "anything"), ("s3cret-سر", "wrong")])
+def test_admin_login_is_refused(configured, typed):
+    app = _login(_app(configured), typed)
+    assert not app.exception and _admin_controls(app) == (0, 0, 0, 0)
+    assert "is_admin" not in app.session_state or app.session_state["is_admin"] is False
+
+
+def test_admin_login_and_logout():
+    app = _login(_app("s3cret-سر"), "s3cret-سر")
+    assert not app.exception and app.session_state["is_admin"] is True
+    assert _admin_controls(app) == (1, 1, 1, 1)
+    next(b for b in app.button if b.label == "تسجيل خروج المشرف").click()
+    app.run()
+    assert not app.exception and _admin_controls(app) == (0, 0, 0, 0)
+
+
+def test_verify_password_fails_closed_when_secrets_raise(monkeypatch):
+    import auth
+
+    class Broken:
+        def get(self, _):
+            raise RuntimeError("no secrets file")
+
+    monkeypatch.setattr(auth.st, "secrets", Broken())
+    assert auth.verify_password("x") is False

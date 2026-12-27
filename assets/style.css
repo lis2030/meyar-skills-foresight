@@ -101,6 +101,10 @@
 .stDownloadButton button:hover { background:#10325A; color:#fff; border-color:var(--teal); }
 [data-testid="stPlotlyChart"] { background:#fff; border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); overflow:hidden; }
 
+/* كتلة المعادلات بالإنجليزية */
+[data-testid="stCode"] { direction:ltr; text-align:left; }
+[data-testid="stCode"] code { display:block; }
+
 /* ---------- رفع الملفات: منطقة سحب وإفلات ---------- */
 [data-testid="stFileUploader"], [data-testid="stFileUploaderDropzone"] { width:100%; }
 [data-testid="stFileUploaderDropzone"] { flex-direction:column; align-items:center; justify-content:center; gap:8px;
@@ -130,6 +134,31 @@
 /* ---------- منزلق RTL: التسمية يمينًا والمسار من اليسار لليمين ---------- */
 [data-testid="stSlider"] [data-testid="stWidgetLabel"] { direction:rtl; display:flex; justify-content:flex-start; width:100%; }
 [data-testid="stSlider"] [data-testid="stWidgetLabel"] p { font-weight:700; }
+
+/* ---------- قوائم Markdown من اليمين ---------- */
+.stApp [data-testid="stMarkdownContainer"] :is(ul,ol) { direction:rtl; padding:0 1.4rem 0 0; margin-right:0; }
+.stApp [data-testid="stMarkdownContainer"] li { text-align:right; margin-left:0; }
+
+/* ---------- تمييز المهارات وسلال الفجوة ---------- */
+.marked { padding:10px 14px; line-height:2; white-space:pre-wrap; }
+.marked small { display:block; color:var(--muted); font-weight:700; }
+.marked mark { border-radius:6px; padding:0 4px; font-weight:700; }
+.marked mark.hit { background:#D1FAE5; color:#065F46; }
+.marked mark.old { background:#FFE4E6; color:#9F1239; text-decoration:underline wavy; }
+.chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+.chips .pill { white-space:normal; }
+
+/* ---------- شاشات العرض القصيرة (1366×768) ---------- */
+@media (max-height:850px) {
+  [data-testid="stMainBlockContainer"] { padding-top:.6rem; }
+  .hero { padding:10px 24px; }
+  .hero-title { margin:2px 0 0; }
+  .hero-title span { font-size:1.6rem; }
+  .hero p { margin:0 0 6px; max-width:none; font-size:.92rem; }
+  .glass div { padding:1px 12px; }
+  .kpi { padding:8px 14px; }
+  .kpi-value { font-size:1.4rem; line-height:1.4; }
+}
 
 /* ---------- التذييل ---------- */
 .site-footer { border-top:2px solid #CBD5E1; margin-top:20px; padding-top:14px; color:#1E293B; font-size:.95rem; font-weight:600;

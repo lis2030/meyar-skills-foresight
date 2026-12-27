@@ -119,7 +119,7 @@ def build_roadmap(thesaurus, occupation_uri: str, faculty: str, graduation_year:
             "graduation_year": graduation_year}
 
 
-def roadmap_html(roadmap: dict, occupation: str, note: str = "") -> str:
+def roadmap_html(roadmap: dict, occupation: str, note: str = "", mode: str = "demo") -> str:
     body = (f"<p><b>المهنة المستهدفة:</b> {escape(occupation)} — <b>سنة التخرج:</b> {roadmap['graduation_year']}</p>"
             f"<p>إجمالي الساعات: {roadmap['total_hours']:,} — المدة: {roadmap['needed_months']} شهرًا من "
             f"{roadmap['available_months']} متاحة.</p>")
@@ -131,4 +131,4 @@ def roadmap_html(roadmap: dict, occupation: str, note: str = "") -> str:
         if phase["title"] == PHASES[3]:
             body += f"<li>مشروع تطبيقي وملف أعمال ({PROJECT_HOURS} ساعة)</li>"
         body += "</ul>"
-    return html_document("خريطة التعلم الشخصية", body, note)
+    return html_document("خريطة التعلم الشخصية", body, note, mode)
