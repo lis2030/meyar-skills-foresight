@@ -1,4 +1,5 @@
 """مكوّنات الواجهة (HTML/SVG والرسوم). كل نص متغير يمر عبر escape."""
+import re
 from base64 import b64encode
 from html import escape
 
@@ -7,6 +8,7 @@ import streamlit as st
 
 import config
 from engine.catalog import FACULTIES
+from engine.common import contains_term, match_key
 
 C = config.COLORS
 FONT = "Cairo, Segoe UI, Tahoma, Arial, sans-serif"
@@ -100,6 +102,68 @@ def table(headers: list, rows: list, full: bool = False) -> None:
     html(f'<div class="card table-wrap{" full" if full else ""}"><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>')
 
 
+def _marks(tokens: list, terms: list) -> set:
+    """أرقام الكلمات التي تطابق أحد المصطلحات، بنفس قاعدة المطابقة في المحرك."""
+    found = set()
+    for term in terms:
+        longest = len(match_key(term).split())
+        for size in range(1, longest + 1):
+            for start in range(len(tokens) - size + 1):
+                span = tokens[start:start + size]
+                hit = lambda part: bool(part) and contains_term(match_key(" ".join(part)), term)
+                if hit(span) and not hit(span[1:]) and not hit(span[:-1]):
+                    found.update(range(start, start + size))
+    return found
+
+
+def highlight_html(text: str, groups: list) -> str:
+    """groups: [(tone, [terms])]. النص كله يمر عبر escape."""
+    parts = re.split(r"(\s+)", text.strip())
+    tokens = parts[::2]
+    tone_of = {}
+    for tone, terms in groups:
+        for index in _marks(tokens, terms):
+            tone_of[index] = tone
+    out, index = [], 0
+    while index < len(tokens):
+        tone, end = tone_of.get(index), index
+        while tone and tone_of.get(end + 1) == tone:
+            end += 1
+        chunk = escape("".join(parts[2 * index:2 * end + 1]))
+        out.append(f'<mark class="{tone}">{chunk}</mark>' if tone else chunk)
+        out.append(escape(parts[2 * end + 1]) if 2 * end + 1 < len(parts) else "")
+        index = end + 1
+    return "".join(out)
+
+
+def highlight(title: str, text: str, groups: list) -> None:
+    html(f'<div class="card marked"><small>{escape(title)}</small><div>{highlight_html(text, groups)}</div></div>')
+
+
+def baskets(groups: list) -> None:
+    """groups: [(title, tone, [names])]."""
+    cards = "".join(
+        f'<div class="kpi {tone}"><div class="kpi-title">{escape(title)} ({len(names)})</div><div class="chips">'
+        + ("".join(pill(n, tone) for n in names) or "لا يوجد") + "</div></div>"
+        for title, tone, names in groups)
+    html(f'<div class="kpi-grid baskets">{cards}</div>')
+
+
+def first_90_days(phases: list, weekly_hours: int) -> None:
+    """أول 13 أسبوعًا من الخطة نفسها، بترتيب مراحلها وساعاتها."""
+    left, chips = weekly_hours * 13, ""
+    for item in (i for phase in phases for i in phase["skills"]):
+        if left <= 0:
+            break
+        spent = min(left, item["hours"])
+        note = counted(spent, "hour") if spent == item["hours"] else f'{spent} من {counted(item["hours"], "hour")}'
+        chips += pill(f'{item["skill"]}: {note}', "info")
+        left -= spent
+    if chips:
+        html(f'<div class="kpi up"><div class="kpi-title">هدف أول 90 يومًا: {counted(weekly_hours * 13, "hour")}</div>'
+             f'<div class="chips">{chips}</div><div class="kpi-sub">ساعات المهارات تقديرات تصميمية أولية.</div></div>')
+
+
 def hero(brand: str, pills: list) -> None:
     glass = "".join(f"<div><b>{escape(str(v))}</b>{escape(k)}</div>" for v, k in pills)
     html(f'<div class="hero"><span class="badge">استشراف مهارات {ltr("2029–2031")} • {ltr("TRL 4–5")} (نموذج أولي)</span>'
@@ -126,7 +190,7 @@ def momentum_chart(data) -> go.Figure:
     for category, color in CATEGORY_COLOR.items():
         part = ordered[ordered["التصنيف"] == category]
         figure.add_bar(x=part["مؤشر الزخم"], y=part["المجال"], orientation="h", name=category, marker_color=color,
-                       text=part["مؤشر الزخم"].map("{:.1f}".format), textposition="outside", cliponaxis=False,
+                       text=part["مؤشر الزخم"].map("{:.1f}".format), textposition="outside", cliponaxis=False, constraintext="none",
                        hovertemplate="%{y}<br>الزخم: %{x:.1f}<extra></extra>")
     # اتجاه RTL: أسماء المجالات يمينًا بمحاذاة العنوان، والأعمدة تمتد نحو اليسار
     figure.update_yaxes(categoryorder="array", categoryarray=list(ordered["المجال"]), side="right",
@@ -142,7 +206,7 @@ def trend_chart(years: list, counts: list, future: dict, observed: str = "مرص
     series = [(observed, years, counts, C["teal"], "rgba(13,148,136,.12)", "solid"),
               ("سيناريو استرشادي لا تنبؤًا", [years[-1], *future], [counts[-1], *future.values()], C["sky"],
                "rgba(2,132,199,.07)", "dash")]
-    for name, x, y, color, fill, dash in series:
+    for name, x, y, color, fill, dash in series if future else series[:1]:
         figure.add_scatter(x=x, y=y, name=name, mode="lines+markers", fill="tozeroy", fillcolor=fill,
                            line=dict(shape="spline", smoothing=0.7, color=color, width=3, dash=dash),
                            hovertemplate="%{x}: %{y:,}<extra></extra>")
@@ -167,8 +231,10 @@ def timeline(phases: list, project_title: str, project_hours: int) -> None:
     for number, phase in enumerate(phases, 1):
         body = ""
         for item in phase["skills"]:
-            links = "".join(f'<a href="{escape(url)}" target="_blank" rel="noopener" title="{escape(name)}">مصدر {i}</a>'
-                            for i, (name, url) in enumerate(item["resources"], 1))
+            links = "".join(
+                f'<a href="{escape(url)}" target="_blank" rel="noopener" title="{escape(name)}">'
+                f'{"بحث في الويب" if url.startswith("https://www.google.com/search?") else f"مصدر {i}"}</a>'
+                for i, (name, url) in enumerate(item["resources"], 1))
             body += f'<div class="skill">{escape(item["skill"])}<br>{links}</div>'
         if phase["title"] == project_title:
             body += f'<div class="skill">مشروع تطبيقي وملف أعمال {pill(counted(project_hours, "hour"), "info")}</div>'

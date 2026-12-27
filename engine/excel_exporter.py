@@ -43,12 +43,15 @@ def _sheet(book, title, headers, rows, width=34):
 def export_thesaurus(thesaurus, mode: str = "demo") -> bytes:
     occ, skills, rel = thesaurus.occupations, thesaurus.skills, thesaurus.relations
     book = Workbook(write_only=True)
+    if mode == "esco":
+        source = [["الأساس", f"ESCO v{config.ESCO_VERSION}"], ["Attribution", config.ESCO_ATTRIBUTION],
+                  ["التعديل", config.ESCO_MODIFIED_NOTICE], ["وضع البيانات", "ESCO موطّن"]]
+    else:  # أي وضع آخر لا يُنسب إلى ESCO
+        source = [["الأساس", config.ESCO_DEMO_FOOTER],
+                  ["وضع البيانات", "عينة تجريبية مكتوبة يدويًا وليست بيانات ESCO الرسمية"]]
     _sheet(book, "بيانات وصفية وإسناد", ["البند", "القيمة"], [
         ["المنتج", config.BRAND_NAME],
-        ["الأساس", f"ESCO v{config.ESCO_VERSION}"],
-        ["Attribution", config.ESCO_ATTRIBUTION],
-        ["التعديل", config.ESCO_MODIFIED_NOTICE],
-        ["وضع البيانات", "عينة تجريبية مكتوبة يدويًا وليست بيانات ESCO الرسمية" if mode == "demo" else "ESCO موطّن"],
+        *source,
         ["عدد الوظائف", len(occ)], ["عدد المهارات", len(skills)], ["عدد العلاقات", len(rel)],
     ], width=60)
     _sheet(book, "الهيكل الهرمي", ["المجموعة الرئيسية ISCO-08", "رمز المجموعة", "المسمى الموحد", "URI"], (

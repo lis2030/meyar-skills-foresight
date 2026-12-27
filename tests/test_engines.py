@@ -126,8 +126,16 @@ def test_curriculum_gap(momentum):
 
 
 def test_report_escapes_and_attributes(momentum):
-    page = curriculum_gap.report_html(curriculum_gap.analyze("بايثون", "cs", momentum), "<script>x</script>")
+    page = curriculum_gap.report_html(curriculum_gap.analyze("بايثون", "cs", momentum), "<script>x</script>", mode="esco")
     assert "<script>" not in page and config.ESCO_ATTRIBUTION in page and config.ESCO_MODIFIED_NOTICE in page
+
+
+def test_demo_outputs_do_not_claim_esco(thesaurus, momentum):
+    page = curriculum_gap.report_html(curriculum_gap.analyze("بايثون", "cs", momentum), "x")
+    book = load_workbook(BytesIO(excel_exporter.export_thesaurus(thesaurus, "demo")))
+    values = [c.value for row in book.worksheets[0].iter_rows() for c in row]
+    assert config.ESCO_ATTRIBUTION not in page and config.ESCO_ATTRIBUTION not in values
+    assert config.ESCO_DEMO_FOOTER in page and config.ESCO_DEMO_FOOTER in values
 
 
 def test_roadmap_skips_owned_and_checks_time(thesaurus, momentum):
@@ -156,7 +164,7 @@ def test_course_links_handle_special_characters():
 
 
 def test_excel_export(thesaurus):
-    book = load_workbook(BytesIO(excel_exporter.export_thesaurus(thesaurus)))
+    book = load_workbook(BytesIO(excel_exporter.export_thesaurus(thesaurus, "esco")))
     assert len(book.sheetnames) == 5 and all(ws.sheet_view.rightToLeft for ws in book.worksheets)
     values = [c.value for row in book.worksheets[0].iter_rows() for c in row]
     assert config.ESCO_ATTRIBUTION in values and config.ESCO_MODIFIED_NOTICE in values
@@ -175,6 +183,14 @@ def test_counted_follows_arabic_number_rules():
     assert [ui.counted(n, "hour") for n in (1, 2, 6, 11, 103)] == \
         ["ساعة واحدة", "ساعتان", "6 ساعات", "11 ساعة", "103 ساعات"]
     assert [ui.counted(n, "month") for n in (3, 10.8, 42, 100)] == ["3 أشهر", "10.8 أشهر", "42 شهرًا", "100 شهر"]
+
+
+def test_highlight_marks_matches_and_escapes():
+    import ui
+
+    out = ui.highlight_html("<b> وتحليل البيانات، ثم CD-ROM", [("hit", ["تحليل البيانات"]), ("old", ["CD-ROM"])])
+    assert '<mark class="hit">وتحليل البيانات،</mark>' in out and '<mark class="old">CD-ROM</mark>' in out
+    assert "<b>" not in out
 
 
 def _app(password=None):

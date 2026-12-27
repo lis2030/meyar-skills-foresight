@@ -11,7 +11,7 @@ ESCO_ATTRIBUTION = "This service uses the ESCO classification of the European Co
 ESCO_MODIFIED_NOTICE = f"هذه نسخة معدّلة وموطّنة من تصنيف ESCO v{ESCO_VERSION}."
 
 COLORS = {"navy": "#0B1F3A", "teal": "#0D9488", "sky": "#0284C7", "light": "#F4F7FA", "border": "#E2E8F0",
-          "green": "#059669", "amber": "#D97706", "red": "#E11D48", "slate": "#94A3B8"}
+          "green": "#059669", "amber": "#D97706", "red": "#E11D48", "slate": "#64748B"}
 
 ROOT = Path(__file__).resolve().parent
 RAW_DIR = ROOT / "data" / "raw"
