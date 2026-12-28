@@ -17,6 +17,7 @@ st.html(f"<style>{(config.ROOT / 'assets' / 'style.css').read_text(encoding='utf
 
 PAGES = {
     "home": ("الرئيسية", views.home),
+    "school": ("بعد الثانوية", views.after_school),
     "future": ("وظائف 2030", views.future_jobs),
     "creative": ("الصناعات الإبداعية", views.creative),
     "path": ("طريقي", views.my_path),

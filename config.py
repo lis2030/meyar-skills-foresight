@@ -3,7 +3,7 @@ from pathlib import Path
 
 VERSION = "3.0.0"
 BRAND_NAME = "نَواة"
-BRAND_TAGLINE = "اعرف وظيفتك القادمة بالدليل، وابدأ طريقك لها اليوم"
+BRAND_TAGLINE = "ماذا يحتاج السوق عندما تتخرج؟"
 # اسم محايد افتراضي؛ يكتب كل مستخدم اسم مؤسسته من الشريط الجانبي فيظهر في تقاريره
 INSTITUTION = "الجامعات في مصر والعالم العربي"
 BRAND_OPTIONS = [BRAND_NAME, "مِعيار", "قَادِم", "طَليعة", "SkillScope AI", "PathIQ"]

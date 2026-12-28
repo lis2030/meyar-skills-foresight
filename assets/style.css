@@ -213,3 +213,15 @@
 .steps-3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
 .steps-3 div { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px; }
 .steps-3 b { display:inline-grid; place-items:center; width:30px; height:30px; border-radius:50%; background:var(--navy); color:#fff; margin-left:10px; }
+
+/* ---------- بعد الثانوية ---------- */
+.answer { background:#fff; border:1px solid var(--line); border-top:6px solid var(--green); border-radius:16px; padding:16px 22px; }
+.answer.warn { border-top-color:var(--amber); } .answer.down { border-top-color:var(--red); }
+.answer > small { display:block; color:var(--muted); font-size:1rem; font-weight:700; } .answer > b { font-size:1.8rem; font-weight:800; }
+.answer > span { display:block; margin:4px 0; } .answer p { margin:4px 0 0; font-size:1.05rem; }
+.levels { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:14px; margin-top:6px; }
+.level { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 18px; }
+.level h3 { margin:0 0 4px; padding:0; font-size:1.15rem; } .level a { color:#0369A1; font-weight:700; } .level small { color:var(--muted); }
+.none { color:var(--muted); margin:0; }
+.bars div { display:grid; grid-template-columns:130px 1fr 48px; gap:10px; align-items:center; margin:5px 0; }
+.bars i { height:12px; background:#E2E8F0; border-radius:99px; overflow:hidden; display:block; } .bars em { display:block; height:100%; background:var(--teal); }

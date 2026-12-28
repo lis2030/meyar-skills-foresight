@@ -1,4 +1,5 @@
 """صفحات الزوار: لغة بسيطة، وكل رقم فيها منقول عن مصدر منشور. لا تظهر هنا أي بيانات استرشادية."""
+from datetime import date
 from html import escape
 
 import pandas as pd
@@ -6,7 +7,7 @@ import streamlit as st
 
 import config
 import ui
-from engine import curriculum_gap, future, isced, jobs_sheet, paths, research
+from engine import curriculum_gap, future, horizon, isced, jobs_sheet, paths, research
 from engine.catalog import COURSE_EXAMPLES, FUTURE_SKILLS
 from engine.excel_exporter import safe_cell
 
@@ -66,13 +67,14 @@ def stat(value: str, text: str, source: str = "") -> str:
 
 # ---------- الرئيسية ----------
 def home() -> None:
-    ui.html('<div class="hero"><h1>اعرف وظيفتك القادمة بالدليل</h1>'
-            '<p>نواة تجمع ما تقوله التقارير العالمية والأبحاث وإعلانات الوظائف، وتقول لك بكلام واضح: '
-            'أي الوظائف تكبر، وأيها تتراجع، وكيف تستعد من اليوم.</p></div>')
-    doors = [("أنا طالب", "اكتب ما تجيده، وخذ طريقًا واضحًا: مهارات، ودورات، ومشروع تبدأ به.", "ابدأ طريقي", "path"),
+    ui.html('<div class="hero"><h1>ابنك في الثانوية اليوم. ماذا يحتاج السوق عندما يتخرج؟</h1>'
+            '<p>اختر الكلية، واعرف سنة التخرج، وما تقوله المصادر عن السوق في مصر والدول العربية والعالم، '
+            'وكيف يستعد من الآن.</p></div>')
+    doors = [("طالب ثانوي أو ولي أمر", "اعرف مستقبل كل كلية، أو جرّب مقياس الميول.", "ابدأ من هنا", "school"),
+             ("طالب جامعي أو خريج", "اكتب ما تجيده، وخذ مهارات ودورات ومشروعًا تبدأ به.", "ابنِ طريقي", "path"),
              ("عندي ملف وظائف", "ارفع Excel أو CSV، واعرف أي وظائفه تكبر وأيها تتراجع.", "ارفع الملف", "sheet"),
              ("أنا جامعة", "الصق توصيف المقرر، واعرف ما ينقصه وما يجب حذفه، مع تقرير للطباعة.", "افحص مقررًا", "university")]
-    for column, (name, text, button, page) in zip(st.columns(3), doors):
+    for column, (name, text, button, page) in zip(st.columns(4), doors):
         with column:
             ui.html(f'<div class="door"><h3>{name}</h3><p>{text}</p></div>')
             st.button(button, key=f"door_{page}", on_click=go, args=(page,), width="stretch", type="primary")
@@ -82,10 +84,125 @@ def home() -> None:
     cards([job_card(j, full=False) for j in top])
     st.button("كل الوظائف وأدلتها", on_click=go, args=("future",))
 
-    title("بدأت من بحث منشور", "وجُربت على طلاب حقيقيين قبل أن تصبح منصة")
+    guide_download("home_guide")
+    title("فكرة جُربت قبل أن تكبر", "نسختها الأولى دراسة منشورة")
     ui.html('<div class="stats">' + stat("156", "طالبًا جربوا النسخة الأولى") + stat("20", "كلية في جامعة المنيا")
             + stat("91.7%", "قيّموها «ممتاز» أو «ممتاز جدًا»") + stat("86.6%", "أوصوا بتعميمها على مكتبات أخرى") + "</div>")
     st.button("اقرأ عن البحث والأدلة", on_click=go, args=("evidence",))
+
+
+# ---------- بعد الثانوية ----------
+def signal_html(signals: list) -> str:
+    out = ""
+    for source, text in signals:
+        publisher, name, url, scope = horizon.SOURCES[source]
+        out += (f'<li>{escape(text)} <a href="{escape(url)}" target="_blank" rel="noopener" title="{escape(name)}">'
+                f'{escape(publisher)}</a> <small>({escape(scope)})</small></li>')
+    return f'<ul class="proof">{out}</ul>'
+
+
+def level(name: str, signals: list) -> str:
+    body = signal_html(signals) if signals else \
+        '<p class="none">لم نجد رقمًا منشورًا يخص هذا المجال هنا، فلا نخمّن.</p>'
+    return f'<div class="level"><h3>{name}</h3>{body}</div>'
+
+
+def after_school() -> None:
+    title("بعد الثانوية", "للطالب وولي الأمر: كيف قد يبدو السوق يوم التخرج، لا يوم التنسيق.")
+    with st.expander("لا أعرف أي كلية تناسبني: مقياس الميول (دقيقتان)", expanded=bool(st.session_state.get("quiz_open"))):
+        quiz()
+    left, right = st.columns([2, 3])
+    stage = left.selectbox("الصف الحالي", list(horizon.STAGES), key="stage")
+    college = right.selectbox("الكلية التي تفكر فيها", list(horizon.COLLEGES), key="college",
+                              format_func=lambda k: horizon.COLLEGES[k]["name"])
+    info, year = horizon.COLLEGES[college], horizon.graduation_year(college, stage, date.today())
+    word, tone, text = {
+        "up": ("إشارات جيدة", "up", "الوظائف المرتبطة التي نملك لها أدلة تكبر أو تنشأ."),
+        "mixed": ("التخصص داخلها هو الفارق", "warn", "بعض وظائفها يكبر وبعضها يتراجع أو يتغير."),
+        "down": ("تحتاج مهارة إضافية", "down", "الوظائف المرتبطة التي نملك لها أدلة تتغير أو تتراجع.")}[horizon.outlook(college)]
+    ui.html(f'<div class="answer {tone}"><small>{escape(info["name"])}</small><b>التخرج المتوقع: {year}</b>'
+            f'<span>{ui.pill(word, tone)} {escape(text)}</span><p><b>أهم نصيحة:</b> {escape(info["tip"])}</p></div>')
+    world = [(e["source"], e["text"]) for k in info["jobs"]
+             for i, e in enumerate(future.JOBS[k]["evidence"]) if i == 0 or e["sign"] < 0]  # الدليل المعاكس لا يُخفى
+    ui.html('<div class="levels">' + level("في مصر", info["egypt"]) + level("في الدول العربية", info["arab"])
+            + f'<div class="level"><h3>في العالم</h3>{world_html(world)}</div></div>')
+    title("الوظائف التي قد تعمل بها", "")
+    cards([job_card(future.JOBS[k], full=False) for k in info["jobs"]])
+    title("ما يواجهه كل خريج في مصر", "مهما كانت الكلية")
+    ui.html('<div class="stats">' + "".join(
+        f'<div class="stat"><b>{v}</b><span>{escape(t)}</span><a href="{escape(horizon.SOURCES[s][2])}" target="_blank" '
+        f'rel="noopener">{escape(horizon.SOURCES[s][0])}</a></div>' for s, v, t in horizon.EGYPT_FACTS) + "</div>")
+    title("كيف يسبق غيره؟", "الشهادة وحدها لا تكفي، فالخبرة تبدأ أثناء الدراسة")
+    ui.html('<ol class="steps"><li><b>قبل الكلية:</b> جرّب مهارة واحدة بدورة قصيرة ومشروع صغير.</li>'
+            '<li><b>السنتان الأوليان:</b> لغة إنجليزية، وتحليل بيانات، واستخدام الذكاء الاصطناعي في تخصصك.</li>'
+            '<li><b>قبل الأخيرة:</b> تدريب حقيقي ومعرض أعمال.</li>'
+            '<li><b>سنة التخرج:</b> خبرة تعادل سنة على الأقل من تدريب وعمل حر ومشروعات.</li></ol>')
+    goal = st.selectbox("ابدأ بمسار تعلم مرتبط بالكلية", info["paths"], format_func=lambda k: paths.PATHS[k]["name"],
+                        key=f"goal_{college}")
+    st.button("ابنِ مسار التعلم", type="primary", on_click=go, args=("path",), kwargs={"goal": goal})
+    guide_download("school_guide")
+    st.caption(f"سنوات الدراسة استرشادية وتشمل الامتياز إن وجد، وقد تختلف بين الجامعات. توقعات المصادر تنتهي بين 2030 و2035، "
+               f"والتخرج في {year}، لذلك راجع الدليل كل سنة. هذه معلومات تساعد على القرار ولا تقرر بدلًا منك.")
+
+
+def world_html(items: list) -> str:
+    out = ""
+    for source, text in items:
+        publisher, _, url, _ = future.SOURCES[source]
+        out += f'<li>{escape(text)} <a href="{escape(url)}" target="_blank" rel="noopener">{escape(publisher)}</a></li>'
+    return f'<ul class="proof">{out}</ul>'
+
+
+def quiz() -> None:
+    scale = {0: "لا أحبه", 1: "قليلًا", 2: "أحبه", 3: "أحبه جدًا"}
+    with st.form("quiz"):
+        columns, answers = st.columns(2), []
+        for i, (_, text) in enumerate(horizon.QUESTIONS):
+            answers.append(columns[i % 2].select_slider(text, list(scale), value=1, format_func=scale.get, key=f"q{i}"))
+        if st.form_submit_button("اعرض النتيجة", type="primary"):
+            st.session_state["likes"] = horizon.score_likes(answers)
+    likes = st.session_state.get("likes")
+    if likes:
+        ui.html('<div class="bars">' + "".join(
+            f'<div><span>{escape(horizon.LIKES[k])}</span><i><em style="width:{v}%"></em></i><b>{v}%</b></div>'
+            for k, v in sorted(likes.items(), key=lambda p: -p[1])) + "</div>")
+        found = horizon.suggest(likes)
+        if len(set(likes.values())) == 1:
+            st.caption("إجاباتك متساوية تقريبًا، فالنتيجة لا تميز بين الكليات. أعد المحاولة بصراحة أكبر.")
+        else:
+            for column, (key, fit) in zip(st.columns(3), found):
+                column.button(f"{horizon.COLLEGES[key]['name']} ({fit}%)", key=f"pick_{key}", width="stretch",
+                              on_click=go, args=("school",), kwargs={"college": key, "quiz_open": False})
+    st.caption("مقياس استرشادي أعددناه لبدء الحوار، وليس اختبارًا نفسيًا مقننًا. صندوق تطوير التعليم يقدم اختبارات توجيه رسمية.")
+
+
+# ---------- الدليل السنوي ----------
+@st.cache_data
+def guide_html(year: int) -> str:
+    """دليل وظائف المستقبل: يُبنى من نفس الأدلة المعروضة، فلا يختلف عنها أبدًا."""
+    counts = {k: len(future.jobs(k)) for k in future.VERDICTS}
+    body = (f"<p>إصدار تجريبي يضم {len(future.JOBS)} وظيفة و{len(horizon.COLLEGES)} كلية. كل حكم منقول عن مصدر منشور.</p>"
+            "<h2>المؤشرات</h2><table><tr>" + "".join(f"<th>{v[2]} {v[0]}</th>" for v in future.VERDICTS.values()) + "</tr><tr>"
+            + "".join(f"<td>{n} وظيفة</td>" for n in counts.values()) + "</tr></table><h2>مصر في أرقام</h2><ul>"
+            + "".join(f'<li><b>{v}</b> {escape(t)} (<a href="{escape(horizon.SOURCES[s][2])}">{escape(horizon.SOURCES[s][0])}</a>)</li>'
+                      for s, v, t in horizon.EGYPT_FACTS) + "</ul><h2>الكليات</h2>"
+            "<table><tr><th>الكلية</th><th>وظائف مرتبطة</th><th>أهم نصيحة</th></tr>")
+    for c in horizon.COLLEGES.values():
+        names = "، ".join(f"{future.JOBS[j]['name']} {future.VERDICTS[future.JOBS[j]['verdict']][2]}" for j in c["jobs"])
+        body += f"<tr><td>{escape(c['name'])}</td><td>{escape(names)}</td><td>{escape(c['tip'])}</td></tr>"
+    body += "</table>"
+    for key, (word, _, mark) in future.VERDICTS.items():
+        body += f"<h2>{mark} وظائف {word}</h2>"
+        for job in future.jobs(key).values():
+            body += (f"<h3>{escape(job['name'])}</h3><p>{escape(job['what'])} <b>{future.confidence(job)[0]}.</b></p>"
+                     f"{evidence_html(job)}" + (f"<p>البديل: {escape(job['move'])}</p>" if job["move"] else ""))
+    return curriculum_gap.html_document(f"دليل وظائف المستقبل {year}", body, mode="evidence")
+
+
+def guide_download(key: str) -> None:
+    year = date.today().year + 1
+    st.download_button(f"نزّل دليل وظائف المستقبل {year}", guide_html(year), f"nawa_guide_{year}.html", "text/html",
+                       icon=":material/menu_book:", key=key)
 
 
 # ---------- وظائف 2030 ----------
@@ -395,7 +512,7 @@ def evidence() -> None:
     ui.section("كل المصادر", "layers")
     ui.table(["الجهة", "المصدر", "النطاق"], [
         [escape(p), f'<a href="{escape(u)}" target="_blank" rel="noopener">{escape(t)}</a>', escape(s)]
-        for p, t, u, s in future.SOURCES.values()])
+        for p, t, u, s in {**future.SOURCES, **{k: v for k, v in horizon.SOURCES.items() if k != "eces1"}}.values()])
     ui.section("أبحاث علمية حسب الوظيفة", "search")
     key = st.selectbox("الوظيفة", list(future.JOBS), format_func=lambda k: future.JOBS[k]["name"], key="paper_job")
     papers = research.load_papers().get(key, [])

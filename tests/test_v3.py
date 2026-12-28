@@ -10,13 +10,13 @@ import requests
 import config
 import prep_esco
 import prep_research
-from engine import foresight_radar, future, jobs_sheet, paths, research
+from engine import foresight_radar, future, horizon, jobs_sheet, paths, research
 from engine.catalog import FUTURE_SKILLS
 from tests.test_engines import _app, _login
 from tests.test_v2 import KEY, _Counts, _page
 
 PASSWORD = "s3cret-سر"
-PUBLIC = ["home", "future", "creative", "path", "sheet", "university", "evidence"]
+PUBLIC = ["home", "school", "future", "creative", "path", "sheet", "university", "evidence"]
 
 
 def _open(page, password=None):
@@ -178,7 +178,7 @@ def test_admin_page_is_unreachable_for_visitors():
 
 def test_home_doors_lead_to_pages():
     app = _app()
-    for page in ("path", "sheet", "university"):
+    for page in ("school", "path", "sheet", "university"):
         app.session_state["page"] = "home"
         app.run()
         next(b for b in app.button if b.key == f"door_{page}").click()
@@ -256,3 +256,58 @@ def test_my_path_shows_study_courses():
     assert not app.exception and "Developing Your Musicianship" in page and "ابحث بالعربية" in page
     next(t for t in app.text_input if t.key == "course_word").input("<b>").run()
     assert not app.exception
+
+
+# ---------- بعد الثانوية والدليل ----------
+def test_colleges_point_to_real_evidence():
+    kinds = [k for k, _ in horizon.QUESTIONS]
+    assert all(kinds.count(k) == 2 for k in horizon.LIKES)
+    for college in horizon.COLLEGES.values():
+        assert college["jobs"] and set(college["jobs"]) <= set(future.JOBS) and set(college["paths"]) <= set(paths.PATHS)
+        assert set(college["likes"]) <= set(horizon.LIKES)
+        assert all(s in horizon.SOURCES for s, _ in college["egypt"] + college["arab"])
+
+
+def test_graduation_year_follows_exam_calendar():
+    from datetime import date
+
+    assert horizon.graduation_year("cs", "الثالث الثانوي", date(2026, 12, 29)) == 2031
+    assert horizon.graduation_year("cs", "الثالث الثانوي", date(2027, 5, 1)) == 2031
+    assert horizon.graduation_year("eng", "الأول الثانوي", date(2026, 10, 1)) == 2034
+
+
+def test_quiz_scores_and_suggestions():
+    creative = horizon.score_likes([3 if k == "create" else 0 for k, _ in horizon.QUESTIONS])
+    assert creative["create"] == 100 and horizon.suggest(creative)[0][0] == "arts"
+    helper = horizon.score_likes([3 if k == "people" else 0 for k, _ in horizon.QUESTIONS])
+    assert "health" in [k for k, _ in horizon.suggest(helper)]
+    assert horizon.suggest(dict.fromkeys(horizon.LIKES, 0)) == []
+    with pytest.raises(ValueError):
+        horizon.score_likes([1])
+
+
+@pytest.mark.parametrize("college", list(horizon.COLLEGES))
+def test_every_college_page_renders(college):
+    app = _open("school")
+    next(s for s in app.selectbox if s.key == "college").select(college).run()
+    assert not app.exception and "التخرج المتوقع" in _page(app)
+
+
+def test_quiz_result_opens_the_college():
+    app = _open("school")
+    for slider in app.select_slider:
+        index = int(slider.key[1:])
+        slider.set_value(3 if horizon.QUESTIONS[index][0] == "analyze" else 0)
+    next(b for b in app.button if b.label == "اعرض النتيجة").click().run()
+    pick = next(b for b in app.button if (b.key or "").startswith("pick_"))
+    key = pick.key[5:]
+    pick.click().run()
+    assert not app.exception and app.session_state["college"] == key
+
+
+def test_annual_guide_lists_every_job_with_sources():
+    import views
+
+    page = views.guide_html(2027)
+    assert all(j["name"] in page for j in future.JOBS.values()) and config.ESCO_ATTRIBUTION not in page
+    assert page.count("https://") > len(future.JOBS)
