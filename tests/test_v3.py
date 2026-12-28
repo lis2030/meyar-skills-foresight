@@ -9,6 +9,7 @@ import requests
 
 import config
 import prep_esco
+import prep_research
 from engine import foresight_radar, future, jobs_sheet, paths, research
 from engine.catalog import FUTURE_SKILLS
 from tests.test_engines import _app, _login
@@ -62,9 +63,9 @@ def test_paths_follow_the_study():
 
 
 def test_recommend_and_closest():
-    result = paths.recommend(paths.PATHS["film_tv"], ["مونتاج فيديو", "directing"])
-    assert {"المونتاج", "الإخراج"} <= set(result["have"]) and result["match"] == 50
-    assert paths.PATHS[paths.closest(["المونتاج", "هندسة الصوت"])[0][0]]["family"]
+    result = paths.recommend(paths.PATHS["film_tv"], ["التصوير السينمائي", "directing"])
+    assert result["have"] == ["التصوير السينمائي", "الإخراج"] and result["match"] == 40
+    assert paths.PATHS[paths.closest(["تحرير الفيديو", "تصميم الصوت"])[0][0]]["family"]
     assert paths.closest([]) == []
 
 
@@ -217,3 +218,41 @@ def test_jooble_results_are_not_shared_and_are_redacted(monkeypatch):
         app.run()
         assert not app.exception and "01012345678" not in str(app.session_state["jooble"])
     assert len(calls) == 2
+
+
+# ---------- بيانات الدراسة ----------
+def _study(name):
+    return pd.read_csv(config.RESEARCH_DIR / f"{name}.csv", dtype=str, keep_default_na=False)
+
+
+def test_study_data_is_clean_and_linked():
+    study, courses, linked, books = map(_study, ("paths_clean", "courses_clean", "path_courses", "resources_clean"))
+    assert set(study["path_id"]) == set(paths.PATHS) == set(books["path_id"])
+    assert courses["course_url"].is_unique and courses["course_url"].str.startswith("https://www.").all()
+    assert not courses["course_name"].str.contains(r"Ã|â€|╨|#NAME").any()
+    assert set(linked["course_url"]) <= set(courses["course_url"])
+    for (path, _), rows in linked.groupby(["path_id", "skill"]):
+        assert len(rows) <= prep_research.PER_SKILL and rows["skill"].iloc[0] in paths.PATHS[path]["skills"]
+    assert linked["path_id"].nunique() == 51
+    assert not books[books["status"] == "ok"]["resource"].str.contains(prep_research.ARABIC).any()
+
+
+def test_course_text_repair_and_matching():
+    assert prep_research.fix_text("cÃ³mo hacer") == "cómo hacer" and prep_research.fix_text("أساسيات SQL") == "أساسيات SQL"
+    assert prep_research.fix_text("Café") == "Café"
+    names = [(prep_research._tokens(n), False) for n in ("Silicon Thin Film", "Filmmaking Basics", "Business Startups")]
+    assert prep_research.find_courses(names, ["Film"]) == [0] and prep_research.find_courses(names, ["Startup"]) == [2]
+
+
+def test_mismatched_skills_stop_the_build():
+    with pytest.raises(ValueError, match="غير متقابلة"):
+        prep_research.split_skills("new_path", "أ، ب، One")
+
+
+def test_my_path_shows_study_courses():
+    app = _open("path")
+    next(s for s in app.selectbox if s.key == "goal").select("music_audio").run()
+    page = _page(app)
+    assert not app.exception and "Developing Your Musicianship" in page and "ابحث بالعربية" in page
+    next(t for t in app.text_input if t.key == "course_word").input("<b>").run()
+    assert not app.exception

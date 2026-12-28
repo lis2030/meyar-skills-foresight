@@ -6,7 +6,7 @@ import streamlit as st
 
 import config
 import ui
-from engine import curriculum_gap, future, isced, jobs_sheet, paths, research, roadmap_recommender
+from engine import curriculum_gap, future, isced, jobs_sheet, paths, research
 from engine.catalog import COURSE_EXAMPLES, FUTURE_SKILLS
 from engine.excel_exporter import safe_cell
 
@@ -135,25 +135,48 @@ def creative() -> None:
 # ---------- طريقي ----------
 @st.cache_data
 def study_frames() -> dict:
-    """بيانات الدراسة إن وُضعت في data/research أو data/user، ولا نوقف الصفحة بسبب ملف ناقص."""
-    needed = {"learning_paths": {"path_id", "industry", "skills"}, "courses": {"course_name", "related_skill", "course_url"},
-              "resources": {"path_id", "resource"}}
-    try:
-        frames = roadmap_recommender.load_user_data()
-    except (ValueError, UnicodeDecodeError, OSError):
-        return dict.fromkeys(needed)
-    return {n: f if f is not None and needed[n] <= set(f.columns) else None for n, f in frames.items()}
+    """بيانات الدراسة بعد التنظيف. غياب أي ملف لا يوقف الصفحة."""
+    frames = {}
+    for name in ("path_courses", "courses_clean", "resources_clean"):
+        file = config.RESEARCH_DIR / f"{name}.csv"
+        frames[name] = pd.read_csv(file, dtype=str, keep_default_na=False) if file.exists() else None
+    return frames
 
 
 def learning_plan(path: dict, missing: list, frames: dict) -> list:
-    plan = []
+    linked, plan = frames["path_courses"], []
     for skill in missing:
-        found = []
-        if frames["courses"] is not None:
-            found = [link for link in roadmap_recommender.resources_for(skill, frames["courses"])
-                     if not link[1].startswith("https://www.google.com/")]
-        plan.append({"skill": skill, "links": found or paths.course_links(skill, path["en"].get(skill, ""))})
+        search = paths.course_links(skill, path["en"].get(skill, ""))
+        courses = []
+        if linked is not None:
+            rows = linked[(linked["path_id"] == path["id"]) & (linked["skill"] == skill)].head(3)
+            courses = list(zip(rows["course_name"], rows["course_url"]))
+        plan.append({"skill": skill, "courses": courses, "search": search[-1:] if courses else search})
     return plan
+
+
+def links_html(step: dict) -> str:
+    link = lambda name, url, kind: (f'<a class="{kind}" dir="auto" href="{escape(url)}" target="_blank" rel="noopener">'
+                                    f'{escape(name)}</a>')
+    label = "ابحث بالعربية" if step["courses"] else None
+    return "".join(link(n, u, "course") for n, u in step["courses"]) + \
+        "".join(link(label or f"ابحث في {n}" if n != "بالعربية" else "ابحث بالعربية", u, "find") for n, u in step["search"])
+
+
+def course_search(frames: dict) -> None:
+    courses = frames["courses_clean"]
+    if courses is None:
+        return
+    ui.section(f"ابحث في {len(courses):,} دورة من بيانات الدراسة", "search")
+    word = st.text_input("اسم الدورة أو المهارة (بالإنجليزية غالبًا)", placeholder="photography", key="course_word").strip()
+    if word:
+        found = courses[courses["course_name"].str.contains(word, case=False, regex=False)]
+        if found.empty:
+            st.caption("لا توجد دورة بهذا الاسم. جرّب الكلمة بالإنجليزية.")
+        else:
+            ui.table([f"الدورة ({len(found):,} نتيجة، والمعروض أول 20)"], [
+                [f'<a dir="auto" href="{escape(u)}" target="_blank" rel="noopener">{escape(n)}</a>']
+                for n, u in zip(found["course_name"].head(20), found["course_url"])])
 
 
 def my_path() -> None:
@@ -180,34 +203,38 @@ def my_path() -> None:
                            "نبدأ بها", "warn", "، ".join(result["missing"])),
         ui.render_kpi_card("الوقت التقريبي", ui.counted(max(1, round(len(result["missing"]) * 30 / hours / 4.33)), "month")
                            if result["missing"] else "ابدأ المشروع", f"{ui.counted(int(hours), 'hour')} أسبوعيًا", "info",
-                           "بافتراض 30 ساعة لكل مهارة"))
+                           f"بافتراض 30 ساعة لكل مهارة. مستوى المسار: {paths.LEVELS[path['difficulty']]}"))
     plan = learning_plan(path, result["missing"], frames)
     left, right = st.columns([3, 2], gap="large")
     with left:
         ui.section("خطوات التعلم بالترتيب", "route")
         rows = "".join(
-            f'<li><b>{escape(p["skill"])}</b><div>' + "".join(
-                f'<a href="{escape(u)}" target="_blank" rel="noopener">{escape(n)}</a>' for n, u in p["links"]) + "</div></li>"
+            f'<li><b>{escape(p["skill"])}</b><div>{links_html(p)}</div></li>'
             for p in plan) or "<li><b>تملك كل مهارات المسار. ابدأ المشروع الآن.</b></li>"
         extra = f'<li class="last"><b>مشروعك:</b> {escape(path["project"])}</li>' if path["project"] else ""
         ui.html(f'<ol class="steps">{rows}{extra}</ol>')
-        if frames["resources"] is not None:
-            books = frames["resources"][frames["resources"]["path_id"].astype(str) == goal]["resource"].dropna().astype(str)
+        books = frames["resources_clean"]
+        if books is not None:
+            books = books[(books["path_id"] == goal) & (books["status"] == "ok")]["resource"]
             if len(books):
-                ui.section("في مكتبة جامعتك", "layers")
-                for book in books.head(8):
-                    st.text(book)
+                ui.section("كتب ومراجع اسأل عنها في مكتبة جامعتك", "layers")
+                ui.html('<div class="card pad">' + "".join(
+                    f'<p dir="auto">{escape(b)} <a href="{escape(research.scholar_link(b[:150], None))}" target="_blank" '
+                    'rel="noopener">بحث</a></p>' for b in books) + "</div>")
     with right:
         ui.section("إلى أين يوصلك؟", "radar")
         cards([job_card(future.JOBS[k], full=False) for k in path["jobs"]])
         st.button("شاهد الأدلة كاملة", on_click=go, args=("future",))
     st.download_button("نزّل خطتي للطباعة", plan_html(path, result, plan, int(hours)), "my_path.html", "text/html",
                        icon=":material/download:")
+    course_search(frames)
+    st.caption("الدورات من بيانات الدراسة ومطابقتها بالمهارات آلية مع مراجعة يدوية للمسارات الإبداعية. قد يتغير رابط أو سعر "
+               "دورة على المنصة الأصلية.")
 
 
 def plan_html(path: dict, result: dict, plan: list, hours: int) -> str:
     steps = "".join(f"<li><b>{escape(p['skill'])}</b>: " + " | ".join(
-        f'<a href="{escape(u)}">{escape(n)}</a>' for n, u in p["links"]) + "</li>" for p in plan)
+        f'<a href="{escape(u)}">{escape(n)}</a>' for n, u in p["courses"] + p["search"]) + "</li>" for p in plan)
     jobs_html = "".join(f"<h3>{escape(j['name'])}: {future.VERDICTS[j['verdict']][0]}</h3>{evidence_html(j)}"
                         for j in (future.JOBS[k] for k in path["jobs"]))
     body = (f"<h2>{escape(path['name'])}</h2><p>أملك: {escape('، '.join(result['have']) or '—')}</p>"
@@ -352,7 +379,7 @@ def evidence() -> None:
     title("البحث والأدلة", "من أين تأتي كل كلمة على هذه المنصة.")
     ui.section("البحث الذي بدأت منه نواة", "file")
     ui.html(f'<div class="card pad"><h3>{escape(STUDY["title"])}</h3><p>{escape(STUDY["cite"])}</p>'
-            '<div class="stats">' + stat("51", "مسارًا مهنيًا") + stat("2,958", "دورة تدريبية") + stat("156", "طالبًا من 20 كلية")
+            '<div class="stats">' + stat("51", "مسارًا مهنيًا") + stat("10,534", "دورة بعد حذف المكرر") + stat("156", "طالبًا من 20 كلية")
             + stat("87%", "وجدوا التوصيات متوافقة مع مهاراتهم") + "</div>"
             f'<p><a href="{STUDY["app"]}" target="_blank" rel="noopener">جرّب النسخة الأولى</a> · '
             f'<a href="{STUDY["data"]}" target="_blank" rel="noopener">بيانات الدراسة</a></p>'

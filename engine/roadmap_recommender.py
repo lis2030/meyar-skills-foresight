@@ -32,11 +32,11 @@ def safe_list(value) -> list:
 
 def load_user_data(user_dir: Path | None = None) -> dict:
     """ملفات النظام السابق من data/user/ إن وُجدت."""
-    folders = [Path(user_dir)] if user_dir else [config.USER_DIR, config.RESEARCH_DIR]
+    user_dir = Path(user_dir or config.USER_DIR)
     frames = {}
     for name in ("learning_paths", "courses", "resources"):
-        path = next((f / f"{name}.csv" for f in folders if (f / f"{name}.csv").exists()), None)
-        frames[name] = pd.read_csv(path) if path else None
+        path = user_dir / f"{name}.csv"
+        frames[name] = pd.read_csv(path) if path.exists() else None
     return frames
 
 

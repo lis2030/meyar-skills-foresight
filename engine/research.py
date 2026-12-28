@@ -12,8 +12,9 @@ from engine.future import JOBS
 PAPERS_FILE = "papers.json"
 
 
-def scholar_link(query: str) -> str:
-    return f"https://scholar.google.com/scholar?as_ylo=2021&q={quote_plus(query)}"
+def scholar_link(query: str, since: int | None = 2021) -> str:
+    recent = f"as_ylo={since}&" if since else ""
+    return f"https://scholar.google.com/scholar?{recent}q={quote_plus(query)}"
 
 
 def fetch_papers(query: str, api_key: str | None = None, session=requests, limit: int = 4) -> list:

@@ -207,6 +207,8 @@
 .steps { background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 40px 12px 18px; margin:0; }
 .steps li { padding:7px 0; border-bottom:1px dashed var(--line); line-height:1.8; } .steps li:last-child { border:0; }
 .steps a { display:inline-block; background:#F0F9FF; border-radius:8px; padding:0 10px; margin-left:8px; font-size:.9rem; }
+.steps a.course { display:block; width:fit-content; max-width:100%; box-sizing:border-box; margin:4px 0; }
+.steps a.find { background:none; padding:0; font-size:.85rem; color:var(--muted); }
 .steps .last { color:#92400E; }
 .steps-3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
 .steps-3 div { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px; }

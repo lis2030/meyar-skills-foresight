@@ -1,11 +1,14 @@
 """المسارات الـ 51 من دراسة «تصميم نظام توصية ذكي بمؤسسات المعلومات» (عبد المختار، 2026).
 
-أسماء المسارات من جدول (1) في الدراسة. المهارات وأفكار المشروعات هنا نواة أولية كتبناها يدويًا، وتحل محلها
-بيانات الدراسة الأصلية تلقائيًا عند وضع ملفاتها في data/research/ أو data/user/.
+الأسماء والمهارات ومستوى الصعوبة من بيانات الدراسة (data/research/paths_clean.csv، يجهزها prep_research.py).
+العائلة الإبداعية والوظائف وفكرة المشروع والجهة الراعية من الجدول أدناه، وقد كُتبت يدويًا وتحتاج مراجعة الباحث.
+المهارات المكتوبة هنا بديل احتياطي إن غاب الملف.
 """
+import csv
 from urllib.parse import quote_plus
 
-from engine.common import contains_term, match_key
+import config
+from engine.common import contains_term, match_key, normalize_ar
 from engine.roadmap_recommender import has_skill
 
 FAMILIES = {"heritage": "التراث", "arts": "الفنون", "media": "الإعلام والمحتوى", "functional": "التصميم والإبداع التقني"}
@@ -73,7 +76,24 @@ def _parse(row: str) -> dict:
             "jobs": jobs.split(","), "project": project, "sponsor": sponsor, "difficulty": 2}
 
 
-PATHS = {p["id"]: p for p in map(_parse, _ROWS.strip().splitlines())}
+LEVELS = {1: "سهل", 2: "متوسط", 3: "متقدم"}
+
+
+def _load() -> dict:
+    paths = {p["id"]: p for p in map(_parse, _ROWS.strip().splitlines())}
+    file = config.RESEARCH_DIR / "paths_clean.csv"
+    if file.exists():
+        with file.open(encoding="utf-8", newline="") as stream:
+            for row in csv.DictReader(stream):
+                if row["path_id"] in paths:
+                    english = dict(pair.split("=") for pair in row["skills"].split(";"))
+                    paths[row["path_id"]].update(name=row["name"], skills=list(english), en=english,
+                                                 difficulty=int(row["difficulty"]))
+    return paths
+
+
+PATHS = _load()
+KNOWN = {normalize_ar(s) for p in PATHS.values() for pair in p["en"].items() for s in pair}
 
 
 def creative_paths(family: str | None = None) -> dict:
@@ -81,7 +101,11 @@ def creative_paths(family: str | None = None) -> dict:
 
 
 def owns(skill: str, owned: list, english: str = "") -> bool:
-    """قاعدة الدراسة (تشابه 0.75) مع قبول المهارة الواردة داخل عبارة أطول."""
+    """المهارة المختارة من القائمة تُطابق حرفيًا (Directing ليست Editing). المكتوبة بحرية: قاعدة الدراسة (تشابه 0.75)."""
+    names = {normalize_ar(s) for s in (skill, english) if s}
+    if any(normalize_ar(o) in names for o in owned):
+        return True
+    owned = [o for o in owned if normalize_ar(o) not in KNOWN]
     return any(has_skill(s, owned) or any(contains_term(match_key(o), s) for o in owned)
                for s in (skill, english) if s)
 
