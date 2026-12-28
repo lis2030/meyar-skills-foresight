@@ -1,11 +1,14 @@
 """الإعدادات المركزية. غيّر اسم البراند والشعار من هنا فقط."""
 from pathlib import Path
 
+VERSION = "2.0.0"
 BRAND_NAME = "نَواة"
 BRAND_TAGLINE = "استشراف مهارات المستقبل ومواءمة المناهج ومسارات التعلم"
-INSTITUTION = "جامعة المنيا"
+# اسم محايد افتراضي؛ يكتب كل مستخدم اسم مؤسسته من الشريط الجانبي فيظهر في تقاريره
+INSTITUTION = "الجامعات في مصر والعالم العربي"
 BRAND_OPTIONS = [BRAND_NAME, "مِعيار", "قَادِم", "طَليعة", "SkillScope AI", "PathIQ"]
 
+ISCED_NOTICE = "المجالات وفق رموز ISCED-F 2013 (معهد اليونسكو للإحصاء)، والتسميات العربية ترجمة عمل."
 ESCO_VERSION = "1.2.1"
 ESCO_ATTRIBUTION = "This service uses the ESCO classification of the European Commission."
 ESCO_MODIFIED_NOTICE = f"هذه نسخة معدّلة وموطّنة من تصنيف ESCO v{ESCO_VERSION}."
@@ -21,9 +24,19 @@ USER_DIR = ROOT / "data" / "user"
 OPENALEX_URL = "https://api.openalex.org/works"
 # 2026 لم تكتمل فهرستها، لذلك لا تدخل في حساب النمو
 FORESIGHT_YEARS = list(range(2019, 2026))
+# أقل عدد منشورات سنوي يُحسب منه نمو؛ دونه تكون النسب مضللة (مهم للنطاقات القُطرية)
+MIN_YEARLY_WORKS = 30
 GRADUATION_YEARS = list(range(2027, 2032))
 
-ILLUSTRATIVE_CACHE_DATE = "2026-12-26"
+# الدول الأعضاء في جامعة الدول العربية (ISO 3166-1)
+COUNTRIES = {
+    "EG": "مصر", "SA": "السعودية", "AE": "الإمارات", "DZ": "الجزائر", "BH": "البحرين", "KM": "جزر القمر",
+    "DJ": "جيبوتي", "IQ": "العراق", "JO": "الأردن", "KW": "الكويت", "LB": "لبنان", "LY": "ليبيا",
+    "MR": "موريتانيا", "MA": "المغرب", "OM": "عُمان", "PS": "فلسطين", "QA": "قطر", "SO": "الصومال",
+    "SD": "السودان", "SY": "سوريا", "TN": "تونس", "YE": "اليمن"}
+SCOPES = {"world": "العالم", "arab": "العالم العربي", **COUNTRIES}
+
+ILLUSTRATIVE_CACHE_DATE = "2026-12-29"
 MAX_UPLOAD_MB = 10
 ESCO_DEMO_FOOTER = "مهيأة لاستخدام تصنيف ESCO؛ البيانات المعروضة حاليًا عينة تجريبية"
 

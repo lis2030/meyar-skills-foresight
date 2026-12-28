@@ -1,4 +1,5 @@
 import re
+from functools import lru_cache
 
 _DIACRITICS = re.compile(r"[\u0610-\u061A\u064B-\u065F\u0670\u0640]")
 _LETTERS = str.maketrans({"أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا", "ى": "ي", "ة": "ه", "ؤ": "و", "ئ": "ي"})
@@ -25,8 +26,11 @@ def match_key(text) -> str:
     return " " + " ".join(_strip_prefix(t) for t in normalize_ar(text).split()) + " "
 
 
+_term_key = lru_cache(maxsize=4096)(match_key)  # المصطلحات ثابتة وتتكرر مع كل إعلان
+
+
 def contains_term(haystack_key: str, term: str) -> bool:
-    needle = match_key(term)
+    needle = _term_key(term)
     if not needle.strip():
         return False
     if needle in haystack_key:

@@ -7,14 +7,14 @@ import plotly.graph_objects as go
 import streamlit as st
 
 import config
-from engine.catalog import FACULTIES
+from engine import isced
 from engine.common import contains_term, match_key
 
 C = config.COLORS
 FONT = "Cairo, Segoe UI, Tahoma, Arial, sans-serif"
 CATEGORY_TONE = {"صاعدة بقوة": "up", "نمو مستقر": "warn", "معرضة للتشبع": "", "منحسرة": "down"}
 CATEGORY_COLOR = {"صاعدة بقوة": C["green"], "نمو مستقر": C["amber"], "معرضة للتشبع": C["slate"], "منحسرة": C["red"]}
-PRIORITY_TONE = {"عالية": "down", "متوسطة": "warn", "عادية": "info"}
+PRIORITY_TONE = {"عالية": "down", "متوسطة": "warn", "عادية": "info", "غير مقيسة": ""}
 
 _ICONS = {
     "radar": '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12l6-6"/>',
@@ -149,6 +149,11 @@ def baskets(groups: list) -> None:
     html(f'<div class="kpi-grid baskets">{cards}</div>')
 
 
+def score(value) -> str:
+    """مؤشر الزخم، أو شرطة عند غياب بيانات المجال."""
+    return "—" if value is None else f"{value:.1f}"
+
+
 def first_90_days(phases: list, weekly_hours: int) -> None:
     """أول 13 أسبوعًا من الخطة نفسها، بترتيب مراحلها وساعاتها."""
     left, chips = weekly_hours * 13, ""
@@ -168,8 +173,8 @@ def hero(brand: str, pills: list) -> None:
     glass = "".join(f"<div><b>{escape(str(v))}</b>{escape(k)}</div>" for v, k in pills)
     html(f'<div class="hero"><span class="badge">استشراف مهارات {ltr("2029–2031")} • {ltr("TRL 4–5")} (نموذج أولي)</span>'
          f'<div class="hero-title">{logo()}<span>{escape(brand)}</span></div>'
-         f'<p>من رصد وظائف اليوم إلى استشراف مهارات الغد: مواءمة المناهج ومسارات التعلم لـ {len(FACULTIES)} كليات '
-         f'مشمولة في النموذج الأولي.</p><div class="glass">{glass}</div></div>')
+         f'<p>من رصد وظائف اليوم إلى استشراف مهارات الغد: مواءمة المناهج ومسارات التعلم لكل التخصصات الجامعية، '
+         f'وفق {len(isced.BROAD)} مجالًا واسعًا و{len(isced.NARROW)} مجالًا ضيقًا في {ltr("ISCED-F 2013")}.</p><div class="glass">{glass}</div></div>')
 
 
 def _style(figure: go.Figure, height: int) -> go.Figure:
@@ -198,7 +203,7 @@ def momentum_chart(data) -> go.Figure:
     figure.update_layout(bargap=0.3, barcornerradius=5)
     figure.update_xaxes(range=[110, 0])
     figure.update_traces(textfont=dict(size=15, color=C["navy"], family=FONT))
-    return _style(figure, 580)
+    return _style(figure, 130 + 32 * max(len(data), 3))
 
 
 def trend_chart(years: list, counts: list, future: dict, observed: str = "مرصود") -> go.Figure:
