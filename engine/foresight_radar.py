@@ -10,6 +10,7 @@ import requests
 import config
 from engine import isced
 from engine.catalog import DOMAIN_FIELDS, DOMAINS
+from engine.research import write_atomic
 
 CATEGORIES = ["صاعدة بقوة", "نمو مستقر", "معرضة للتشبع", "منحسرة"]
 
@@ -113,9 +114,9 @@ def get_data(offline: bool = True, path: Path | None = None, session=requests, a
     except (requests.RequestException, ValueError, KeyError, TypeError) as error:
         return {**cache, "warning": f"تعذر الاتصال بـ OpenAlex ({type(error).__name__})، تم استخدام الكاش المحلي."}
     try:
-        path.write_text(json.dumps(live, ensure_ascii=False, indent=1), encoding="utf-8")
-    except OSError:
-        pass
+        write_atomic(path, json.dumps(live, ensure_ascii=False, indent=1))
+    except OSError as error:  # العرض يستمر، ومن ينشر البيانات يعرف أن الحفظ لم يتم
+        return {**live, "save_error": type(error).__name__}
     return live
 
 

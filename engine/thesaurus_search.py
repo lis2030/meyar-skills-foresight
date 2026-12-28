@@ -104,13 +104,33 @@ class Thesaurus:
         return result
 
 
-_PHONE = re.compile(r"(?<![\d.,])(?:[+＋]|[0٠]{2}|[0٠])(?:[\s().-]?\d){8,14}(?!\d)|(?<!\d)\d{10,15}(?!\d)")
+_D, _S = r"\d", r"[\s().-]{0,2}"
+_CODES = "20|211|212|213|216|218|222|249|252|253|269|961|962|963|964|965|966|967|968|970|971|973|974"
+_PHONE = re.compile(
+    rf"(?<![\d.,])(?:"
+    rf"[+＋](?:{_S}{_D}){{8,15}}"                              # +966 (50) 123-4567
+    rf"|\(?[0٠]{{1,2}}[1-9١-٩](?:{_S}{_D}){{6,13}}"           # 010..., (02) 1234567, 00966...
+    rf"|(?:{_CODES})(?=[\s().-])(?:{_S}{_D}){{8,10}}"         # 966 50 123 4567
+    rf"|{_D}{{10,15}}"
+    rf")(?!{_D})")
+_LOCAL = re.compile(r"(?<![\d.,+-])(\d{4})([ -]?)(\d{4})(?![\d,]|[ -]\d)")  # أرقام الخليج: 5512 3456
+
+
+def _hide_local(match) -> str:
+    """يحجب 5512 3456 و55123456 ويترك 2026-2027 و5000-8000 و20261231 كما هي."""
+    first, _, second = match.groups()
+    a, b = int(first), int(second)
+    years = 1900 <= a <= 2100 and (1900 <= b <= 2100 or (match[2] == "" and 101 <= b <= 1231))
+    salary = match[2] != "" and a % 50 == 0 and b % 50 == 0
+    return match[0] if years or salary else "[رقم محجوب]"
+
+
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 
 
 def redact_contacts(text: str) -> str:
     """حجب أرقام الهواتف والبريد قبل العرض (قانون 151 لسنة 2020). خط دفاع إضافي وليس بديلًا عن المراجعة."""
-    return _EMAIL.sub("[بريد محجوب]", _PHONE.sub("[رقم محجوب]", text))
+    return _EMAIL.sub("[بريد محجوب]", _LOCAL.sub(_hide_local, _PHONE.sub("[رقم محجوب]", text)))
 
 
 def skill_demand(mentions: list) -> pd.DataFrame:

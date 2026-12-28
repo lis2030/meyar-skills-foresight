@@ -2,6 +2,7 @@
 
     python prep_esco.py --demo-seed   # بيانات تجريبية
     python prep_esco.py               # ملفات ESCO الخام من data/raw/
+    python prep_esco.py --refresh-papers   # نشر أحدث الأبحاث لكل وظيفة
     python prep_esco.py --refresh-foresight --scope arab   # نشر أعداد OpenAlex حقيقية للزوار
 """
 import argparse
@@ -14,7 +15,7 @@ from pathlib import Path
 import pandas as pd
 
 import config
-from engine import foresight_radar, isced
+from engine import foresight_radar, isced, research
 from engine.catalog import DOMAINS, FUTURE_SKILLS
 from engine.common import normalize_ar, split_labels
 from engine.demo_seed import DEMO_ADS, DEMO_COUNTS, DEMO_OCCUPATIONS, LOCAL_OCCUPATIONS
@@ -204,7 +205,20 @@ def refresh_foresight(scope: str = "world") -> int:
     if data.get("warning"):
         print(data["warning"], file=sys.stderr)
         return 1
+    if data.get("save_error"):
+        print(f"وصلت البيانات لكن تعذر حفظها ({data['save_error']}). لم يتغير الكاش.", file=sys.stderr)
+        return 1
     print(f"حُفظت أعداد {len(data['domains'])} مجالًا. النطاق: {config.SCOPES[scope]}.")
+    return 0
+
+
+def refresh_papers() -> int:
+    """نشر أحدث الأبحاث لكل وظيفة في data/processed/papers.json."""
+    try:
+        print(f"حُفظ {research.refresh()} بحثًا.")
+    except (research.requests.RequestException, OSError, ValueError, KeyError, TypeError) as error:
+        print(f"تعذر تحديث الأبحاث ({type(error).__name__}). لم يتغير الملف.", file=sys.stderr)
+        return 1
     return 0
 
 
@@ -212,8 +226,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--demo-seed", action="store_true")
     parser.add_argument("--refresh-foresight", action="store_true")
+    parser.add_argument("--refresh-papers", action="store_true")
     parser.add_argument("--scope", choices=list(config.SCOPES), default="world")
     args = parser.parse_args()
     if args.refresh_foresight:
         sys.exit(refresh_foresight(args.scope))
+    if args.refresh_papers:
+        sys.exit(refresh_papers())
     print(json.dumps(build(demo=args.demo_seed), ensure_ascii=False, indent=2))

@@ -1,0 +1,219 @@
+"""اختبارات الإصدار الثالث: أدلة الوظائف، والمسارات الإبداعية، وملف الوظائف، والتوقع، وصفحات الزوار."""
+import json
+import zipfile
+from io import BytesIO
+
+import pandas as pd
+import pytest
+import requests
+
+import config
+import prep_esco
+from engine import foresight_radar, future, jobs_sheet, paths, research
+from engine.catalog import FUTURE_SKILLS
+from tests.test_engines import _app, _login
+from tests.test_v2 import KEY, _Counts, _page
+
+PASSWORD = "s3cret-سر"
+PUBLIC = ["home", "future", "creative", "path", "sheet", "university", "evidence"]
+
+
+def _open(page, password=None):
+    app = _app(password)
+    app.session_state["page"] = page
+    return app.run()
+
+
+# ---------- الأدلة ----------
+def test_every_verdict_has_a_public_source():
+    names = {s["name"] for s in FUTURE_SKILLS}
+    for job in future.JOBS.values():
+        assert job["evidence"] and set(job["skills"]) <= names and job["verdict"] in future.VERDICTS
+        assert all(e["source"] in future.SOURCES for e in job["evidence"])
+        signs = {e["sign"] for e in job["evidence"]}
+        assert {"up": 1 in signs, "down": -1 in signs, "shift": -1 in signs, "new": signs == {0}}[job["verdict"]]
+        assert job["move"] or job["verdict"] in ("up", "new")
+    assert all(url.startswith("https://") for _, _, url, _ in future.SOURCES.values())
+
+
+def test_confidence_counts_independent_publishers():
+    def level(*evidence):
+        return future.confidence({"evidence": [{"source": s, "sign": n} for s, n in evidence]})[0]
+
+    assert level(("wef", 1), ("bls35", 1)) == "دليل قوي"
+    assert level(("bls34", 1), ("bls35", 1)) == "دليل متوسط"  # جهة واحدة بمصدرين
+    assert level(("wef", 1), ("unesco", -1)) == "الأدلة مختلفة"
+    assert level(("unctad", 0)) == "دليل أولي"
+
+
+@pytest.mark.parametrize("text, job", [("مطلوب مصممة جرافيك بخبرة", "graphic"), ("Senior UX Designer", "ux"),
+                                       ("محلل بيانات", "bigdata"), ("طباخ", None), ("", None)])
+def test_match_job(text, job):
+    assert future.match_job(text) == job
+
+
+# ---------- المسارات ----------
+def test_paths_follow_the_study():
+    assert len(paths.PATHS) == 51 and len(paths.creative_paths()) == 25
+    for path in paths.PATHS.values():
+        assert len(path["skills"]) >= 3 and set(path["jobs"]) <= set(future.JOBS)
+        assert not path["family"] or (path["family"] in paths.FAMILIES and path["project"] and path["sponsor"])
+    assert all(paths.creative_paths(f) for f in paths.FAMILIES)
+
+
+def test_recommend_and_closest():
+    result = paths.recommend(paths.PATHS["film_tv"], ["مونتاج فيديو", "directing"])
+    assert {"المونتاج", "الإخراج"} <= set(result["have"]) and result["match"] == 50
+    assert paths.PATHS[paths.closest(["المونتاج", "هندسة الصوت"])[0][0]]["family"]
+    assert paths.closest([]) == []
+
+
+# ---------- ملف الوظائف ----------
+def _xlsx(frame):
+    buffer = BytesIO()
+    frame.to_excel(buffer, index=False)
+    return buffer.getvalue()
+
+
+JOBS = pd.DataFrame({"المسمى الوظيفي": ["مدخل بيانات", "محلل بيانات", "طباخ"], "تفاصيل": ["01012345678", "", "x"],
+                     "تاريخ النشر": ["2024-03-01", "2025", 2026]})
+
+
+@pytest.mark.parametrize("name, data", [
+    ("a.xlsx", _xlsx(JOBS)), ("a.csv", JOBS.to_csv(index=False).encode("utf-8-sig")),
+    ("a.csv", JOBS.to_csv(index=False, sep=";").encode("cp1256"))])
+def test_sheet_is_read_in_any_common_format(name, data):
+    frame = jobs_sheet.read_sheet(name, data)
+    columns = jobs_sheet.guess_columns(frame)
+    assert columns["title"] == "المسمى الوظيفي" and columns["year"] == "تاريخ النشر"
+    ads = jobs_sheet.analyze(frame, columns)
+    assert list(ads["job"].fillna("")) == ["dataentry", "bigdata", ""] and list(ads["year"]) == [2024, 2025, 2026]
+    assert jobs_sheet.outlook(ads) == {"up": 1, "new": 0, "shift": 0, "down": 1, "": 1}
+
+
+def test_sheet_errors_are_friendly():
+    bomb = BytesIO()
+    with zipfile.ZipFile(bomb, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("x", b"0" * (jobs_sheet.MAX_UNZIPPED + 1))
+    too_big = b"a" * (config.MAX_UPLOAD_MB * 1024 * 1024 + 1)
+    for name, data in (("a.xlsx", b"nope"), ("a.xlsx", bomb.getvalue()), ("a.csv", b""), ("a.csv", b"a,b\n"), ("a.csv", too_big)):
+        with pytest.raises(jobs_sheet.SheetError):
+            jobs_sheet.read_sheet(name, data)
+    with pytest.raises(jobs_sheet.SheetError):
+        jobs_sheet.analyze(pd.DataFrame({"x": [1]}), {})
+
+
+def test_contacts_are_hidden_in_sheet():
+    ads = jobs_sheet.analyze(JOBS, {"title": "المسمى الوظيفي", "text": "تفاصيل"})
+    assert "01012345678" not in ads.to_csv()
+
+
+def test_forecast_needs_history_and_reports_its_error():
+    steady = pd.Series([10.0, 12, 14, 16, 18, 20], index=range(2020, 2026))
+    result = jobs_sheet.forecast(steady)
+    values = [p[0] for p in result["points"].values()]
+    assert list(result["points"]) == list(range(2026, 2031)) and values == sorted(values) and 20 < values[-1] < 30
+    assert result["beats_baseline"] and all(low <= v <= high for v, low, high in result["points"].values())
+    noisy = jobs_sheet.forecast(pd.Series([10.0, 30, 5, 28, 6, 27], index=range(2020, 2026)))
+    assert not noisy["beats_baseline"]
+    for bad in (steady.head(4), steady.drop(2022)):
+        with pytest.raises(jobs_sheet.SheetError):
+            jobs_sheet.forecast(bad)
+
+
+def test_yearly_share_ignores_file_size():
+    ads = pd.DataFrame({"job": ["ux", None, "ux", None, None, None], "year": [2024, 2024, 2025, 2025, 2025, 2025]})
+    assert list(jobs_sheet.yearly_share(ads, "ux")) == [50.0, 25.0]
+
+
+# ---------- الأبحاث والحفظ الآمن ----------
+class _Works:
+    def get(self, url, params, timeout):
+        response = requests.Response()
+        response.status_code = 200
+        response._content = json.dumps({"results": [
+            {"title": "T", "doi": "https://doi.org/1", "publication_year": 2024, "cited_by_count": 3},
+            {"title": None, "doi": "https://doi.org/2"}, {"title": "x", "doi": "javascript:1"}]}).encode()
+        return response
+
+
+def test_papers_refresh_and_load(tmp_path):
+    path = tmp_path / "papers.json"
+    assert research.refresh(path, _Works()) == len(future.JOBS)
+    assert research.load_papers(path)["ux"] == [{"title": "T", "year": 2024, "url": "https://doi.org/1", "cited": 3}]
+    assert research.load_papers(tmp_path / "none.json") == {}
+
+
+def test_failed_save_is_reported_and_keeps_old_cache(tmp_path, monkeypatch, capsys):
+    cache = tmp_path / "foresight_cache.json"
+    cache.write_text(json.dumps(prep_esco.build_cache()), encoding="utf-8")
+    before = cache.read_bytes()
+
+    def full_disk(*_):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(research.os, "replace", full_disk)
+    data = foresight_radar.get_data(False, cache, _Counts())
+    assert data["source"] == "openalex" and data["save_error"] and cache.read_bytes() == before
+    assert list(tmp_path.iterdir()) == [cache]
+    monkeypatch.setattr(foresight_radar, "get_data", lambda **_: data)
+    assert prep_esco.refresh_foresight() == 1 and "تعذر حفظها" in capsys.readouterr().err
+
+
+# ---------- الواجهة ----------
+@pytest.mark.parametrize("page", PUBLIC)
+def test_public_pages_are_plain_and_free_of_demo_data(page):
+    app = _open(page)
+    assert not app.exception and not app.error
+    text = _page(app).split("</style>")[-1]
+    for jargon in ("ESCO", "ISCED", "ISCO", "CAGR", "TRL", "OpenAlex", "استرشادي", "الزخم", "المكنز"):
+        assert jargon not in text, jargon
+
+
+def test_admin_page_is_unreachable_for_visitors():
+    app = _open("admin")
+    assert app.session_state["page"] == "home" and len(app.toggle) == 0
+
+
+def test_home_doors_lead_to_pages():
+    app = _app()
+    for page in ("path", "sheet", "university"):
+        app.session_state["page"] = "home"
+        app.run()
+        next(b for b in app.button if b.key == f"door_{page}").click()
+        app.run()
+        assert app.session_state["page"] == page and not app.exception
+
+
+def test_creative_path_carries_into_my_path():
+    app = _open("creative")
+    next(b for b in app.button if "ابنِ طريقي" in b.label).click()
+    app.run()
+    assert app.session_state["page"] == "path" and app.session_state["goal"] == "digital_heritage" and not app.exception
+
+
+def test_uploaded_sheet_stays_in_its_session():
+    rows = [("محلل بيانات" if i % 10 < 2 + y - 2020 else "مدخل بيانات", y) for y in range(2020, 2026) for i in range(10)]
+    data = _xlsx(pd.DataFrame(rows, columns=["الوظيفة", "السنة"]))
+    app = _open("sheet")
+    app.get("file_uploader")[0].upload("jobs.xlsx", data, "application/octet-stream").run()
+    assert not app.exception and not app.error
+    assert "وظائف ملفك وإلى أين تتجه" in _page(app) and "في 2030" in _page(app)
+    assert "وظائف ملفك" not in _page(_open("sheet"))
+
+
+def test_jooble_results_are_not_shared_and_are_redacted(monkeypatch):
+    calls = []
+
+    def search(*args, **_):
+        calls.append(args)
+        return {"total": 1, "ads": [{"source": "Jooble", "country": "مصر", "text": "محاسب 01012345678", "link": ""}]}
+
+    monkeypatch.setattr("engine.jooble.search", search)
+    monkeypatch.setenv("JOOBLE_API_KEY", KEY)
+    for _ in range(2):
+        app = _login(_app(PASSWORD), PASSWORD)
+        next(b for b in app.button if b.label == "جلب الإعلانات").click()
+        app.run()
+        assert not app.exception and "01012345678" not in str(app.session_state["jooble"])
+    assert len(calls) == 2

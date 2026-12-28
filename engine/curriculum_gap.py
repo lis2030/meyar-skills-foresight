@@ -17,8 +17,9 @@ def priority_label(momentum: float | None) -> str:
     return "عالية" if momentum >= 65 else "متوسطة" if momentum >= 45 else "عادية"
 
 
-def analyze(text: str, field: str, momentum: dict) -> dict:
+def analyze(text: str, field: str, momentum: dict, demand: dict | None = None) -> dict:
     """field: رمز ISCED-F واسع أو ضيق أو تفصيلي (ورموز كليات الإصدار الأول مقبولة)."""
+    # demand: مهارة -> وظائف صاعدة تحتاجها. عند تمريره تُرتب الأولوية بالأدلة المنشورة بدل مؤشر الزخم
     field = isced.resolve(field)
     if not text or not text.strip():
         raise ValueError("أدخل توصيف المقرر أولًا")
@@ -30,8 +31,15 @@ def analyze(text: str, field: str, momentum: dict) -> dict:
         score = momentum.get(skill["domain"])
         item = {"المهارة": skill["name"], "النوع": "أفقية" if isced.is_transversal(skill["fields"]) else "تخصصية",
                 "مؤشر الزخم": score, "الأولوية": priority_label(score)}
+        if demand is not None:
+            wanted = demand.get(skill["name"], [])
+            item = {"المهارة": skill["name"], "النوع": item["النوع"], "مطلوبة في": "، ".join(wanted) or "—",
+                    "الأولوية": "عالية" if len(wanted) >= 2 else "متوسطة" if wanted else "عادية", "_rank": len(wanted)}
         (covered if any(contains_term(haystack, k) for k in skill["keywords"]) else missing).append(item)
-    missing.sort(key=lambda i: -1 if i["مؤشر الزخم"] is None else i["مؤشر الزخم"], reverse=True)
+    rank = lambda i: i["_rank"] if demand is not None else -1 if i["مؤشر الزخم"] is None else i["مؤشر الزخم"]
+    missing.sort(key=rank, reverse=True)
+    for item in covered + missing:
+        item.pop("_rank", None)
     total = len(covered) + len(missing)
     obsolete = [{"المصطلح": term, "المقترح": advice} for term, advice in OBSOLETE_TERMS.items()
                 if contains_term(haystack, term)]
@@ -56,7 +64,10 @@ def analyze(text: str, field: str, momentum: dict) -> dict:
 
 def html_document(title: str, body: str, note: str = "", mode: str = "demo", institution: str = "") -> str:
     """صفحة A4 عربية للطباعة (Ctrl+P ثم حفظ PDF)."""
-    if mode == "esco":
+    notice = config.FORECAST_NOTICE
+    if mode == "evidence":  # صفحات لا تستخدم المكنز ولا بيانات النشر الاسترشادية
+        esco, notice = "", config.EVIDENCE_NOTICE
+    elif mode == "esco":
         esco = f'<p dir="ltr">{escape(config.ESCO_ATTRIBUTION)}</p><p>{escape(config.ESCO_MODIFIED_NOTICE)}</p>'
     else:
         esco = f"<p>{escape(config.ESCO_DEMO_FOOTER)}</p>"
@@ -65,7 +76,7 @@ def html_document(title: str, body: str, note: str = "", mode: str = "demo", ins
 h1,h2{{color:{config.COLORS['navy']};border-bottom:2px solid {config.COLORS['teal']}}} table{{width:100%;border-collapse:collapse}}
 td,th{{border:1px solid #cbd5e1;padding:5px;text-align:right}} tr{{break-inside:avoid}} footer{{margin-top:24px;font-size:11px;color:#475569}}</style></head>
 <body><h1>{escape(config.BRAND_NAME)} | {escape(title)}</h1><p>{escape(institution.strip() or config.INSTITUTION)} — {date.today().isoformat()}</p>
-{body}<footer><p>{escape(note)}</p><p>{escape(config.ISCED_NOTICE)}</p><p>{escape(config.FORECAST_NOTICE)}</p>
+{body}<footer><p>{escape(note)}</p><p>{escape(config.ISCED_NOTICE)}</p><p>{escape(notice)}</p>
 {esco}</footer></body></html>"""
 
 

@@ -7,7 +7,6 @@ import plotly.graph_objects as go
 import streamlit as st
 
 import config
-from engine import isced
 from engine.common import contains_term, match_key
 
 C = config.COLORS
@@ -58,6 +57,7 @@ def ltr(text) -> str:
 
 _UNITS = {  # مفرد، مثنى، جمع (3-10)، تمييز منصوب (11-99)
     "hour": ("ساعة", "ساعتان", "ساعات", "ساعة"),
+    "skill": ("مهارة", "مهارتان", "مهارات", "مهارة"),
     "month": ("شهر", "شهران", "أشهر", "شهرًا"),
 }
 
@@ -66,7 +66,7 @@ def counted(number, unit: str) -> str:
     """العدد مع المعدود حسب قاعدة التمييز العربي."""
     one, two, few, many = _UNITS[unit]
     if number == 1:
-        return f"{one} {'واحدة' if unit == 'hour' else 'واحد'}"
+        return f"{one} {'واحد' if unit == 'month' else 'واحدة'}"
     if number == 2:
         return two
     last = int(number) % 100
@@ -169,14 +169,6 @@ def first_90_days(phases: list, weekly_hours: int) -> None:
              f'<div class="chips">{chips}</div><div class="kpi-sub">ساعات المهارات تقديرات تصميمية أولية.</div></div>')
 
 
-def hero(brand: str, pills: list) -> None:
-    glass = "".join(f"<div><b>{escape(str(v))}</b>{escape(k)}</div>" for v, k in pills)
-    html(f'<div class="hero"><span class="badge">استشراف مهارات {ltr("2029–2031")} • {ltr("TRL 4–5")} (نموذج أولي)</span>'
-         f'<div class="hero-title">{logo()}<span>{escape(brand)}</span></div>'
-         f'<p>من رصد وظائف اليوم إلى استشراف مهارات الغد: مواءمة المناهج ومسارات التعلم لكل التخصصات الجامعية، '
-         f'وفق {len(isced.BROAD)} مجالًا واسعًا و{len(isced.NARROW)} مجالًا ضيقًا في {ltr("ISCED-F 2013")}.</p><div class="glass">{glass}</div></div>')
-
-
 def _style(figure: go.Figure, height: int) -> go.Figure:
     figure.update_layout(
         height=height, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
@@ -218,6 +210,24 @@ def trend_chart(years: list, counts: list, future: dict, observed: str = "مرص
     figure.update_xaxes(dtick=1)
     figure.update_yaxes(tickformat=",")
     return _style(figure, 360)
+
+
+def forecast_chart(share, points: dict) -> go.Figure:
+    """نسبة الوظيفة المرصودة ثم المتوقعة، مع المدى المعقول."""
+    figure = go.Figure()
+    years, last = list(points), int(share.index[-1])
+    joined = [last, *years]
+    low, high = ([float(share.iloc[-1]), *(p[i] for p in points.values())] for i in (1, 2))
+    figure.add_scatter(x=joined + joined[::-1], y=high + low[::-1], fill="toself", fillcolor="rgba(2,132,199,.12)", mode="lines",
+                       line=dict(width=0), name="المدى المعقول", hoverinfo="skip")
+    figure.add_scatter(x=[int(y) for y in share.index], y=list(share), name="ملفك", mode="lines+markers",
+                       line=dict(color=C["teal"], width=3), hovertemplate="%{x}: %{y:.1f}%<extra></extra>")
+    figure.add_scatter(x=joined, y=[float(share.iloc[-1]), *(p[0] for p in points.values())], name="التوقع",
+                       mode="lines+markers", line=dict(color=C["sky"], width=3, dash="dash"),
+                       hovertemplate="%{x}: %{y:.1f}%<extra></extra>")
+    figure.update_xaxes(dtick=1)
+    figure.update_yaxes(ticksuffix="%", rangemode="tozero")
+    return _style(figure, 340)
 
 
 def coverage_donut(coverage: float) -> go.Figure:

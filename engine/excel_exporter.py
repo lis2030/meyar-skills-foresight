@@ -21,7 +21,7 @@ def _fields(tags) -> str:
                       if t == isced.ALL or isced.is_code(t))
 
 
-def _safe(value):
+def safe_cell(value):
     # منع تنفيذ الخلايا كمعادلات
     if isinstance(value, str) and value.startswith(("=", "+", "-", "@")):
         return "'" + value
@@ -43,7 +43,7 @@ def _sheet(book, title, headers, rows, width=34):
         header.append(cell)
     sheet.append(header)
     for row in rows:
-        sheet.append([_safe(v) for v in row])
+        sheet.append([safe_cell(v) for v in row])
 
 
 def export_thesaurus(thesaurus, mode: str = "demo") -> bytes:

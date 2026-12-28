@@ -152,7 +152,7 @@ def test_demo_files_never_attribute_to_esco(data_dir, thesaurus):
 
 
 def test_demo_app_never_attributes_to_esco():
-    app = _app()
+    app = _login(_app("s3cret-سر"), "s3cret-سر")  # المكنز يظهر في صفحة الإدارة
     text = " ".join(str(e.proto) for e in app.main) + " ".join(h.proto.body for h in app.get("html"))
     assert config.ESCO_DEMO_FOOTER in text and config.ESCO_ATTRIBUTION not in text
 
@@ -262,9 +262,10 @@ def test_jooble_key_resolution():
 
 
 def test_redaction_keeps_salaries_and_years():
-    keep = "راتب 10,000 - 15,000 جنيه، خبرة 0 - 5 سنوات، 2026-2027"
+    keep = "راتب 10,000 - 15,000 جنيه، خبرة 0 - 5 سنوات، 2026-2027، 5000-8000 ريال، 5000 8000، 20261231"
     assert redact_contacts(keep) == keep
-    for contact in ("+966 50 123 4567", "01012345678", "٠١٠١٢٣٤٥٦٧٨", "966501234567", "hr@example.com"):
+    for contact in ("+966 50 123 4567", "01012345678", "٠١٠١٢٣٤٥٦٧٨", "966501234567", "hr@example.com",
+                    "+966 (50) 123-4567", "966 50 123 4567", "5512 3456", "55123456", "00966 50 123 4567", "(02) 2794 1234"):
         assert contact not in redact_contacts(f"تواصل {contact} الآن")
 
 
@@ -281,7 +282,7 @@ def _page(app) -> str:
 
 @pytest.mark.parametrize("broad", list(isced.BROAD))
 def test_app_renders_for_every_broad_field(broad):
-    app = _app()
+    app = _login(_app("s3cret-سر"), "s3cret-سر")
     next(s for s in app.selectbox if s.key == "broad").select(broad)
     app.run()
     next(c for c in app.checkbox if c.key == "only_field").check()
