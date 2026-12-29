@@ -264,7 +264,10 @@
 @media (max-width:900px) {
   .ladder div { font-size:.72rem; }
 }
-.st-key-page [data-testid="stButtonGroup"] button { padding-inline:11px; }
+.st-key-page [data-testid="stButtonGroup"] button { padding-inline:11px; flex:none; }
+.st-key-page [data-testid="stButtonGroup"] > div { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin; padding-bottom:2px; }
+@media (max-width:1400px) { .st-key-page [data-testid="stButtonGroup"] button { padding-inline:8px; } .st-key-page [data-testid="stButtonGroup"] p { font-size:.84rem; } }
+bdi.num { white-space:nowrap; }
 .card.pad ol, .card.pad ul { padding-right:22px; margin:6px 0; } .bars b { white-space:nowrap; } .door { min-height:180px; }
 
 /* ================= استوديو الإبداع ================= */

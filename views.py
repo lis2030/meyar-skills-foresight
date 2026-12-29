@@ -75,9 +75,9 @@ def stat(value: str, text: str, source: str = "") -> str:
 
 # ---------- الرئيسية ----------
 def home() -> None:
-    ui.html(f'<div class="hero live">{ui.orbit()}<h1>ابنك في الثانوية اليوم. ماذا يحتاج السوق عندما يتخرج؟</h1>'
-            '<p>اختر الكلية، واعرف سنة التخرج، وما تقوله المصادر عن السوق في مصر والدول العربية والعالم، '
-            'وكيف يستعد من الآن.</p></div>')
+    ui.html(f'<div class="hero live">{ui.orbit()}<h1>اعرف وظائف المستقبل، وابنِ مهارتك ومشروعك بالدليل</h1>'
+            '<p>في الثانوية: اختر كليتك وأنت ترى السوق يوم تخرجك. في الجامعة: ابنِ مهاراتك ومشروعك من الآن. '
+            'بعد التخرج: اعرف ما ينقصك وخطوتك القادمة. ولكل حكم مصدر تفتحه بنفسك.</p></div>')
     doors = [("طالب ثانوي أو ولي أمر", "اعرف مستقبل كل كلية، أو جرّب مقياس الميول.", "ابدأ من هنا", "school"),
              ("طالب جامعي أو خريج", "اكتب ما تجيده، وخذ مهارات ودورات ومشروعًا تبدأ به.", "ابنِ طريقي", "path"),
              ("أبحث عن وظيفة أو تدريب", "إعلانات بجانب كل منها: هل هذه الوظيفة تكبر أم تتراجع؟", "شاهد الوظائف", "board"),
@@ -132,8 +132,16 @@ def journey(start: int, end: int) -> str:
 
 def level(name: str, signals: list) -> str:
     body = signal_html(signals) if signals else \
-        '<p class="none">لم نجد رقمًا منشورًا يخص هذا المجال هنا، فلا نخمّن.</p>'
+        '<p class="none">لا نعرض رقمًا لهذا المجال هنا بعد، ولا نخمّن.</p>'
+    if name == "في مصر":
+        body += outlook_link()
     return f'<div class="level"><h3>{name}</h3>{body}</div>'
+
+
+def outlook_link() -> str:
+    publisher, _, url, _ = horizon.SOURCES["outlook"]
+    return (f'<p><small>لتوقعات مصرية حسب المهنة حتى 2030: <a href="{url}" target="_blank" rel="noopener">منصة آفاق المهن والتوظيف</a> '
+            f'({publisher}).</small></p>')
 
 
 def after_school() -> None:
@@ -146,7 +154,7 @@ def after_school() -> None:
                               format_func=lambda k: horizon.COLLEGES[k]["name"])
     info, year = horizon.COLLEGES[college], horizon.graduation_year(college, stage, date.today())
     word, tone, text = {
-        "up": ("إشارات جيدة", "up", "الوظائف المرتبطة التي نملك لها أدلة تكبر أو تنشأ."),
+        "up": ("إشارات جيدة", "up", "الوظائف المرتبطة التي نملك لها أدلة مطلوبة أكثر أو ناشئة."),
         "mixed": ("التخصص داخلها هو الفارق", "warn", "بعض وظائفها يكبر وبعضها يتراجع أو يتغير."),
         "down": ("تحتاج مهارة إضافية", "down", "الوظائف المرتبطة التي نملك لها أدلة تتغير أو تتراجع.")}[horizon.outlook(college)]
     ui.html(f'<div class="answer {tone}"><small>{escape(info["name"])}</small><b>التخرج المتوقع: {year}</b>'
@@ -185,7 +193,7 @@ def compare(college: str) -> None:
     marks = lambda c, kinds: "، ".join(future.JOBS[j]["name"] for j in c["jobs"] if future.JOBS[j]["verdict"] in kinds) or "—"
     ui.table(["", *(c["name"] for c in pair)], [
         ["سنوات الدراسة", *(str(c["years"]) for c in pair)],
-        ["وظائف تكبر أو تنشأ", *(escape(marks(c, ("up", "new"))) for c in pair)],
+        ["وظائف مطلوبة أكثر أو ناشئة", *(escape(marks(c, ("up", "new"))) for c in pair)],
         ["وظائف تتغير أو تتراجع", *(escape(marks(c, ("shift", "down"))) for c in pair)],
         ["أرقام منشورة عن مصر", *("نعم" if c["egypt"] else "لم نجد" for c in pair)],
         ["أهم نصيحة", *(escape(c["tip"]) for c in pair)]])
@@ -194,8 +202,8 @@ def compare(college: str) -> None:
 def world_html(items: list) -> str:
     out = ""
     for source, text in items:
-        publisher, _, url, _ = future.SOURCES[source]
-        out += f'<li>{escape(text)} <a href="{escape(url)}" target="_blank" rel="noopener">{escape(publisher)}</a></li>'
+        publisher, _, url, scope = future.SOURCES[source]
+        out += f'<li>{escape(text)} <a href="{escape(url)}" target="_blank" rel="noopener">{escape(publisher)}</a> <small>({escape(scope)})</small></li>'
     return f'<ul class="proof">{out}</ul>'
 
 
@@ -238,7 +246,7 @@ def guide_html(year: int) -> str:
         body += f"<tr><td>{escape(c['name'])}</td><td>{escape(names)}</td><td>{escape(c['tip'])}</td></tr>"
     body += "</table>"
     for key, (word, _, mark) in future.VERDICTS.items():
-        body += f"<h2>{mark} وظائف {word}</h2>"
+        body += f"<h2>{mark} {'فرص ناشئة' if key == 'new' else f'وظائف {word}'}</h2>"
         for job in future.jobs(key).values():
             body += (f"<h3>{escape(job['name'])}</h3><p>{escape(job['what'])} <b>{future.confidence(job)[0]}.</b></p>"
                      f"{evidence_html(job)}" + (f"<p>البديل: {escape(job['move'])}</p>" if job["move"] else ""))
@@ -288,7 +296,8 @@ def guide_download(key: str) -> None:
 
 # ---------- وظائف 2030 ----------
 def future_jobs() -> None:
-    title("وظائف 2030", "كل بطاقة تقول: إلى أين تتجه الوظيفة، ولماذا، ومن قال ذلك. اضغط اسم الجهة لفتح المصدر.")
+    title("وظائف 2030", f"{len(future.JOBS)} وظيفة لها دليل منشور: إلى أين تتجه، ولماذا، ومن قال ذلك. اضغط اسم الجهة لفتح المصدر.")
+    st.caption("هذه الصفحة عن الطلب على الوظيفة. أما «المهن والذكاء الاصطناعي» فتقيس شيئًا آخر: كم من مهام 427 مهنة تقدر عليها الأداة.")
     left, right = st.columns([3, 2])
     names = {"all": "الكل", **{k: f"{v[2]} {v[0]}" for k, v in future.VERDICTS.items()}}
     chosen = left.segmented_control("الاتجاه", list(names), default="all", format_func=names.get, key="verdict") or "all"
@@ -302,6 +311,7 @@ def future_jobs() -> None:
         st.info("لا نملك بعد دليلًا منشورًا عن هذه الوظيفة، فلا نعطيك تخمينًا. جرّب اسمًا آخر أو أزل التصفية.")
     cards([job_card(j) for j in found.values()])
     st.caption("النسب من مصادر مختلفة وفترات مختلفة، فلا تقارن رقمًا برقم. المهم هو الاتجاه وعدد الجهات التي تتفق عليه.")
+    ui.html(outlook_link())
 
 
 # ---------- طريقي ----------
@@ -494,7 +504,7 @@ def show_sheet(ads: pd.DataFrame, dated: bool) -> None:
     total, counts = len(ads), jobs_sheet.outlook(ads)
     share = lambda n: f"{n / total:.0%} من الملف"
     ui.kpi_row(
-        ui.render_kpi_card("تكبر أو ناشئة", f"{counts['up'] + counts['new']:,}", share(counts["up"] + counts["new"]), "up"),
+        ui.render_kpi_card("مطلوبة أكثر أو ناشئة", f"{counts['up'] + counts['new']:,}", share(counts["up"] + counts["new"]), "up"),
         ui.render_kpi_card("تتغيّر", f"{counts['shift']:,}", share(counts["shift"]), "warn"),
         ui.render_kpi_card("تتراجع", f"{counts['down']:,}", share(counts["down"]), "down"),
         ui.render_kpi_card("بلا دليل عندنا", f"{counts['']:,}", share(counts[""]), "info", "لا نخمّن فيما لا نملك مصدره"))
@@ -621,14 +631,14 @@ def board() -> None:
     items = store.public_jobs()
     if not items:
         ui.html('<div class="card pad empty"><h3>الإعلانات في الطريق</h3><p>لا توجد إعلانات منشورة الآن. '
-                'يمكنك حتى ذلك الحين معرفة أي الوظائف تكبر وتبدأ تعلم مهاراتها.</p></div>')
+                'يمكنك حتى ذلك الحين معرفة أي الوظائف مطلوبة أكثر وتبدأ تعلم مهاراتها.</p></div>')
         st.button("وظائف 2030", on_click=go, args=("future",), type="primary")
         return
     left, middle, right = st.columns([3, 2, 2])
     word = left.text_input("ابحث", placeholder="مثال: مصمم، القاهرة", key="board_word").strip()
     kind = middle.selectbox("النوع", ["الكل", *store.KINDS], key="board_kind")
     trend = right.selectbox("الاتجاه", ["all", "good", "creative"], key="board_trend",
-                            format_func={"all": "الكل", "good": "وظائف تكبر أو تنشأ", "creative": "وظائف إبداعية"}.get)
+                            format_func={"all": "الكل", "good": "مطلوبة أكثر أو ناشئة", "creative": "وظائف إبداعية"}.get)
     known = lambda i: future.JOBS.get(i["job"] or "")
     found = [i for i in items if (kind == "الكل" or i["kind"] == kind)
              and all(w in f"{i['title']} {i['company']} {i['place']} {i['text']}".lower() for w in word.lower().split())
@@ -711,9 +721,10 @@ def request_form() -> None:
 # ---------- البحث والأدلة ----------
 def evidence() -> None:
     title("البحث والأدلة", "من أين تأتي كل كلمة على هذه المنصة.")
+    courses = study_frames()["courses_clean"]
     ui.section("البحث الذي بدأت منه نواة", "file")
     ui.html(f'<div class="card pad"><h3>{escape(STUDY["title"])}</h3><p>{escape(STUDY["cite"])}</p>'
-            '<div class="stats">' + stat("51", "مسارًا مهنيًا") + stat("10,534", "دورة برابط مباشر بعد حذف المكرر") + stat("156", "طالبًا من 20 كلية")
+            '<div class="stats">' + stat(str(len(paths.PATHS)), "مسارًا مهنيًا") + (stat(f"{len(courses):,}", "دورة برابط مباشر بعد حذف المكرر") if courses is not None else "") + stat("156", "طالبًا من 20 كلية")
             + stat("87%", "وجدوا التوصيات متوافقة مع مهاراتهم") + "</div>"
             f'<p><a href="{STUDY["app"]}" target="_blank" rel="noopener">جرّب النسخة الأولى</a> · '
             f'<a href="{STUDY["data"]}" target="_blank" rel="noopener">بيانات الدراسة</a></p>'
@@ -724,8 +735,8 @@ def evidence() -> None:
         [ui.pill("دليل متوسط", "info"), "تقول ذلك جهة واحدة موثوقة."],
         [ui.pill("الأدلة مختلفة", "warn"), "تختلف المصادر، فنعرض الرأيين."],
         [ui.pill("دليل أولي"), "يوجد نمو في السوق كله، ولا يوجد توقع منشور للوظيفة نفسها."]])
-    ui.html('<div class="explain"><span><b>ما لا نعرفه بعد:</b> أغلب التوقعات المتاحة عالمية أو أمريكية، ولم نجد توقعات '
-            'منشورة لكل وظيفة في مصر. بيانات الوظائف المحلية هي ما يسد هذه الفجوة.</span></div>')
+    ui.html('<div class="explain"><span><b>حدود الأدلة:</b> أغلب التوقعات التي نبني عليها الأحكام عالمية أو أمريكية. '
+            'توجد توقعات مصرية رسمية، ولم ندمج أرقامها في أحكامنا بعد.</span></div>' + outlook_link())
     ui.section("كل المصادر", "layers")
     ui.table(["الجهة", "المصدر", "النطاق"], [
         [escape(p), f'<a href="{escape(u)}" target="_blank" rel="noopener">{escape(t)}</a>', escape(s)]

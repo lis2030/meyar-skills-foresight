@@ -110,6 +110,7 @@ CURATED = {
     ("film_tv", "Cinematography"): ["Filmmaking", "Film Television", "Film Making", "Feature Length Screenplay"],
     ("film_tv", "Editing"): ["Video Editing", "Premiere Pro", "Final Cut"], ("film_tv", "Directing"): ["Film off the Ground", "Documentary", "Storytelling"],
     ("film_tv", "Scriptwriting"): ["Script Writing", "Screenplay", "Screenwriting"],
+    ("digital_storytelling", "Scriptwriting"): ["Script Writing", "Screenplay", "Screenwriting"],
     ("film_tv", "Sound Design"): ["Sound Design", "Creating Sounds", "Music Production"],
     ("digital_heritage", "Digital Archiving"): ["Archives", "Digital Preservation", "Museum"], ("digital_heritage", "Digital Restoration"): ["Heritage under Threat", "Antiquities", "Museum"],
     ("digital_heritage", "Digital Documentation"): ["Cultural Heritage", "Archaeology", "Heritage"],
@@ -174,6 +175,25 @@ HAND = {
                                            "Google Ads for Beginners"],
     ("chemistry", "Laboratory Research"): ["Introduction to Molecular Spectroscopy"],
 }
+
+# توحيد الأسماء بعد الربط: المهارة نفسها باسم واحد، والمهارتان المختلفتان باسمين
+RENAMES = {
+    ("computer_networks", "أمان الشبكات"): "أمن الشبكات", ("digital_storytelling", "كتابة النصوص"): "كتابة السيناريو",
+    ("film_tv", "إعداد السيناريو"): "كتابة السيناريو", ("visual_arts", "التصوير"): "تقنيات التصوير",
+    ("vr_ar", "تصميم التجارب"): "تصميم التجربة التفاعلية",
+    ("digital_storytelling", "التصوير"): "تقنيات التصوير=Photography",  # دوراته في ملف الدراسة عن التصوير لا الإخراج
+}
+
+
+def rename_skills(paths: pd.DataFrame, linked: pd.DataFrame) -> tuple:
+    def renamed(key: str, pair: str) -> str:
+        skill, english = pair.split("=")
+        new = RENAMES.get((key, skill), skill)
+        return new if "=" in new else f"{new}={english}"
+
+    skills = [";".join(renamed(p.path_id, pair) for pair in p.skills.split(";")) for p in paths.itertuples()]
+    return (paths.assign(skills=skills),
+            linked.assign(skill=[RENAMES.get((r.path_id, r.skill), r.skill).split("=")[0] for r in linked.itertuples()]))
 
 
 def _as_bytes(text: str, encoding: str) -> bytes:
@@ -326,6 +346,7 @@ def main(folder: str, out: Path = config.RESEARCH_DIR) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     paths, courses = clean_paths(read("learning_paths")), clean_courses(read("courses"))
     linked, resources = link_courses(paths, courses), clean_resources(read("resources"))
+    paths, linked = rename_skills(paths, linked)
     for name, frame in (("paths_clean", paths), ("courses_clean", courses), ("path_courses", linked), ("resources_clean", resources)):
         frame.to_csv(out / f"{name}.csv", index=False)
     return {"paths": len(paths), "courses": len(courses), "linked": len(linked), "resources": len(resources),

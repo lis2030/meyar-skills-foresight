@@ -44,6 +44,7 @@ def task_bars(items: list) -> str:
 
 def ai_jobs() -> None:
     views.title("المهن والذكاء الاصطناعي", "427 مهنة: أي مهامها تقدر عليها الأداة، وأيها يبقى لك. الأرقام من منظمة العمل الدولية.")
+    st.caption(f"هذه الصفحة عن المهام داخل المهنة، لا عن الطلب عليها. اتجاه الطلب في «وظائف 2030»، وله أدلة عن {len(future.JOBS)} وظيفة.")
     counts = exposure.counts()
     ui.html('<div class="stats">' + views.stat(str(counts[0]), "مهنة من 427 تأثرها ضعيف جدًا", "ilo")
             + views.stat(str(counts[5]), "مهنة فقط في أعلى مستوى تأثير", "ilo")

@@ -7,7 +7,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 import config
-from engine.common import contains_term, match_key
+from engine.common import contains_term, isolate_numbers, match_key
 
 C = config.COLORS
 FONT = "Cairo, Segoe UI, Tahoma, Arial, sans-serif"
@@ -63,7 +63,7 @@ def orbit() -> str:
 
 
 def html(markup: str) -> None:
-    st.html(markup)
+    st.html(isolate_numbers(markup))
 
 
 def pill(text, tone: str = "") -> str:

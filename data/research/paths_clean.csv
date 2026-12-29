@@ -5,7 +5,7 @@ biology,الأحياء,Biology,3,علم الأحياء الجزيئي=Molecular 
 game_dev,الألعاب الرقمية وتطوير الألعاب,Game Design & Development,3,تصميم الألعاب=Game Design;البرمجة=Programming;الرسوم المتحركة=Animation;اختبار الألعاب=Game Testing;تجربة المستخدم=User Experience
 digital_media,الإعلام الرقمي,Digital Media,3,إنتاج المحتوى الرقمي=Digital Content Production;إدارة الوسائط الاجتماعية=Social Media Management;التسويق الرقمي=Digital Marketing;التحرير الرقمي=Digital Editing;التحليل الرقمي=Data Analytics
 advertising_pr,الإعلان والعلاقات العامة,Advertising & Public Relations,2,التخطيط الإعلاني=Advertising Planning;التواصل المؤسسي=Corporate Communication;كتابة المحتوى الإعلاني=Copywriting;إدارة الأزمات=Crisis Management;بناء العلامة التجارية=Brand Building
-film_tv,الإنتاج السينمائي والتلفزيوني,Film & Television Production,2,التصوير السينمائي=Cinematography;التحرير=Editing;الإخراج=Directing;إعداد السيناريو=Scriptwriting;تصميم الصوت=Sound Design
+film_tv,الإنتاج السينمائي والتلفزيوني,Film & Television Production,2,التصوير السينمائي=Cinematography;التحرير=Editing;الإخراج=Directing;كتابة السيناريو=Scriptwriting;تصميم الصوت=Sound Design
 statistics,الإحصاء,Statistics,2,التحليل الإحصائي=Statistical Analysis;النمذجة=Modeling;تحليل البيانات=Data Analysis;تصميم التجارب=Experimental Design;التوقعات=Forecasting;إكسل=Excel
 cybersecurity,الأمن السيبراني,Cybersecurity,2,أمن الشبكات=Network Security;التشفير=Cryptography;اختبار الاختراق=Penetration Testing;مراقبة الأنظمة=System Monitoring;إدارة المخاطر=Risk Management
 economics,الاقتصاد,Economics,2,التحليل الاقتصادي=Economic Analysis;الاقتصاد الكلي والجزئي=Macro and Microeconomics;السياسات الاقتصادية=Economic Policies;الاقتصاد الدولي=International Economics;النمذجة الاقتصادية=Economic Modeling
@@ -28,19 +28,19 @@ animation,الرسوم المتحركة,Animation,2,الرسوم المتحرك�
 ai,الذكاء الاصطناعي,Artificial Intelligence,3,تعلم الآلة=Machine Learning;معالجة اللغة الطبيعية=Natural Language Processing;الرؤية الحاسوبية=Computer Vision;تحليل البيانات=Data Analysis;الروبوتات=Robotics
 digital_art,الفن الرقمي,Digital Art,3,الرسم الرقمي=Digital Painting;التصميم باستخدام الحاسوب=Computer Design;تقنيات الرسم=Drawing Techniques;التلوين الرقمي=Digital Coloring;برامج الرسم=Drawing Software
 generative_art,الفن التوليدي,Generative Art,3,البرمجة الإبداعية=Creative Programming;الخوارزميات=Algorithms;التصميم الحاسوبي=Computational Design;التوليد العشوائي=Random Generation;الفن التفاعلي=Interactive Art
-visual_arts,الفنون البصرية,Visual Arts,3,الرسم=Drawing;النحت=Sculpture;التصوير=Photography;تركيب الأعمال الفنية=Art Installation;تاريخ الفن=Art History
+visual_arts,الفنون البصرية,Visual Arts,3,الرسم=Drawing;النحت=Sculpture;تقنيات التصوير=Photography;تركيب الأعمال الفنية=Art Installation;تاريخ الفن=Art History
 performing_arts,الفنون المسرحية,Performing Arts,2,التمثيل=Acting;الإخراج المسرحي=Theater Directing;التصميم المسرحي=Stage Design;الإضاءة المسرحية=Theater Lighting;الصوت المسرحي=Sound Design
 accounting,المحاسبة,Accounting,2,المحاسبة المالية=Financial Accounting;التدقيق=Auditing;إدارة الضرائب=Tax Management;تحليل البيانات المالية=Financial Data Analysis;المحاسبة الإدارية=Managerial Accounting
 music_audio,الموسيقى والفنون الصوتية,Music & Audio Arts,2,تأليف الموسيقى=Music Composition;هندسة الصوت=Sound Engineering;الأداء الموسيقي=Musical Performance;تحرير الصوت=Audio Editing;تقنيات التسجيل=Recording;إنتاج الموسيقى=Music Production
 digital_publishing,النشر الرقمي,Digital Publishing,2,تنسيق الكتب الرقمية=E-book Formatting;إدارة المحتوى=Content Management;حقوق النشر=Copyright;التسويق الرقمي=Digital Marketing;التصميم الرقمي=Digital Design
 fashion_design,تصميم الأزياء,Fashion Design,2,تصميم الأزياء=Fashion Design;الرسم الفني=Technical Drawing;اختيار الأقمشة=Fabric Selection;تقنيات الخياطة=Sewing Techniques;التسويق=Marketing
 edu_game_design,تصميم الألعاب التعليمية,Educational Game Design,2,تصميم الألعاب=Game Design;تعليم تفاعلي=Interactive Learning;تطوير المحتوى=Content Development;تقييم التعلم=Learning Assessment;تصميم واجهات المستخدم=UI Design
-digital_storytelling,سرد القصص الرقمي,Digital Storytelling,3,السرد الرقمي=Digital Narration;تحرير الفيديو=Video Editing;التصوير=Filmmaking;كتابة النصوص=Scriptwriting;تقنيات الوسائط المتعددة=Multimedia Techniques
+digital_storytelling,سرد القصص الرقمي,Digital Storytelling,3,السرد الرقمي=Digital Narration;تحرير الفيديو=Video Editing;تقنيات التصوير=Photography;كتابة السيناريو=Scriptwriting;تقنيات الوسائط المتعددة=Multimedia Techniques
 sociology,علم الاجتماع,Sociology,3,البحث الاجتماعي=Social Research;تحليل البيانات=Data Analysis;نظرية المجتمع=Social Theory;الدراسات الثقافية=Cultural Studies;السياسات الاجتماعية=Social Policy
 psychology,علم النفس,Psychology,3,التحليل النفسي=Psychoanalysis;علم السلوك=Behavioral Science;البحث التجريبي=Experimental Research;علم النفس التنموي=Developmental Psychology;الصحة النفسية=Mental Health
 data_science,علوم البيانات,Data Science,1,تحليل البيانات=Data Analysis;بايثون=Python;إكسل=Excel;قواعد البيانات=SQL;تعلم الآلة=Machine Learning
 computer_science,علوم الحاسوب,Computer Science,2,البرمجة=Programming;هياكل البيانات=Data Structures;الخوارزميات=Algorithms;نظم التشغيل=Operating Systems;قواعد البيانات=Databases
-computer_networks,الشبكات,Computer Networks,2,تصميم الشبكات=Network Design;إدارة الشبكات=Network Management;أمان الشبكات=Network Security;بروتوكولات الشبكات=Network Protocols;التحليل الشبكي=Network Analysis
+computer_networks,الشبكات,Computer Networks,2,تصميم الشبكات=Network Design;إدارة الشبكات=Network Management;أمن الشبكات=Network Security;بروتوكولات الشبكات=Network Protocols;التحليل الشبكي=Network Analysis
 computer_engineering,هندسة الحاسوب,Computer Engineering,2,تصميم الدوائر=Circuit Design;الأنظمة المدمجة=Embedded Systems;برمجة الأجهزة=Hardware Programming;هندسة البرمجيات=Software Engineering;نظم التشغيل=Operating Systems;تعلم الآلة=Machine Learning
 electrical_eng,الهندسة الكهربائية,Electrical Engineering,3,الدوائر الكهربائية=Electrical Circuits;أنظمة الطاقة=Power Systems;التحكم الآلي=Automation Control;الإلكترونيات=Electronics;الاتصالات=Communications
 civil_eng,الهندسة المدنية,Civil Engineering,3,تصميم الهياكل=Structural Design;مواد البناء=Building Materials;إدارة المشاريع=Project Management;المساحة=Surveying;هندسة الطرق=Road Engineering
@@ -48,5 +48,5 @@ mechanical_eng,الهندسة الميكانيكية,Mechanical Engineering,3,ا
 chemical_eng,الهندسة الكيميائية,Chemical Engineering,3,العمليات الكيميائية=Chemical Processes;التحكم في العمليات=Process Control;التصميم الكيميائي=Chemical Design;الهندسة البيئية=Environmental Engineering;الكيمياء الصناعية=Industrial Chemistry
 software_eng,الهندسة البرمجية,Software Engineering,3,تطوير البرمجيات=Software Development;تحليل النظم=Systems Analysis;إدارة المشاريع البرمجية=Software Project Management;اختبار البرمجيات=Software Testing;هندسة البرمجيات=Software Engineering
 multimedia,إنتاج الوسائط المتعددة,Multimedia Production,3,تحرير الفيديو=Video Editing;تصميم الصوت=Sound Design;الرسوم المتحركة=Animation;إنتاج المحتوى=Content Production;إدارة المشاريع=Project Management
-vr_ar,الواقع الافتراضي والواقع المعزز,Virtual Reality (VR) & Augmented Reality (AR),3,تطوير الواقع الافتراضي=VR Development;برمجة الواقع المعزز=AR Programming;تصميم التجارب=Experience Design;النمذجة ثلاثية الأبعاد=3D Modeling;تفاعل المستخدم=User Interaction
+vr_ar,الواقع الافتراضي والواقع المعزز,Virtual Reality (VR) & Augmented Reality (AR),3,تطوير الواقع الافتراضي=VR Development;برمجة الواقع المعزز=AR Programming;تصميم التجربة التفاعلية=Experience Design;النمذجة ثلاثية الأبعاد=3D Modeling;تفاعل المستخدم=User Interaction
 web_development,تطوير الويب,web development,2,لغات الويب=HTML CSS;جافاسكريبت=JavaScript;بي إتش بي=PHP;بايثون=Python;قواعد البيانات=SQL

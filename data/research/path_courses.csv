@@ -145,7 +145,7 @@ film_tv,الإخراج,Storytelling for Social Change,https://www.edx.org/course
 film_tv,الإخراج,Storytelling in the Workplace,https://www.edx.org/course/storytelling-in-the-workplace-3
 film_tv,الإخراج,The Art of Visual Storytelling,https://www.coursera.org/specializations/the-art-of-visual-storytelling
 film_tv,الإخراج,Presentation skills: Speechwriting and Storytelling,https://www.coursera.org/learn/speechwriting
-film_tv,إعداد السيناريو,Script Writing: Write a Pilot Episode for a TV or Web Series (Project-Centered Course),https://www.coursera.org/learn/script-writing
+film_tv,كتابة السيناريو,Script Writing: Write a Pilot Episode for a TV or Web Series (Project-Centered Course),https://www.coursera.org/learn/script-writing
 film_tv,تصميم الصوت,Creating Sounds for Electronic Music,https://www.coursera.org/learn/music-synthesizer
 film_tv,تصميم الصوت,Music Production,https://www.coursera.org/specializations/music-production
 film_tv,تصميم الصوت,Electronic Music Production,https://www.coursera.org/specializations/electronic-music-production
@@ -588,10 +588,10 @@ generative_art,التوليد العشوائي,Generative AI with Large Language
 generative_art,التوليد العشوائي,codio generative ai,https://www.coursera.org/specializations/codio-generative-ai
 generative_art,الفن التفاعلي,agent based generative art,https://www.coursera.org/projects/agent-based-generative-art
 visual_arts,النحت,Modern Art & Ideas,https://www.coursera.org/learn/modern-art-ideas
-visual_arts,التصوير,Aerial Photography with UAV,https://www.coursera.org/learn/aerial-photography-with-uav
-visual_arts,التصوير,"Cameras, Exposure, and Photography",https://www.coursera.org/learn/exposure-photography
-visual_arts,التصوير,"Photography Techniques: Light, Content, and Sharing",https://www.coursera.org/learn/photography-techniques
-visual_arts,التصوير,Photography Basics and Beyond: From Smartphone to DSLR,https://www.coursera.org/specializations/photography-basics
+visual_arts,تقنيات التصوير,Aerial Photography with UAV,https://www.coursera.org/learn/aerial-photography-with-uav
+visual_arts,تقنيات التصوير,"Cameras, Exposure, and Photography",https://www.coursera.org/learn/exposure-photography
+visual_arts,تقنيات التصوير,"Photography Techniques: Light, Content, and Sharing",https://www.coursera.org/learn/photography-techniques
+visual_arts,تقنيات التصوير,Photography Basics and Beyond: From Smartphone to DSLR,https://www.coursera.org/specializations/photography-basics
 visual_arts,تركيب الأعمال الفنية,What Is Contemporary Art?,https://www.coursera.org/learn/contemporary-art
 visual_arts,تركيب الأعمال الفنية,Modern and Contemporary Art and Design,https://www.coursera.org/specializations/modern-contemporary-art-design
 visual_arts,تاريخ الفن,"The Mediterranean, a Space of Exchange (from the Renaissance to Enlightenment)",https://www.coursera.org/learn/mediterraneanhistory
@@ -711,12 +711,12 @@ digital_storytelling,السرد الرقمي,The Art of Visual Storytelling,http
 digital_storytelling,السرد الرقمي,Presentation skills: Speechwriting and Storytelling,https://www.coursera.org/learn/speechwriting
 digital_storytelling,السرد الرقمي,Creating Dashboards and Storytelling with Tableau,https://www.coursera.org/learn/dataviz-dashboards
 digital_storytelling,تحرير الفيديو,Mastering Final Cut Pro,https://www.coursera.org/learn/mastering-final-cut-pro
-digital_storytelling,التصوير,Aerial Photography with UAV,https://www.coursera.org/learn/aerial-photography-with-uav
-digital_storytelling,التصوير,"Cameras, Exposure, and Photography",https://www.coursera.org/learn/exposure-photography
-digital_storytelling,التصوير,"Photography Techniques: Light, Content, and Sharing",https://www.coursera.org/learn/photography-techniques
-digital_storytelling,التصوير,Photography Basics and Beyond: From Smartphone to DSLR,https://www.coursera.org/specializations/photography-basics
-digital_storytelling,كتابة النصوص,Script Writing: Write a Pilot Episode for a TV or Web Series (Project-Centered Course),https://www.coursera.org/learn/script-writing
-digital_storytelling,كتابة النصوص,automate r scripts with github actions deploy a model,https://www.coursera.org/projects/automate-r-scripts-with-github-actions-deploy-a-model
+digital_storytelling,تقنيات التصوير,Aerial Photography with UAV,https://www.coursera.org/learn/aerial-photography-with-uav
+digital_storytelling,تقنيات التصوير,"Cameras, Exposure, and Photography",https://www.coursera.org/learn/exposure-photography
+digital_storytelling,تقنيات التصوير,"Photography Techniques: Light, Content, and Sharing",https://www.coursera.org/learn/photography-techniques
+digital_storytelling,تقنيات التصوير,Photography Basics and Beyond: From Smartphone to DSLR,https://www.coursera.org/specializations/photography-basics
+digital_storytelling,كتابة السيناريو,Script Writing: Write a Pilot Episode for a TV or Web Series (Project-Centered Course),https://www.coursera.org/learn/script-writing
+digital_storytelling,كتابة السيناريو,Write A Feature Length Screenplay For Film Or Television,https://www.coursera.org/learn/write-a-feature-length-screenplay-for-film-or-television
 digital_storytelling,تقنيات الوسائط المتعددة,Copyright for Multimedia,https://www.coursera.org/learn/copyright-for-multimedia
 sociology,البحث الاجتماعي,Understanding Research Methods,https://www.coursera.org/learn/research-methods
 sociology,البحث الاجتماعي,Qualitative Research Methods,https://www.coursera.org/learn/qualitative-methods
@@ -822,11 +822,11 @@ computer_networks,إدارة الشبكات,data forwarding computer networks,ht
 computer_networks,إدارة الشبكات,Akamai Network Engineering,https://www.coursera.org/professional-certificates/akamai-network-engineering
 computer_networks,إدارة الشبكات,The Bits and Bytes of Computer Networking,https://www.coursera.org/learn/computer-networking
 computer_networks,إدارة الشبكات,illinois tech computer networking,https://www.coursera.org/learn/illinois-tech-computer-networking
-computer_networks,أمان الشبكات,Managing Network Security,https://www.coursera.org/learn/managing-network-cybersecurity
-computer_networks,أمان الشبكات,Network Security & Database Vulnerabilities,https://www.coursera.org/learn/network-security-database-vulnerabilities
-computer_networks,أمان الشبكات,Check Point Jump Start: Network Security,https://www.coursera.org/learn/check-point-jump-start-network-security
-computer_networks,أمان الشبكات,Wireshark for Basic Network Security Analysis,https://www.coursera.org/learn/wireshark-for-network-security
-computer_networks,أمان الشبكات,Connect and Protect: Networks and Network Security,https://www.coursera.org/learn/networks-and-network-security
+computer_networks,أمن الشبكات,Managing Network Security,https://www.coursera.org/learn/managing-network-cybersecurity
+computer_networks,أمن الشبكات,Network Security & Database Vulnerabilities,https://www.coursera.org/learn/network-security-database-vulnerabilities
+computer_networks,أمن الشبكات,Check Point Jump Start: Network Security,https://www.coursera.org/learn/check-point-jump-start-network-security
+computer_networks,أمن الشبكات,Wireshark for Basic Network Security Analysis,https://www.coursera.org/learn/wireshark-for-network-security
+computer_networks,أمن الشبكات,Connect and Protect: Networks and Network Security,https://www.coursera.org/learn/networks-and-network-security
 computer_networks,بروتوكولات الشبكات,routing protocols fundamentals,https://www.coursera.org/projects/routing-protocols-fundamentals
 computer_networks,بروتوكولات الشبكات,Introduction to TCP/IP,https://www.coursera.org/learn/tcpip
 computer_networks,بروتوكولات الشبكات,TCP/IP and Advanced Topics,https://www.coursera.org/learn/tcp-ip-advanced
@@ -996,11 +996,11 @@ vr_ar,تطوير الواقع الافتراضي,3D Interaction Design in Virtua
 vr_ar,تطوير الواقع الافتراضي,Making Your First Virtual Reality Game,https://www.coursera.org/learn/making-virtual-reality-game
 vr_ar,برمجة الواقع المعزز,Getting started with Augmented Reality,https://www.coursera.org/learn/augmented-reality
 vr_ar,برمجة الواقع المعزز,Introduction to Augmented Reality and ARCore,https://www.coursera.org/learn/ar
-vr_ar,تصميم التجارب,Introduction to User Experience Design,https://www.coursera.org/learn/user-experience-design
-vr_ar,تصميم التجارب,User Experience Design – Creating User Profiles,https://www.coursera.org/learn/uxdesign-userprofiles
-vr_ar,تصميم التجارب,introduction to learning experience design,https://www.coursera.org/specializations/introduction-to-learning-experience-design
-vr_ar,تصميم التجارب,learning experience design development and evaluation,https://www.coursera.org/learn/learning-experience-design-development-and-evaluation
-vr_ar,تصميم التجارب,learning experience design theories and frameworks,https://www.coursera.org/learn/learning-experience-design-theories-and-frameworks
+vr_ar,تصميم التجربة التفاعلية,Introduction to User Experience Design,https://www.coursera.org/learn/user-experience-design
+vr_ar,تصميم التجربة التفاعلية,User Experience Design – Creating User Profiles,https://www.coursera.org/learn/uxdesign-userprofiles
+vr_ar,تصميم التجربة التفاعلية,introduction to learning experience design,https://www.coursera.org/specializations/introduction-to-learning-experience-design
+vr_ar,تصميم التجربة التفاعلية,learning experience design development and evaluation,https://www.coursera.org/learn/learning-experience-design-development-and-evaluation
+vr_ar,تصميم التجربة التفاعلية,learning experience design theories and frameworks,https://www.coursera.org/learn/learning-experience-design-theories-and-frameworks
 vr_ar,النمذجة ثلاثية الأبعاد,Design Computing: 3D Modeling in Rhinoceros with Python/Rhinoscript,https://www.coursera.org/learn/3d-modeling-rhinoscript
 vr_ar,النمذجة ثلاثية الأبعاد,introduction to 3d modeling,https://www.coursera.org/learn/introduction-to-3d-modeling
 vr_ar,تفاعل المستخدم,Interaction Design,https://www.coursera.org/specializations/interaction-design

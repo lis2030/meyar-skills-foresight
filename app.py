@@ -14,7 +14,7 @@ IS_ADMIN = auth.is_admin()
 BRAND = st.session_state.get("brand", config.BRAND_NAME) if IS_ADMIN else config.BRAND_NAME
 
 st.set_page_config(page_title=f"{BRAND} | {config.BRAND_TAGLINE}", page_icon="🧭", layout="wide",
-                   initial_sidebar_state="auto" if IS_ADMIN else "collapsed")
+                   initial_sidebar_state="collapsed")
 st.html(f"<style>{(config.ROOT / 'assets' / 'style.css').read_text(encoding='utf-8')}</style>")
 
 PAGES = {
@@ -34,7 +34,7 @@ PAGES = {
 if IS_ADMIN:
     import admin
 
-    PAGES["admin"] = ("⚙ الإدارة", admin.render)
+    PAGES = {"home": PAGES["home"], "admin": ("⚙ الإدارة", admin.render), **PAGES}
     if not st.session_state.get("landed"):  # بعد الدخول مباشرة ينتقل المشرف إلى لوحته
         st.session_state.update(landed=True, page="admin")
 else:

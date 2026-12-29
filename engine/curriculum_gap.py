@@ -1,5 +1,4 @@
 """فحص فجوة المناهج مقابل مهارات المستقبل، مع تقرير A4."""
-import re
 from base64 import b64encode
 from datetime import date
 from functools import lru_cache
@@ -8,7 +7,7 @@ from html import escape
 import config
 from engine import isced
 from engine.catalog import FUTURE_SKILLS, OBSOLETE_TERMS
-from engine.common import contains_term, match_key
+from engine.common import contains_term, isolate_numbers, match_key
 
 
 UNRATED = "غير مقيسة"
@@ -74,7 +73,7 @@ def html_document(title: str, body: str, note: str = "", mode: str = "demo", ins
         esco = f'<p dir="ltr">{escape(config.ESCO_ATTRIBUTION)}</p><p>{escape(config.ESCO_MODIFIED_NOTICE)}</p>'
     else:
         esco = f"<p>{escape(config.ESCO_DEMO_FOOTER)}</p>"
-    body = re.sub(r"(\d)–(\d)", "\\1\u2060–\u2060\\2", body)  # لا ينكسر مدى مثل 10–12 على سطرين
+    body = isolate_numbers(body)
     navy, teal = config.COLORS["navy"], config.COLORS["teal"]
     return f"""<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>{escape(title)}</title><style>{_fonts()}
@@ -88,7 +87,7 @@ h2 {{ font-size:13.5pt; font-weight:800; color:{navy}; border-inline-start:5px s
 h3 {{ font-size:12pt; margin:10px 0 2px; }} h1,h2,h3 {{ break-after:avoid; }} p {{ margin:4px 0; }} ul,ol {{ margin:4px 0; padding-inline-start:22px; }}
 table {{ width:100%; border-collapse:collapse; margin:5px 0; font-size:10.5pt; line-height:1.55; }} th {{ background:#E6F4F1; color:{navy}; font-weight:700; }}
 td,th {{ border:1px solid #94A3B8; padding:5px 8px; text-align:right; vertical-align:top; }} tr,li {{ break-inside:avoid; }} thead {{ display:table-header-group; }}
-a {{ color:#075985; }} .facts {{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:8px 0; }}
+a {{ color:#075985; }} bdi {{ white-space:nowrap; }} .facts {{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:8px 0; }}
 .facts div {{ border:1px solid #94A3B8; border-radius:8px; padding:6px 10px; font-weight:700; line-height:1.5; }} .facts b {{ display:block; font-size:9.5pt; color:#0F766E; }}
 footer {{ margin-top:14px; border-top:1px solid #94A3B8; font-size:9pt; line-height:1.6; color:#334155; break-inside:avoid; }} footer p {{ margin:2px 0; }}
 .print {{ position:fixed; bottom:18px; left:18px; background:{navy}; color:#fff; border:0; border-radius:10px; padding:10px 18px; font:700 12pt Cairo,sans-serif; cursor:pointer; }}

@@ -775,3 +775,50 @@ def test_admin_nav_and_no_newspaper_for_official_documents():
     assert all(host in creative.SOURCES[k][2] for k, host in official.items())
     for key in ("games", "saudi", "saudijobs", "tunisia"):  # روابط صحفية: يظهر الناقل بوضوح
         assert "عن" in creative.SOURCES[key][0], key
+
+
+# ---------- مراجعة التضارب (5.2.1) ----------
+def test_percent_and_ranges_are_isolated_without_touching_tags():
+    from engine.common import isolate_numbers
+    out = isolate_numbers('<em style="width:5%">5% من 2025–2030</em><a href="https://x.org/3%D8%A9">3.39%</a>')
+    assert 'style="width:5%"' in out and "https://x.org/3%D8%A9" in out
+    assert out.count("<bdi") == 3 and ">5%</bdi>" in out and ">2025–2030</bdi>" in out
+    assert isolate_numbers("ص 155–194.").endswith(">155–194</bdi>.")
+
+
+def test_project_file_wording_and_weeks():
+    text = " ".join(x for row in creative.plan("creative_marketing") for x in row).replace("\u00a0", " ")
+    assert "نموذجًا أوليًا صغيرًا" in text and "نموذجًا أول " not in text
+    assert "الأسابيع 3 إلى 5" in text and "–" not in text
+    page = creative.dossier_html({"path": "creative_marketing", "place": "المنيا", "name": "", "problem": "", "idea": "", "unique": "",
+                                  "markets": ["arab"], "start": 5000, "price": 250, "cost": 150})
+    assert '<bdi class="num" dir="ltr">5%</bdi> من الناتج المحلي' in page and "\u2060" not in page
+
+
+def test_one_name_for_each_skill():
+    names, meanings = {}, {}
+    for path in paths.PATHS.values():
+        for arabic, english in path["en"].items():
+            names.setdefault(english.lower(), set()).add(arabic)
+            meanings.setdefault(arabic, set()).add(english)
+    assert {k for k, v in names.items() if len(v) > 1} <= {"sound design", "manufacturing"}  # المسرح ومواد التصنيع أضيق عمدًا
+    assert {k for k, v in meanings.items() if len(v) > 1} == {"قواعد البيانات"}
+
+
+def test_home_speaks_to_everyone_and_sidebar_is_closed():
+    from streamlit.testing.v1 import AppTest
+    app = AppTest.from_file(str(config.ROOT / "app.py"), default_timeout=60).run()
+    text = " ".join(h.body for h in app.get("html"))
+    assert not app.exception and all(w in text for w in ("في الثانوية", "في الجامعة", "بعد التخرج")) and "ابنك" not in text
+    assert 'initial_sidebar_state="collapsed"' in (config.ROOT / "app.py").read_text(encoding="utf-8")
+
+
+def test_evidence_page_numbers_come_from_the_files():
+    import pandas as pd
+    from streamlit.testing.v1 import AppTest
+    app = AppTest.from_file(str(config.ROOT / "app.py"), default_timeout=60)
+    app.session_state["page"] = "evidence"
+    text = " ".join(h.body for h in app.run().get("html"))
+    courses = pd.read_csv(config.RESEARCH_DIR / "courses_clean.csv")
+    assert f"{len(courses):,}" in text and "2,958" not in text and "occupational-outlook.mped.gov.eg" in text
+    assert "لم نجد توقعات" not in text

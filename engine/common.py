@@ -29,6 +29,16 @@ def match_key(text) -> str:
 _term_key = lru_cache(maxsize=4096)(match_key)  # المصطلحات ثابتة وتتكرر مع كل إعلان
 
 
+_NUM = r"\d(?:[\d,.]*\d)?"
+_LTR = re.compile(rf"{_NUM}%?–{_NUM}%?|{_NUM}%")
+
+
+def isolate_numbers(html: str) -> str:
+    """يعزل النسب والمدى (5% و2025–2030) داخل HTML، فلا تنقلب علامة % ولا تنكسر الأرقام على سطرين. لا يلمس الوسوم."""
+    return "".join(part if part.startswith("<") else _LTR.sub(r'<bdi class="num" dir="ltr">\g<0></bdi>', part)
+                   for part in re.split(r"(<[^>]*>)", html))
+
+
 def contains_term(haystack_key: str, term: str) -> bool:
     needle = _term_key(term)
     if not needle.strip():
