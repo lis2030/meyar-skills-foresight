@@ -1,4 +1,4 @@
-"""صفحات الزوار الجديدة: المهن والذكاء الاصطناعي، وجرّب مهنة، وملفي المهني."""
+"""صفحات الزوار الجديدة: تأثير الذكاء الاصطناعي، وجرّب مهنة، وملفي المهني."""
 from html import escape
 
 import plotly.graph_objects as go
@@ -11,7 +11,7 @@ from engine import curriculum_gap, exposure, future, passport, paths, trials
 FEEL = {0: "لا تناسبني", 1: "محتار", 2: "أحببتها"}
 
 
-# ---------- المهن والذكاء الاصطناعي ----------
+# ---------- تأثير الذكاء الاصطناعي ----------
 @st.cache_resource
 def treemap() -> go.Figure:
     frame = exposure.table()
@@ -43,7 +43,7 @@ def task_bars(items: list) -> str:
 
 
 def ai_jobs() -> None:
-    views.title("المهن والذكاء الاصطناعي", "427 مهنة: أي مهامها تقدر عليها الأداة، وأيها يبقى لك. الأرقام من منظمة العمل الدولية.")
+    views.title("تأثير الذكاء الاصطناعي", "427 مهنة: أي مهامها تقدر عليها الأداة، وأيها يبقى لك. الأرقام من منظمة العمل الدولية.")
     st.caption(f"هذه الصفحة عن المهام داخل المهنة، لا عن الطلب عليها. اتجاه الطلب في «وظائف 2030»، وله أدلة عن {len(future.JOBS)} وظيفة.")
     counts = exposure.counts()
     ui.html('<div class="stats">' + views.stat(str(counts[0]), "مهنة من 427 تأثرها ضعيف جدًا", "ilo")

@@ -5,7 +5,7 @@ from functools import lru_cache
 from html import escape
 
 import config
-from engine import isced
+from engine import brand, isced
 from engine.catalog import FUTURE_SKILLS, OBSOLETE_TERMS
 from engine.common import contains_term, isolate_numbers, match_key
 
@@ -81,7 +81,7 @@ def html_document(title: str, body: str, note: str = "", mode: str = "demo", ins
 * {{ box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }}
 body {{ font-family:Cairo,Tahoma,Arial,sans-serif; font-size:11pt; line-height:1.65; color:#0B1220; max-width:180mm; margin:auto; padding:0 4mm; }}
 .brandbar {{ display:flex; align-items:center; gap:10px; border-bottom:3px solid {teal}; padding:8px 0; }}
-.brandbar b {{ font-size:19pt; font-weight:800; color:{navy}; line-height:1.3; }} .brandbar span {{ margin-right:auto; font-weight:600; }}
+.brandbar svg {{ height:13mm; width:auto; flex:none; }} .brandbar span {{ margin-right:auto; font-weight:600; }}
 h1 {{ font-size:19pt; font-weight:800; color:{navy}; margin:12px 0 0; line-height:1.4; }} .for {{ margin:0 0 8px; font-weight:600; color:#334155; }}
 h2 {{ font-size:13.5pt; font-weight:800; color:{navy}; border-inline-start:5px solid {teal}; padding-inline-start:9px; margin:13px 0 4px; line-height:1.4; }}
 h3 {{ font-size:12pt; margin:10px 0 2px; }} h1,h2,h3 {{ break-after:avoid; }} p {{ margin:4px 0; }} ul,ol {{ margin:4px 0; padding-inline-start:22px; }}
@@ -93,7 +93,7 @@ footer {{ margin-top:14px; border-top:1px solid #94A3B8; font-size:9pt; line-hei
 .print {{ position:fixed; bottom:18px; left:18px; background:{navy}; color:#fff; border:0; border-radius:10px; padding:10px 18px; font:700 12pt Cairo,sans-serif; cursor:pointer; }}
 @media print {{ .print {{ display:none; }} body {{ padding:0; max-width:none; }} a {{ text-decoration:none; }} }}
 @media (max-width:600px) {{ .facts {{ grid-template-columns:repeat(2,1fr); }} }}</style></head>
-<body><div class="brandbar"><b>{escape(config.BRAND_NAME)}</b>{escape(config.BRAND_TAGLINE)}<span dir="ltr">{date.today().isoformat()}</span></div>
+<body><div class="brandbar">{brand.lockup()}{escape(config.BRAND_TAGLINE)}<span dir="ltr">{date.today().isoformat()}</span></div>
 <h1>{escape(title)}</h1><p class="for">{escape(institution.strip() or config.INSTITUTION)}</p>
 {body}<footer>{f"<p>{escape(note)}</p>" if note else ""}<p>{escape(config.ISCED_NOTICE)}</p><p>{escape(notice)}</p>
 {esco}</footer><button class="print" onclick="window.print()">اطبع أو احفظ PDF</button></body></html>"""

@@ -7,6 +7,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 import config
+from engine import brand
 from engine.common import contains_term, isolate_numbers, match_key
 
 C = config.COLORS
@@ -41,25 +42,15 @@ def icon(name: str, size: int = 19) -> str:
 
 
 def logo(size: int = 46) -> str:
-    return _svg_img('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">'
-            '<path d="M24 2l19 11v22L24 46 5 35V13z" fill="#0D9488" fill-opacity=".18" stroke="#2DD4BF" stroke-width="2"/>'
-            '<path d="M13 32l8-9 6 5 9-13" fill="none" stroke="#38BDF8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>'
-            '<circle cx="36" cy="15" r="3.6" fill="#2DD4BF"/></svg>', size)
+    """الشعار والاسم. يدور الرمز ببطء من ملف CSS، ويتوقف عند من فعّل تقليل الحركة."""
+    name = _svg_img(brand.word(), size).replace(f'width="{size}"', f'width="{size * 68 // 64}"')
+    return (f'<span class="logo">{_svg_img(brand.mark(), size).replace('class="ico"', 'class="turn"')}'
+            + name.replace('class="ico" ', "").replace('alt=""', f'alt="{config.BRAND_NAME}"') + "</span>")
 
 
 def orbit() -> str:
-    """نواة تدور حولها مسارات المهن. الحركة داخل صورة SVG لأن st.html يحذف SVG المباشر."""
-    ring = lambda rx, ry, turn, seconds, color, size: (
-        f'<g transform="rotate({turn} 150 150)"><ellipse cx="150" cy="150" rx="{rx}" ry="{ry}" fill="none" stroke="{color}" '
-        f'stroke-opacity=".45" stroke-width="1.5"/><circle r="{size}" fill="{color}"><animateMotion dur="{seconds}s" '
-        f'repeatCount="indefinite" path="M{150 - rx},150a{rx},{ry} 0 1,0 {2 * rx},0a{rx},{ry} 0 1,0 -{2 * rx},0"/></circle></g>')
-    svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><defs><radialGradient id="g"><stop stop-color="#5EEAD4"/>'
-           '<stop offset="1" stop-color="#0D9488"/></radialGradient></defs>'
-           + ring(135, 48, 0, 11, "#38BDF8", 7) + ring(135, 48, 60, 15, "#2DD4BF", 6) + ring(135, 48, 120, 19, "#FBBF24", 5)
-           + '<circle cx="150" cy="150" r="24" fill="url(#g)"><animate attributeName="r" values="22;27;22" dur="4s" '
-             'repeatCount="indefinite"/></circle></svg>')
-    data = b64encode(svg.encode()).decode()
-    return f'<img class="orbit" alt="" src="data:image/svg+xml;base64,{data}">'
+    """رمز نواة كبيرًا داخل البانر الداكن."""
+    return _svg_img(brand.mark(dark=True), 132).replace('class="ico"', 'class="orbit"')
 
 
 def html(markup: str) -> None:

@@ -21,10 +21,12 @@ STUDY = {
 }
 
 
-ICONS = {"creative": "spark", "ai": "radar", "trial": "layers", "passport": "file", "school": "cap", "path": "route", "board": "bag", "university": "building"}
+ICONS = {"creative": "spark", "future": "radar", "ai": "radar", "trial": "layers", "passport": "file", "school": "cap", "path": "route", "board": "bag", "university": "building"}
 
 
 def go(page: str, **state) -> None:
+    if page == "university":  # «افتح أدوات المؤسسة» من تبويب الاشتراكات يعود إلى الفحص
+        state.setdefault("campus", CAMPUS[0])
     st.session_state.update(page=page, **state)
 
 
@@ -75,23 +77,21 @@ def stat(value: str, text: str, source: str = "") -> str:
 
 # ---------- الرئيسية ----------
 def home() -> None:
-    ui.html(f'<div class="hero live">{ui.orbit()}<h1>اعرف وظائف المستقبل، وابنِ مهارتك ومشروعك بالدليل</h1>'
-            '<p>في الثانوية: اختر كليتك وأنت ترى السوق يوم تخرجك. في الجامعة: ابنِ مهاراتك ومشروعك من الآن. '
-            'بعد التخرج: اعرف ما ينقصك وخطوتك القادمة. ولكل حكم مصدر تفتحه بنفسك.</p></div>')
-    doors = [("طالب ثانوي أو ولي أمر", "اعرف مستقبل كل كلية، أو جرّب مقياس الميول.", "ابدأ من هنا", "school"),
-             ("طالب جامعي أو خريج", "اكتب ما تجيده، وخذ مهارات ودورات ومشروعًا تبدأ به.", "ابنِ طريقي", "path"),
-             ("أبحث عن وظيفة أو تدريب", "إعلانات بجانب كل منها: هل هذه الوظيفة تكبر أم تتراجع؟", "شاهد الوظائف", "board"),
-             ("أنا جامعة", "الصق توصيف المقرر، واعرف ما ينقصه وما يجب حذفه، مع تقرير للطباعة.", "افحص مقررًا", "university")]
+    ui.html(f'<div class="hero live">{ui.orbit()}<h1>اعرف وظائف المستقبل، وابنِ مهارتك ومشروعك</h1></div>')
+    work = ("أبحث عن وظيفة أو تدريب", "إعلانات بجانب كل منها: هل هذه الوظيفة تكبر أم تتراجع؟", "شاهد الوظائف", "board") if store.has_jobs() else \
+        ("أبحث عن وظيفة أو تدريب", "اعرف أي الوظائف مطلوبة أكثر حتى 2030، وأيها يتراجع، قبل أن تتقدم.", "شاهد وظائف 2030", "future")
+    show_doors([("طالب ثانوي أو ولي أمر", "اعرف مستقبل كل كلية، أو جرّب مقياس الميول.", "ابدأ من هنا", "school"),
+                ("طالب جامعي أو خريج", "اكتب ما تجيده، وخذ مهارات ودورات ومشروعًا تبدأ به.", "ابنِ طريقي", "path"), work,
+                ("أنا جامعة", "الصق توصيف المقرر، واعرف ما ينقصه وما يجب حذفه، مع تقرير للطباعة.", "افحص مقررًا", "university")], "primary")
     with st.container(key="spotlight"):
         left, right = st.columns([4, 1], vertical_alignment="center")
         with left:
-            ui.html(f'<div class="spot">{ui.icon("spark", 40)}<div><h2>عندك موهبة؟ حوّلها إلى مشروع</h2><p>25 مسارًا إبداعيًا مرتبطة بأهداف مصر 2030، '
-                    'وميزة لكل محافظة، وملف مشروع جاهز للطباعة.</p></div></div>')
+            ui.html(f'<div class="spot">{ui.icon("spark", 34)}<div><h2>عندك موهبة؟ حوّلها إلى مشروع</h2><p>{len(paths.creative_paths())} مسارًا إبداعيًا مرتبطة '
+                    'بأهداف مصر 2030، وميزة لكل محافظة، وملف مشروع جاهز للطباعة.</p></div></div>')
         right.button("ابنِ مشروعك الإبداعي", key="door_creative", on_click=go, args=("creative",), kwargs={"studio": "ابنِ مشروعك"},
                      type="primary", width="stretch")
-    show_doors(doors, "primary")
     title("اكتشف نفسك قبل أن تختار", "")
-    show_doors([("المهن والذكاء الاصطناعي", "427 مهنة: أي مهامها يقدر عليها الذكاء الاصطناعي، وأيها يبقى لك.", "ابحث عن مهنتك", "ai"),
+    show_doors([("تأثير الذكاء الاصطناعي", "427 مهنة: أي مهامها يقدر عليها الذكاء الاصطناعي، وأيها يبقى لك.", "ابحث عن مهنتك", "ai"),
                 ("جرّب مهنة", "3 مواقف من يوم عمل حقيقي، وتعرف كيف يفكر المحترف.", "جرّب في 5 دقائق", "trial"),
                 ("ملفي المهني", "مهاراتك وتجاربك وأعمالك في ملف واحد تحمله معك.", "ابدأ ملفك", "passport")], "secondary")
 
@@ -104,7 +104,7 @@ def home() -> None:
     title("فكرة جُربت قبل أن تكبر", "نسختها الأولى دراسة منشورة")
     ui.html('<div class="stats">' + stat("156", "طالبًا جربوا النسخة الأولى") + stat("20", "كلية في جامعة المنيا")
             + stat("91.7%", "قيّموها «ممتاز» أو «ممتاز جدًا»") + stat("86.6%", "أوصوا بتعميمها على مكتبات أخرى") + "</div>")
-    st.button("اقرأ عن البحث والأدلة", on_click=go, args=("evidence",))
+    st.button("اقرأ عن البحث والمصادر", on_click=go, args=("evidence",))
 
 
 def show_doors(doors: list, kind: str) -> None:
@@ -297,7 +297,7 @@ def guide_download(key: str) -> None:
 # ---------- وظائف 2030 ----------
 def future_jobs() -> None:
     title("وظائف 2030", f"{len(future.JOBS)} وظيفة لها دليل منشور: إلى أين تتجه، ولماذا، ومن قال ذلك. اضغط اسم الجهة لفتح المصدر.")
-    st.caption("هذه الصفحة عن الطلب على الوظيفة. أما «المهن والذكاء الاصطناعي» فتقيس شيئًا آخر: كم من مهام 427 مهنة تقدر عليها الأداة.")
+    st.caption("هذه الصفحة عن الطلب على الوظيفة. أما «تأثير الذكاء الاصطناعي» فتقيس شيئًا آخر: كم من مهام 427 مهنة تقدر عليها الأداة.")
     left, right = st.columns([3, 2])
     names = {"all": "الكل", **{k: f"{v[2]} {v[0]}" for k, v in future.VERDICTS.items()}}
     chosen = left.segmented_control("الاتجاه", list(names), default="all", format_func=names.get, key="verdict") or "all"
@@ -549,6 +549,15 @@ def show_forecast(ads: pd.DataFrame, keys: list, dated: bool) -> None:
 
 
 # ---------- للجامعات ----------
+CAMPUS = ["فحص المناهج", "الاشتراكات"]
+
+
+def for_universities() -> None:
+    for tab, section in zip(st.tabs(CAMPUS, key="campus", on_change="rerun"), (university, plans)):
+        with tab:
+            section()
+
+
 def university() -> None:
     title("للجامعات", "الصق توصيف أي مقرر. نقول لك ما ينقصه، وما أصبح قديمًا، وأي الوظائف الصاعدة تحتاج كل مهارة.")
     left, middle, right = st.columns([2, 3, 3])
@@ -662,7 +671,7 @@ def board() -> None:
 def plans() -> None:
     title("الاشتراكات", "المعلومات الأساسية مجانية للطلاب دائمًا. الاشتراك للمؤسسات.")
     ui.html('<div class="jobs"><div class="plan"><h3>الطلاب وأولياء الأمور</h3><b>مجاني</b><p>بعد الثانوية، ووظائف 2030، '
-            'ومسار التعلم، والدليل السنوي، والوظائف المتاحة.</p></div>'
+            'ومسار التعلم، والدليل السنوي، وإعلانات الوظائف عند نشرها.</p></div>'
             + "".join(f'<div class="plan paid"><h3>{escape(n)}</h3><b>حسب حجم المؤسسة</b><p>{escape(d)}.</p></div>'
                       for n, d in store.PLANS.values()) + "</div>")
     left, right = st.columns(2, gap="large")
@@ -718,9 +727,9 @@ def request_form() -> None:
                 st.error("تعذر استقبال الطلب الآن.")
 
 
-# ---------- البحث والأدلة ----------
+# ---------- المصادر ----------
 def evidence() -> None:
-    title("البحث والأدلة", "من أين تأتي كل كلمة على هذه المنصة.")
+    title("المصادر", "من أين تأتي كل كلمة على هذه المنصة.")
     courses = study_frames()["courses_clean"]
     ui.section("البحث الذي بدأت منه نواة", "file")
     ui.html(f'<div class="card pad"><h3>{escape(STUDY["title"])}</h3><p>{escape(STUDY["cite"])}</p>'

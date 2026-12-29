@@ -94,10 +94,6 @@ def load_patents():
         return {}
 
 
-def branded(page: str, brand: str) -> str:
-    return page.replace(f"{escape(config.BRAND_NAME)} |", f"{escape(brand)} |")
-
-
 def jooble_panel() -> list:
     """إعلانات حقيقية من Jooble للمشرف. تعيد قائمة إعلانات محفوظة في الجلسة الحالية فقط."""
     countries = [c for c in config.COUNTRIES if jooble.resolve_key(c, secret)[0]]
@@ -133,7 +129,8 @@ def render() -> None:
         scope = "world" if offline else st.selectbox("نطاق منشورات OpenAlex", list(config.SCOPES),
                                                      format_func=config.SCOPES.get, key="scope")
         status_slot = st.empty()
-        brand = (st.selectbox("اسم البراند المقترح", config.BRAND_OPTIONS, key="brand")
+        brand = (st.selectbox("اسم البراند المقترح", config.BRAND_OPTIONS, key="brand", disabled=True,
+                              help="ثابت على «نواة» حتى نهاية التجربة الميدانية")
                  if auth.is_admin() else config.BRAND_NAME)
         ui.html('<div class="side-stats">' + "".join(
             f"<div><span>{label}</span><b>{meta[key]:,}</b></div>"
@@ -353,7 +350,7 @@ def render() -> None:
             ui.html(f'<div class="notice">{ui.icon("alert")}<span><b>حدود النتيجة:</b> {escape(limits)}</span></div>')
             report = curriculum_gap.report_html(result, course, f"{NOTE} حدود النتيجة: {limits}", meta["mode"],
                                                 institution)
-            st.download_button("تنزيل تقرير A4", branded(report, brand),
+            st.download_button("تنزيل تقرير A4", report,
                                "curriculum_report.html", "text/html", icon=":material/download:")
 
     with path_tab:
@@ -387,8 +384,8 @@ def render() -> None:
             ui.first_90_days(roadmap["phases"], hours)
             ui.timeline(roadmap["phases"], roadmap_recommender.PHASES[3], roadmap_recommender.PROJECT_HOURS)
             st.download_button("تنزيل خريطتي (A4)",
-                               branded(roadmap_recommender.roadmap_html(roadmap, names[target], NOTE, meta["mode"],
-                                                                institution), brand),
+                               roadmap_recommender.roadmap_html(roadmap, names[target], NOTE, meta["mode"],
+                                                                institution),
                                "roadmap.html", "text/html", icon=":material/download:")
 
         paths = user_data["learning_paths"]

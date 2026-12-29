@@ -180,7 +180,7 @@ def test_admin_page_is_unreachable_for_visitors():
 
 def test_home_doors_lead_to_pages():
     app = _app()
-    for page in ("school", "path", "board", "university"):
+    for page in ("school", "path", "future", "university"):
         app.session_state["page"] = "home"
         app.run()
         next(b for b in app.button if b.key == f"door_{page}").click()
@@ -330,8 +330,10 @@ def test_published_jobs_are_clean_and_expire(monkeypatch):
     assert store.publish(rows) == 1 and store.publish(rows) == 0
     job = store.public_jobs()[0]
     assert job["link"] == ""
-    page = _page(_open("board"))
-    assert "<script>" not in page and "مطلوبة أكثر" in page and "مميز" in page
+    app = _open("board")
+    page = _page(app)
+    assert "وظائف متاحة" in app.get("button_group")[0].options
+    assert "<script>x" not in page and "مطلوبة أكثر" in page and "مميز" in page
     store.set_job(job["id"], active=0)
     assert store.public_jobs() == []
     store.publish([{"title": "قديم"}], days=-1)
@@ -765,9 +767,9 @@ def test_confidence_counts_reports_and_bodies():
     assert future.confidence(future.JOBS["graphic"])[1] == "3 مصادر من 3 جهات مستقلة تتفق على الاتجاه نفسه."
 
 
-def test_home_features_creative_first_and_has_six_even_cards():
+def test_home_has_one_banner_then_doors_then_creative():
     page = _page(_open("home"))
-    assert page.index("حوّلها إلى مشروع") < page.index("طالب ثانوي أو ولي أمر") and 'class="jobs six"' in page
+    assert page.count('class="hero') == 1 and page.index("أنا جامعة") < page.index("حوّلها إلى مشروع") and 'class="jobs six"' in page
 
 
 def test_admin_nav_and_no_newspaper_for_official_documents():
@@ -809,7 +811,8 @@ def test_home_speaks_to_everyone_and_sidebar_is_closed():
     from streamlit.testing.v1 import AppTest
     app = AppTest.from_file(str(config.ROOT / "app.py"), default_timeout=60).run()
     text = " ".join(h.body for h in app.get("html"))
-    assert not app.exception and all(w in text for w in ("في الثانوية", "في الجامعة", "بعد التخرج")) and "ابنك" not in text
+    assert not app.exception and "طالب ثانوي أو ولي أمر" in text and "طالب جامعي أو خريج" in text
+    assert "ابنك" not in text and "بالدليل" not in text and not app.sidebar.children
     assert 'initial_sidebar_state="collapsed"' in (config.ROOT / "app.py").read_text(encoding="utf-8")
 
 
@@ -822,3 +825,48 @@ def test_evidence_page_numbers_come_from_the_files():
     courses = pd.read_csv(config.RESEARCH_DIR / "courses_clean.csv")
     assert f"{len(courses):,}" in text and "2,958" not in text and "occupational-outlook.mped.gov.eg" in text
     assert "لم نجد توقعات" not in text
+
+
+# ---------- القائمة والشعار (5.3) ----------
+def _menu(app) -> list:
+    return app.get("button_group")[0].options
+
+
+def test_menu_has_nine_tabs_and_a_tenth_with_the_first_ad():
+    app = _open("home")
+    assert len(_menu(app)) == 9 and not {"وظائف متاحة", "المصادر", "الاشتراكات"} & set(_menu(app))
+    assert any(b.key == "door_future" for b in app.button) and "إعلانات بجانب كل منها" not in _page(app)
+    store.publish([{"title": "مصمم"}])
+    app.run()
+    assert len(_menu(app)) == 10 and any(b.key == "door_board" for b in app.button) and "إعلانات بجانب كل منها" in _page(app)
+
+
+def test_sources_and_plans_stay_reachable():
+    app = _open("home")
+    next(b for b in app.button if b.key == "foot_sources").click().run()
+    assert app.session_state["page"] == "evidence" and not app.exception
+    app = _open("plans")
+    assert (app.session_state["page"], app.session_state["campus"]) == ("university", "الاشتراكات")
+
+
+def test_every_printed_file_carries_the_static_logo():
+    import careers
+    from engine import brand
+    path = paths.PATHS["film_tv"]
+    result = curriculum_gap.analyze("تحليل البيانات", "0322", {}, future.skill_demand_map())
+    sheet = program.analyze(pd.DataFrame({"المقرر": ["أ"], "الوصف": ["تحليل البيانات"]}), "0322", future.skill_demand_map())
+    pages = [views.plan_html(path, paths.recommend(path, []), [], 6), careers.passport_html(passport.empty()), views.guide_html(2027),
+             creative.hub_html("جامعة", ["film_tv"]), curriculum_gap.report_html(result, "مقرر", "", "evidence"), program.report_html(sheet, "برنامج", "جامعة"),
+             creative.dossier_html({**places.example("المنيا", "film_tv"), "path": "film_tv", "place": "المنيا", "markets": ["local"]})]
+    assert all(page.count(brand.lockup()) == 1 and "@keyframes" not in page for page in pages)
+
+
+def test_logo_is_self_contained_and_respects_reduced_motion():
+    import xml.dom.minidom
+    from engine import brand
+    for svg in (brand.lockup(), brand.word(), brand.mark(), brand.mark(dark=True)):
+        xml.dom.minidom.parseString(svg)
+        assert svg.count("http") == 1 and "<text" not in svg and "anim" not in svg  # لا خط خارجي ولا رابط ولا حركة
+    css = (config.ROOT / "assets" / "style.css").read_text(encoding="utf-8")
+    assert "@media (prefers-reduced-motion:reduce) { .logo .turn, .hero .orbit { animation:none !important; } }" in css
+    assert config.BRAND_OPTIONS == [config.BRAND_NAME] == ["نواة"]

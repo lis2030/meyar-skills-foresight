@@ -88,6 +88,14 @@ def public_jobs() -> list:
     return _read("SELECT * FROM jobs WHERE active=1 AND expires>=? ORDER BY featured DESC, id DESC", (_today(),))
 
 
+def has_jobs() -> bool:
+    """هل يوجد إعلان ظاهر؟ عند أي عطل في القاعدة تبقى صفحة الإعلانات مخفية وتعمل بقية المنصة."""
+    try:
+        return bool(_read("SELECT 1 FROM jobs WHERE active=1 AND expires>=? LIMIT 1", (_today(),)))
+    except sqlite3.Error:
+        return False
+
+
 def all_jobs() -> list:
     return _read("SELECT * FROM jobs ORDER BY id DESC")
 
