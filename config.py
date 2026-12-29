@@ -1,7 +1,7 @@
 """الإعدادات المركزية. غيّر اسم البراند والشعار من هنا فقط."""
 from pathlib import Path
 
-VERSION = "3.0.0"
+VERSION = "4.0.0"
 BRAND_NAME = "نَواة"
 BRAND_TAGLINE = "ماذا يحتاج السوق عندما تتخرج؟"
 # اسم محايد افتراضي؛ يكتب كل مستخدم اسم مؤسسته من الشريط الجانبي فيظهر في تقاريره
@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent
 RAW_DIR = ROOT / "data" / "raw"
 PROCESSED_DIR = ROOT / "data" / "processed"
 USER_DIR = ROOT / "data" / "user"
+APP_DB = ROOT / "data" / "app" / "nawa.db"  # الإعلانات والاشتراكات، لا تُرفع إلى Git
 RESEARCH_DIR = ROOT / "data" / "research"  # بيانات الدراسة المنشورة، مسموح رفعها إلى Git
 
 OPENALEX_URL = "https://api.openalex.org/works"

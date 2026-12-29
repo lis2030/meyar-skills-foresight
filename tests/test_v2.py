@@ -310,6 +310,8 @@ def test_admin_live_data_and_jobs_never_reach_visitors(monkeypatch):
     app.toggle[0].set_value(False).run()
     next(s for s in app.selectbox if s.key == "scope").select("arab").run()
     assert not app.exception and "متصل مباشرة بـ OpenAlex: العالم العربي" in _page(app)
+    app.session_state["ad_way"] = "Jooble"
+    app.run()
     next(b for b in app.button if b.label == "جلب الإعلانات").click()
     app.run()
     assert not app.exception and marker in _page(app) and "jooble" in app.session_state

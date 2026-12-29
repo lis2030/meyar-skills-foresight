@@ -274,29 +274,12 @@ def render() -> None:
                              [("hit", [k for s in FUTURE_SKILLS if s["name"] in mentioned for k in s["keywords"]])])
 
         ui.section("محرك جمع بيانات متعدد المصادر", "layers")
-        uploads, api_ads = [], []
-        if auth.is_admin():
-            api_ads = jooble_panel()
-            ui.html(f'<div class="explain"><span>ملفات CSV من مصادر مرخصة: عمود {ui.ltr("text")} إلزامي، '
-                    f'والعمودان {ui.ltr("source")} و {ui.ltr("country")} اختياريان.</span></div>')
-            ui.html(f'<div class="notice">{ui.icon("alert")}<span><b>لا ترفع أي بيانات شخصية أو أرقام هواتف</b>، '
-                    f'التزامًا بقانون حماية البيانات الشخصية رقم 151 لسنة 2020.</span></div>')
-            for upload in st.file_uploader("استيراد إعلانات وظائف", type="csv", accept_multiple_files=True,
-                                           max_upload_size=config.MAX_UPLOAD_MB) or []:
-                if upload.size > config.MAX_UPLOAD_MB * 1024 * 1024:
-                    st.error(f"الملف {upload.name} أكبر من {config.MAX_UPLOAD_MB} ميجابايت ولم يُستورد.")
-                else:
-                    uploads.append(upload)
+        api_ads = (st.session_state.get("jooble") or {}).get("ads", [])
+        st.caption("إضافة الإعلانات ونشرها من تبويب «الإعلانات». هنا تحليل نتائج Jooble في جلستك.")
         # الأمثلة الاسترشادية لا تُخلط بإعلانات فعلية حتى لا تشوّه نسب الطلب
         snapshot = pd.read_csv(config.PROCESSED_DIR / "market_snapshot.csv")
-        real = [pd.DataFrame(api_ads)] if api_ads else []
-        try:
-            real += [pd.read_csv(f) for f in uploads]
-            ads = ingest_ads(*real) if real else ingest_ads(snapshot)
-        except (ValueError, UnicodeDecodeError) as error:
-            st.error(f"تعذر قراءة الملف: {error}")
-            real = real[:1] if api_ads else []
-            ads = ingest_ads(*real) if real else ingest_ads(snapshot)
+        real = bool(api_ads)
+        ads = ingest_ads(pd.DataFrame(api_ads) if real else snapshot)
         analyzed = [thesaurus.analyze_ad(t) for t in ads["text"].head(2000)]
         ads["المسمى الموحد"] = [a["المسمى الموحد"] for a in analyzed] + [""] * (len(ads) - len(analyzed))
         demand = skill_demand([a["المهارات المذكورة"] for a in analyzed])

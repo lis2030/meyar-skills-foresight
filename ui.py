@@ -21,6 +21,9 @@ _ICONS = {
     "file": '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
     "route": '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 000-6H9a3 3 0 010-6h7"/>',
     "layers": '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+    "cap": '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 3 9 3 12 0v-5M22 9v6"/>',
+    "bag": '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V5h8v3M3 13h18"/>',
+    "building": '<path d="M3 21h18M5 21V10M19 21V10M9 21V10M15 21V10M2 10l10-7 10 7z"/>',
     "alert": '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
 }
 
@@ -41,6 +44,21 @@ def logo(size: int = 46) -> str:
             '<path d="M24 2l19 11v22L24 46 5 35V13z" fill="#0D9488" fill-opacity=".18" stroke="#2DD4BF" stroke-width="2"/>'
             '<path d="M13 32l8-9 6 5 9-13" fill="none" stroke="#38BDF8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>'
             '<circle cx="36" cy="15" r="3.6" fill="#2DD4BF"/></svg>', size)
+
+
+def orbit() -> str:
+    """نواة تدور حولها مسارات المهن. الحركة داخل صورة SVG لأن st.html يحذف SVG المباشر."""
+    ring = lambda rx, ry, turn, seconds, color, size: (
+        f'<g transform="rotate({turn} 150 150)"><ellipse cx="150" cy="150" rx="{rx}" ry="{ry}" fill="none" stroke="{color}" '
+        f'stroke-opacity=".45" stroke-width="1.5"/><circle r="{size}" fill="{color}"><animateMotion dur="{seconds}s" '
+        f'repeatCount="indefinite" path="M{150 - rx},150a{rx},{ry} 0 1,0 {2 * rx},0a{rx},{ry} 0 1,0 -{2 * rx},0"/></circle></g>')
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><defs><radialGradient id="g"><stop stop-color="#5EEAD4"/>'
+           '<stop offset="1" stop-color="#0D9488"/></radialGradient></defs>'
+           + ring(135, 48, 0, 11, "#38BDF8", 7) + ring(135, 48, 60, 15, "#2DD4BF", 6) + ring(135, 48, 120, 19, "#FBBF24", 5)
+           + '<circle cx="150" cy="150" r="24" fill="url(#g)"><animate attributeName="r" values="22;27;22" dur="4s" '
+             'repeatCount="indefinite"/></circle></svg>')
+    data = b64encode(svg.encode()).decode()
+    return f'<img class="orbit" alt="" src="data:image/svg+xml;base64,{data}">'
 
 
 def html(markup: str) -> None:

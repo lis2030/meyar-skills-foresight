@@ -10,13 +10,14 @@ import requests
 import config
 import prep_esco
 import prep_research
-from engine import foresight_radar, future, horizon, jobs_sheet, paths, research
+import views
+from engine import foresight_radar, future, horizon, jobs_sheet, mailer, paths, program, research, store
 from engine.catalog import FUTURE_SKILLS
 from tests.test_engines import _app, _login
 from tests.test_v2 import KEY, _Counts, _page
 
 PASSWORD = "s3cret-سر"
-PUBLIC = ["home", "school", "future", "creative", "path", "sheet", "university", "evidence"]
+PUBLIC = ["home", "school", "future", "creative", "path", "board", "plans", "university", "evidence"]
 
 
 def _open(page, password=None):
@@ -178,7 +179,7 @@ def test_admin_page_is_unreachable_for_visitors():
 
 def test_home_doors_lead_to_pages():
     app = _app()
-    for page in ("school", "path", "sheet", "university"):
+    for page in ("school", "path", "board", "university"):
         app.session_state["page"] = "home"
         app.run()
         next(b for b in app.button if b.key == f"door_{page}").click()
@@ -193,14 +194,16 @@ def test_creative_path_carries_into_my_path():
     assert app.session_state["page"] == "path" and app.session_state["goal"] == "digital_heritage" and not app.exception
 
 
-def test_uploaded_sheet_stays_in_its_session():
-    rows = [("محلل بيانات" if i % 10 < 2 + y - 2020 else "مدخل بيانات", y) for y in range(2020, 2026) for i in range(10)]
-    data = _xlsx(pd.DataFrame(rows, columns=["الوظيفة", "السنة"]))
-    app = _open("sheet")
+def test_admin_sheet_is_reviewed_then_published():
+    rows = [("محلل بيانات" if i % 10 < 2 + y - 2020 else "مدخل بيانات", y, f"شركة {y}-{i}") for y in range(2020, 2026) for i in range(10)]
+    data = _xlsx(pd.DataFrame(rows, columns=["الوظيفة", "السنة", "الشركة"]))
+    app = _login(_app(PASSWORD), PASSWORD)
     app.get("file_uploader")[0].upload("jobs.xlsx", data, "application/octet-stream").run()
     assert not app.exception and not app.error
     assert "وظائف ملفك وإلى أين تتجه" in _page(app) and "في 2030" in _page(app)
-    assert "وظائف ملفك" not in _page(_open("sheet"))
+    assert store.public_jobs() == [] and "شركة 2020-1" not in _page(_open("board"))  # لا ينشر شيء قبل موافقة المشرف
+    next(b for b in app.button if b.label.startswith("انشر 60")).click().run()
+    assert not app.exception and len(store.public_jobs()) == 60 and "شركة 2025-9" in _page(_open("board"))
 
 
 def test_jooble_results_are_not_shared_and_are_redacted(monkeypatch):
@@ -214,6 +217,8 @@ def test_jooble_results_are_not_shared_and_are_redacted(monkeypatch):
     monkeypatch.setenv("JOOBLE_API_KEY", KEY)
     for _ in range(2):
         app = _login(_app(PASSWORD), PASSWORD)
+        app.session_state["ad_way"] = "Jooble"
+        app.run()
         next(b for b in app.button if b.label == "جلب الإعلانات").click()
         app.run()
         assert not app.exception and "01012345678" not in str(app.session_state["jooble"])
@@ -311,3 +316,171 @@ def test_annual_guide_lists_every_job_with_sources():
     page = views.guide_html(2027)
     assert all(j["name"] in page for j in future.JOBS.values()) and config.ESCO_ATTRIBUTION not in page
     assert page.count("https://") > len(future.JOBS)
+
+
+# ---------- القاعدة والاشتراكات والبريد ----------
+def test_visitors_have_no_uploader_anywhere():
+    for page in PUBLIC:
+        assert len(_open(page).get("file_uploader")) == 0
+
+
+def test_published_jobs_are_clean_and_expire(monkeypatch):
+    rows = [{"title": "مصمم", "link": "javascript:alert(1)", "text": "<script>x</script>", "job": "ux", "featured": True}, {"title": " "}]
+    assert store.publish(rows) == 1 and store.publish(rows) == 0
+    job = store.public_jobs()[0]
+    assert job["link"] == ""
+    page = _page(_open("board"))
+    assert "<script>" not in page and "مطلوبة أكثر" in page and "مميز" in page
+    store.set_job(job["id"], active=0)
+    assert store.public_jobs() == []
+    store.publish([{"title": "قديم"}], days=-1)
+    assert store.public_jobs() == [] and len(store.all_jobs()) == 2
+
+
+def test_journey_matches_the_graduation_year():
+    page = views.journey(2027, 2031)
+    assert [y for y in ("2027", "2029", "2030", "2031") if f"<b>{y}</b>" in page] == ["2027", "2029", "2030", "2031"]
+
+
+def test_training_is_not_listed_as_a_job():
+    store.publish([{"title": "متدرب مونتاج"}, {"title": "مدير تدريب"}])
+    assert {j["title"]: j["kind"] for j in store.public_jobs()} == {"متدرب مونتاج": "تدريب", "مدير تدريب": "وظيفة"}
+
+
+def test_subscription_codes_fail_closed(monkeypatch):
+    code = store.subscribe("جامعة المنيا", "campus", 12)
+    assert code.encode() not in config.APP_DB.read_bytes()
+    sub = store.check_code(f" {code} ")
+    assert sub["institution"] == "جامعة المنيا" and store.current(sub["id"])
+    for bad in ("", None, "x" * 20, "' OR 1=1 --", 5):
+        assert store.check_code(bad) is None
+    assert store.current("1") is None
+    store.set_subscription(sub["id"], False)
+    assert store.check_code(code) is None and store.current(sub["id"]) is None
+    monkeypatch.setattr(store, "_read", lambda *a: (_ for _ in ()).throw(store.sqlite3.OperationalError()))
+    assert store.check_code(code) is None
+
+
+def test_subscriber_unlocks_program_report_until_stopped():
+    code = store.subscribe("جامعة المنيا", "campus", 1)
+    app = _open("plans")
+    next(t for t in app.text_input if t.label == "كود المؤسسة").input(code)
+    next(b for b in app.button if b.label == "دخول" and b.form_id == "code").click()
+    app.run()
+    assert not app.exception and app.session_state["subscriber"]
+    app.session_state["page"] = "university"
+    app.run()
+    sheet = pd.DataFrame({"اسم المقرر": ["أ", "ب"], "التوصيف": ["تحليل البيانات", "الفهرسة البطاقية"]})
+    app.get("file_uploader")[0].upload("p.xlsx", _xlsx(sheet), "application/octet-stream").run()
+    assert not app.exception and "مهارات غائبة تمامًا" in _page(app)
+    store.set_subscription(1, False)
+    app.run()
+    assert len(app.get("file_uploader")) == 0
+
+
+def test_program_analysis_merges_courses():
+    sheet = pd.DataFrame({"المقرر": ["أ", "ب"], "الوصف": ["تحليل البيانات", "تحليل البيانات و AACR2"]})
+    result = program.analyze(sheet, "0322", future.skill_demand_map())
+    assert result["total"] == 2 and result["old"] == 1 and result["covered"][0]["المقررات"] == "أ، ب"
+    assert "تحليل البيانات" not in [m["المهارة"] for m in result["missing"]]
+    assert "&lt;b&gt;" in program.report_html(result, "<b>", "x")
+    with pytest.raises(jobs_sheet.SheetError):
+        program.analyze(pd.DataFrame({"x": [1]}), "0322", {})
+
+
+def test_subscription_request_needs_consent():
+    app = _open("plans")
+    fill = lambda label, value: next(t for t in app.text_input if t.label == label).input(value)
+    fill("الاسم", "أحمد"), fill("المؤسسة", "جامعة"), fill("البريد الإلكتروني", "a@b.com")
+    next(b for b in app.button if b.label == "أرسل الطلب").click().run()
+    assert store.requests() == [] and app.error
+    fill("الاسم", "أحمد"), fill("المؤسسة", "جامعة"), fill("البريد الإلكتروني", "a@b.com")
+    next(c for c in app.checkbox if c.label.startswith("أوافق")).check()
+    next(b for b in app.button if b.label == "أرسل الطلب").click().run()
+    assert [r["institution"] for r in store.requests()] == ["جامعة"]
+
+
+OPTIONS = {"SMTP_HOST": "h", "SMTP_USER": "u@x.com", "SMTP_PASSWORD": "secret-pass", "port": 587, "sender": "u@x.com"}
+
+
+class _Server:
+    sent = []
+
+    def __init__(self, *_):
+        pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+    def login(self, *_):
+        pass
+
+    def send_message(self, message):
+        self.sent.append(message)
+
+
+def test_mail_sends_attachment_and_blocks_abuse(monkeypatch):
+    mailer.send(OPTIONS, "a@b.com", "س\r\nBcc: x@y.com", "نص", [("r.html", "<p>تقرير</p>")], _Server)
+    message = _Server.sent[-1]
+    assert message["Bcc"] is None and [a.get_filename() for a in message.iter_attachments()] == ["r.html"]
+    for bad in ("", "a@b", "a@b.com\nBcc: c@d.com", "a@b.com,c@d.com", None):
+        with pytest.raises(mailer.MailError):
+            mailer.send(OPTIONS, bad, "s", "t", [], _Server)
+    monkeypatch.setattr(mailer, "DAILY_LIMIT", 1)
+    with pytest.raises(mailer.MailError, match="اليومي"):
+        mailer.send(OPTIONS, "a@b.com", "s", "t", [], _Server)
+    assert mailer.settings({}.get) is None
+
+
+def test_mail_errors_never_show_the_password():
+    def broken(_):
+        raise OSError("secret-pass")
+
+    with pytest.raises(mailer.MailError) as caught:
+        mailer.send(OPTIONS, "a@b.com", "s", "t", [], broken)
+    assert "secret-pass" not in str(caught.value) and caught.value.__cause__ is None
+
+
+def test_mail_box_appears_only_when_configured(monkeypatch):
+    has_box = lambda app: any("أرسلها إلى بريدك" in t.label for t in app.text_input)
+    assert not has_box(_open("path"))
+    for name in mailer.NEEDED:
+        monkeypatch.setenv(name, "x@y.com")
+    monkeypatch.setattr(mailer, "_connect", _Server)
+    app = _open("path")
+    assert has_box(app)
+    next(t for t in app.text_input if "أرسلها إلى بريدك" in t.label).input("a@b.com")
+    next(b for b in app.button if b.label == "أرسل").click().run()
+    assert not app.exception and app.success and store.mail_today() == 1
+
+
+def test_backup_restores_and_rejects_other_files():
+    store.publish([{"title": "وظيفة"}])
+    copy = store.backup()
+    store.delete_job(1)
+    store.restore(copy)
+    assert len(store.public_jobs()) == 1
+    import sqlite3
+
+    other = sqlite3.connect(":memory:")
+    other.execute("CREATE TABLE x (a)")
+    for bad in (b"", b"not a database" * 100, other.serialize()):
+        with pytest.raises(ValueError):
+            store.restore(bad)
+    assert len(store.public_jobs()) == 1
+
+
+def test_admin_module_refuses_visitors():
+    from streamlit.testing.v1 import AppTest
+
+    app = AppTest.from_string("import admin\nadmin.render()", default_timeout=60).run()
+    assert len(app.tabs) == 0 and len(app.button) == 0
+
+
+def test_college_comparison():
+    app = _open("school")
+    next(s for s in app.selectbox if s.key == "other_college").select("arts").run()
+    assert not app.exception and "وظائف تتغير أو تتراجع" in _page(app)

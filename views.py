@@ -1,4 +1,5 @@
 """صفحات الزوار: لغة بسيطة، وكل رقم فيها منقول عن مصدر منشور. لا تظهر هنا أي بيانات استرشادية."""
+import os
 from datetime import date
 from html import escape
 
@@ -7,7 +8,7 @@ import streamlit as st
 
 import config
 import ui
-from engine import curriculum_gap, future, horizon, isced, jobs_sheet, paths, research
+from engine import curriculum_gap, future, horizon, isced, jobs_sheet, mailer, paths, program, research, store
 from engine.catalog import COURSE_EXAMPLES, FUTURE_SKILLS
 from engine.excel_exporter import safe_cell
 
@@ -17,6 +18,9 @@ STUDY = {
     "app": "https://huggingface.co/spaces/ahmedmohamedali/SkillRecommender",
     "data": "https://www.kaggle.com/datasets/ahmedalielmokhtar/smartlearningrecommenderdata/data",
 }
+
+
+ICONS = {"school": "cap", "path": "route", "board": "bag", "university": "building"}
 
 
 def go(page: str, **state) -> None:
@@ -67,16 +71,16 @@ def stat(value: str, text: str, source: str = "") -> str:
 
 # ---------- الرئيسية ----------
 def home() -> None:
-    ui.html('<div class="hero"><h1>ابنك في الثانوية اليوم. ماذا يحتاج السوق عندما يتخرج؟</h1>'
+    ui.html(f'<div class="hero live">{ui.orbit()}<h1>ابنك في الثانوية اليوم. ماذا يحتاج السوق عندما يتخرج؟</h1>'
             '<p>اختر الكلية، واعرف سنة التخرج، وما تقوله المصادر عن السوق في مصر والدول العربية والعالم، '
             'وكيف يستعد من الآن.</p></div>')
     doors = [("طالب ثانوي أو ولي أمر", "اعرف مستقبل كل كلية، أو جرّب مقياس الميول.", "ابدأ من هنا", "school"),
              ("طالب جامعي أو خريج", "اكتب ما تجيده، وخذ مهارات ودورات ومشروعًا تبدأ به.", "ابنِ طريقي", "path"),
-             ("عندي ملف وظائف", "ارفع Excel أو CSV، واعرف أي وظائفه تكبر وأيها تتراجع.", "ارفع الملف", "sheet"),
+             ("أبحث عن وظيفة أو تدريب", "إعلانات بجانب كل منها: هل هذه الوظيفة تكبر أم تتراجع؟", "شاهد الوظائف", "board"),
              ("أنا جامعة", "الصق توصيف المقرر، واعرف ما ينقصه وما يجب حذفه، مع تقرير للطباعة.", "افحص مقررًا", "university")]
     for column, (name, text, button, page) in zip(st.columns(4), doors):
         with column:
-            ui.html(f'<div class="door"><h3>{name}</h3><p>{text}</p></div>')
+            ui.html(f'<div class="door">{ui.icon(ICONS[page], 34)}<h3>{name}</h3><p>{text}</p></div>')
             st.button(button, key=f"door_{page}", on_click=go, args=(page,), width="stretch", type="primary")
 
     title("ماذا يحدث للوظائف حتى 2030؟", "أمثلة من القائمة الكاملة")
@@ -99,6 +103,12 @@ def signal_html(signals: list) -> str:
         out += (f'<li>{escape(text)} <a href="{escape(url)}" target="_blank" rel="noopener" title="{escape(name)}">'
                 f'{escape(publisher)}</a> <small>({escape(scope)})</small></li>')
     return f'<ul class="proof">{out}</ul>'
+
+
+def journey(start: int, end: int) -> str:
+    stops = [("cap", "الثانوية ثم الكلية", start), ("building", "أول تدريب", start + 2), ("route", "مشروع التخرج", end - 1), ("bag", "التخرج", end)]
+    return '<div class="journey">' + "".join(
+        f'<div style="--i:{n}">{ui.icon(i, 26)}<b>{y}</b><span>{t}</span></div>' for n, (i, t, y) in enumerate(stops)) + "</div>"
 
 
 def level(name: str, signals: list) -> str:
@@ -124,6 +134,7 @@ def after_school() -> None:
             f'<span>{ui.pill(word, tone)} {escape(text)}</span><p><b>أهم نصيحة:</b> {escape(info["tip"])}</p></div>')
     world = [(e["source"], e["text"]) for k in info["jobs"]
              for i, e in enumerate(future.JOBS[k]["evidence"]) if i == 0 or e["sign"] < 0]  # الدليل المعاكس لا يُخفى
+    ui.html(journey(year - horizon.COLLEGES[college]["years"], year))
     ui.html('<div class="levels">' + level("في مصر", info["egypt"]) + level("في الدول العربية", info["arab"])
             + f'<div class="level"><h3>في العالم</h3>{world_html(world)}</div></div>')
     title("الوظائف التي قد تعمل بها", "")
@@ -139,10 +150,26 @@ def after_school() -> None:
             '<li><b>سنة التخرج:</b> خبرة تعادل سنة على الأقل من تدريب وعمل حر ومشروعات.</li></ol>')
     goal = st.selectbox("ابدأ بمسار تعلم مرتبط بالكلية", info["paths"], format_func=lambda k: paths.PATHS[k]["name"],
                         key=f"goal_{college}")
+    compare(college)
     st.button("ابنِ مسار التعلم", type="primary", on_click=go, args=("path",), kwargs={"goal": goal})
     guide_download("school_guide")
     st.caption(f"سنوات الدراسة استرشادية وتشمل الامتياز إن وجد، وقد تختلف بين الجامعات. توقعات المصادر تنتهي بين 2030 و2035، "
                f"والتخرج في {year}، لذلك راجع الدليل كل سنة. هذه معلومات تساعد على القرار ولا تقرر بدلًا منك.")
+
+
+def compare(college: str) -> None:
+    other = st.selectbox("قارن بكلية أخرى", [None, *(k for k in horizon.COLLEGES if k != college)], key="other_college",
+                         format_func=lambda k: "بدون مقارنة" if k is None else horizon.COLLEGES[k]["name"])
+    if other is None:
+        return
+    pair = [horizon.COLLEGES[college], horizon.COLLEGES[other]]
+    marks = lambda c, kinds: "، ".join(future.JOBS[j]["name"] for j in c["jobs"] if future.JOBS[j]["verdict"] in kinds) or "—"
+    ui.table(["", *(c["name"] for c in pair)], [
+        ["سنوات الدراسة", *(str(c["years"]) for c in pair)],
+        ["وظائف تكبر أو تنشأ", *(escape(marks(c, ("up", "new"))) for c in pair)],
+        ["وظائف تتغير أو تتراجع", *(escape(marks(c, ("shift", "down"))) for c in pair)],
+        ["أرقام منشورة عن مصر", *("نعم" if c["egypt"] else "لم نجد" for c in pair)],
+        ["أهم نصيحة", *(escape(c["tip"]) for c in pair)]])
 
 
 def world_html(items: list) -> str:
@@ -197,6 +224,35 @@ def guide_html(year: int) -> str:
             body += (f"<h3>{escape(job['name'])}</h3><p>{escape(job['what'])} <b>{future.confidence(job)[0]}.</b></p>"
                      f"{evidence_html(job)}" + (f"<p>البديل: {escape(job['move'])}</p>" if job["move"] else ""))
     return curriculum_gap.html_document(f"دليل وظائف المستقبل {year}", body, mode="evidence")
+
+
+def mail_box(key: str, subject: str, attachments: list) -> None:
+    """يظهر فقط إذا فعّلت الإدارة البريد. البريد لا يُحفظ، وثلاث رسائل كحد أقصى لكل جلسة."""
+    options = mailer.settings(secret)
+    if not options:
+        return
+    with st.form(f"mail_{key}", border=False):
+        left, right = st.columns([3, 1], vertical_alignment="bottom")
+        to = left.text_input("أو أرسلها إلى بريدك (لا نحفظه)", placeholder="name@example.com", max_chars=200)
+        if right.form_submit_button("أرسل", icon=":material/mail:", width="stretch"):
+            if st.session_state.get("mails", 0) >= 3:
+                st.error("أرسلت 3 رسائل في هذه الجلسة. نزّل الملف بدلًا من ذلك.")
+                return
+            try:
+                mailer.send(options, to, subject, "مرحبًا،\n\nطلبت هذا الملف من منصة نواة. افتح المرفق في المتصفح أو اطبعه.\n"
+                            "إن لم تطلبه فتجاهل الرسالة.", attachments)
+                st.session_state["mails"] = st.session_state.get("mails", 0) + 1
+                st.success("أُرسلت. راجع البريد غير المرغوب إن لم تجدها.")
+            except mailer.MailError as error:
+                st.error(str(error))
+
+
+def secret(name: str) -> str:
+    try:
+        value = st.secrets.get(name)
+    except Exception:  # ملف الأسرار غائب أو تالف
+        value = None
+    return str(value).strip() if value else os.getenv(name, "").strip()
 
 
 def guide_download(key: str) -> None:
@@ -342,8 +398,9 @@ def my_path() -> None:
         ui.section("إلى أين يوصلك؟", "radar")
         cards([job_card(future.JOBS[k], full=False) for k in path["jobs"]])
         st.button("شاهد الأدلة كاملة", on_click=go, args=("future",))
-    st.download_button("نزّل خطتي للطباعة", plan_html(path, result, plan, int(hours)), "my_path.html", "text/html",
-                       icon=":material/download:")
+    page = plan_html(path, result, plan, int(hours))
+    st.download_button("نزّل خطتي للطباعة", page, "my_path.html", "text/html", icon=":material/download:")
+    mail_box("plan", "خطتي من نواة", [("my_path.html", page), ("nawa_guide.html", guide_html(date.today().year + 1))])
     course_search(frames)
     st.caption("الدورات من بيانات الدراسة ومطابقتها بالمهارات آلية مع مراجعة يدوية للمسارات الإبداعية. قد يتغير رابط أو سعر "
                "دورة على المنصة الأصلية.")
@@ -361,9 +418,8 @@ def plan_html(path: dict, result: dict, plan: list, hours: int) -> str:
 
 
 # ---------- ملف الوظائف ----------
-def job_sheet() -> None:
-    title("ارفع ملف وظائف", "Excel أو CSV من موقع توظيف أو من إدارة شركتك أو من مركز التطوير المهني. "
-                            "نقرأ الملف في جلستك فقط ولا نحفظه.")
+def job_sheet() -> pd.DataFrame | None:
+    """للإدارة: يقرأ الملف ويحلله ويعيد صفوفه لتُنشر. لا يُحفظ شيء قبل الضغط على «انشر»."""
     left, right = st.columns([3, 1])
     upload = left.file_uploader("ملف الوظائف", type=["xlsx", "csv"], max_upload_size=config.MAX_UPLOAD_MB, key="sheet")
     right.download_button("نموذج جاهز", sheet_template(), "jobs_template.xlsx",
@@ -374,8 +430,8 @@ def job_sheet() -> None:
     if upload is None:
         st.session_state.pop("sheet_memory", None)
         ui.html('<div class="steps-3"><div><b>1</b>ارفع الملف</div><div><b>2</b>نتعرف على الأعمدة وحدنا</div>'
-                '<div><b>3</b>تعرف أي وظائفه تكبر وأيها تتراجع، وبأي دليل</div></div>')
-        return
+                '<div><b>3</b>تراجع النتيجة ثم تنشرها للزوار</div></div>')
+        return None
     try:
         # القراءة والتحليل مرة واحدة لكل ملف، والنتيجة في جلسة المستخدم وحده (بلا كاش مشترك)
         memory = st.session_state.get("sheet_memory") or {}
@@ -388,8 +444,9 @@ def job_sheet() -> None:
         ads = memory["ads"]
     except jobs_sheet.SheetError as error:
         st.error(str(error))
-        return
+        return None
     show_sheet(ads, bool(columns.get("year")))
+    return ads
 
 
 @st.cache_data
@@ -399,12 +456,13 @@ def sheet_template() -> bytes:
 
 def pick_columns(frame: pd.DataFrame) -> dict:
     guess = jobs_sheet.guess_columns(frame)
-    names = {"title": "اسم الوظيفة", "text": "الوصف", "year": "السنة أو التاريخ", "country": "المكان"}
+    names = {"title": "اسم الوظيفة", "text": "الوصف", "year": "السنة أو التاريخ", "country": "المكان",
+             "company": "الشركة", "link": "رابط التقديم"}
     with st.expander("الأعمدة التي تعرفنا عليها (غيّرها لو أخطأنا)", expanded=not (guess["title"] or guess["text"])):
         options = [None, *frame.columns]
         return {role: box.selectbox(name, options, index=options.index(guess[role]), key=f"col_{role}",
                                     format_func=lambda c: "لا يوجد" if c is None else c)
-                for box, (role, name) in zip(st.columns(4), names.items())}
+                for box, (role, name) in zip([*st.columns(3), *st.columns(3)], names.items())}
 
 
 def show_sheet(ads: pd.DataFrame, dated: bool) -> None:
@@ -489,6 +547,131 @@ def university() -> None:
     st.caption(note)
     st.download_button("نزّل التقرير للطباعة", curriculum_gap.report_html(result, course, note, "evidence", institution),
                        "curriculum_report.html", "text/html", icon=":material/download:", type="primary")
+
+
+    subscriber_tools(field)
+
+
+def subscriber_tools(field: str) -> None:
+    ui.section("البرنامج كاملًا (للمؤسسات المشتركة)", "layers")
+    sub = store.current(st.session_state.get("subscriber"))
+    if not sub or sub["plan"] == "employer":
+        ui.html('<div class="card pad lock"><p>ارفع كل مقررات البرنامج في ملف واحد، واعرف المهارات التي لا يغطيها أي مقرر، '
+                'والمقررات التي بها محتوى قديم، مع تقرير باسم مؤسستك.</p></div>')
+        st.button("اشترك أو أدخل كود الدخول", on_click=go, args=("plans",))
+        return
+    st.caption(f"مرحبًا {sub['institution']}. اشتراككم سارٍ حتى {sub['expires']}. الملف يُقرأ في جلستك ولا يُحفظ.")
+    name = st.text_input("اسم البرنامج", key="program_name", max_chars=150)
+    upload = st.file_uploader("ملف المقررات: عمود «اسم المقرر» وعمود «التوصيف»", type=["xlsx", "csv"],
+                              max_upload_size=config.MAX_UPLOAD_MB, key="program_file")
+    if upload is None:
+        return
+    try:
+        result = program.analyze(jobs_sheet.read_sheet(upload.name, upload.getvalue()), field, future.skill_demand_map())
+    except jobs_sheet.SheetError as error:
+        st.error(str(error))
+        return
+    ui.kpi_row(ui.render_kpi_card("تغطية البرنامج", f"{result['coverage']:.0f}%", f"{result['total']} مقررًا", "up"),
+               ui.render_kpi_card("مهارات غائبة تمامًا", str(len(result["missing"])), "لا يغطيها أي مقرر", "down"),
+               ui.render_kpi_card("مقررات بها محتوى قديم", str(result["old"]), "تحتاج تحديثًا", "warn"))
+    ui.table(["مهارة غائبة", "وظائف صاعدة تحتاجها", "الأولوية"], [
+        [escape(m["المهارة"]), escape(m["مطلوبة في"]), ui.pill(m["الأولوية"], ui.PRIORITY_TONE[m["الأولوية"]])] for m in result["missing"]])
+    page = program.report_html(result, name, sub["institution"])
+    st.download_button("نزّل تقرير البرنامج", page, "program_report.html", "text/html", type="primary", icon=":material/download:")
+    mail_box("program", "تقرير البرنامج من نواة", [("program_report.html", page)])
+
+
+# ---------- وظائف متاحة ----------
+def board() -> None:
+    title("وظائف متاحة", "بجانب كل إعلان: إلى أين تتجه هذه الوظيفة حتى 2030.")
+    items = store.public_jobs()
+    if not items:
+        ui.html('<div class="card pad empty"><h3>الإعلانات في الطريق</h3><p>لا توجد إعلانات منشورة الآن. '
+                'يمكنك حتى ذلك الحين معرفة أي الوظائف تكبر وتبدأ تعلم مهاراتها.</p></div>')
+        st.button("وظائف 2030", on_click=go, args=("future",), type="primary")
+        return
+    left, middle, right = st.columns([3, 2, 2])
+    word = left.text_input("ابحث", placeholder="مثال: مصمم، القاهرة", key="board_word").strip()
+    kind = middle.selectbox("النوع", ["الكل", *store.KINDS], key="board_kind")
+    trend = right.selectbox("الاتجاه", ["all", "good", "creative"], key="board_trend",
+                            format_func={"all": "الكل", "good": "وظائف تكبر أو تنشأ", "creative": "وظائف إبداعية"}.get)
+    known = lambda i: future.JOBS.get(i["job"] or "")
+    found = [i for i in items if (kind == "الكل" or i["kind"] == kind)
+             and all(w in f"{i['title']} {i['company']} {i['place']} {i['text']}".lower() for w in word.lower().split())
+             and (trend == "all" or (known(i) and (known(i)["creative"] if trend == "creative" else known(i)["verdict"] in ("up", "new"))))]
+    st.caption(f"عدد الإعلانات: {len(found):,}" + ("، والمعروض أول 60" if len(found) > 60 else ""))
+    out = ""
+    for i in found[:60]:
+        job = known(i)
+        word_, tone, mark = future.VERDICTS[job["verdict"]] if job else ("لا دليل بعد", "", "")
+        star = ui.pill("مميز", "warn") if i["featured"] else ""
+        apply = f'<a class="apply" href="{escape(i["link"])}" target="_blank" rel="noopener nofollow">التقديم</a>' if i["link"] else ""
+        meta = " · ".join(escape(x) for x in (i["company"], i["place"], i["kind"], f"المصدر: {i['source']}") if x)
+        out += (f'<div class="job {tone}{" star" if i["featured"] else ""}"><div class="job-head"><b>{escape(i["title"])}</b>{star}</div>'
+                f'<small>{meta}</small><p>{escape(i["text"][:220])}{"…" if len(i["text"]) > 220 else ""}</p>'
+                f'<div class="row">{ui.pill(f"{mark} {word_}".strip(), tone)}{apply}</div></div>')
+    ui.html(f'<div class="jobs">{out}</div>')
+    st.caption("لا تدفع مالًا مقابل وظيفة، ولا ترسل صورة بطاقتك قبل التأكد من الجهة. نواة تعرض الإعلان ولا تضمن صاحبه.")
+
+
+# ---------- الاشتراكات ----------
+def plans() -> None:
+    title("الاشتراكات", "المعلومات الأساسية مجانية للطلاب دائمًا. الاشتراك للمؤسسات.")
+    ui.html('<div class="jobs"><div class="plan"><h3>الطلاب وأولياء الأمور</h3><b>مجاني</b><p>بعد الثانوية، ووظائف 2030، '
+            'ومسار التعلم، والدليل السنوي، والوظائف المتاحة.</p></div>'
+            + "".join(f'<div class="plan paid"><h3>{escape(n)}</h3><b>حسب حجم المؤسسة</b><p>{escape(d)}.</p></div>'
+                      for n, d in store.PLANS.values()) + "</div>")
+    left, right = st.columns(2, gap="large")
+    with left:
+        ui.section("عندي كود دخول", "layers")
+        sub = store.current(st.session_state.get("subscriber"))
+        if sub:
+            st.success(f"اشتراك {sub['institution']} سارٍ حتى {sub['expires']}.")
+            if sub["plan"] != "employer":
+                st.button("افتح أدوات المؤسسة", on_click=go, args=("university",), type="primary")
+            if st.button("خروج"):
+                st.session_state.pop("subscriber", None)
+                st.rerun()
+        else:
+            code_form()
+    with right:
+        ui.section("اطلب اشتراكًا", "file")
+        request_form()
+
+
+def code_form() -> None:
+    with st.form("code", clear_on_submit=True):
+        code = st.text_input("كود المؤسسة", type="password", max_chars=64)
+        if st.form_submit_button("دخول"):
+            tries = st.session_state.get("code_tries", 0) + 1
+            st.session_state["code_tries"] = tries
+            sub = store.check_code(code) if tries <= 10 else None
+            if sub:
+                st.session_state.update(subscriber=sub["id"], code_tries=0)
+                st.rerun()
+            st.error("الكود غير صحيح أو انتهى اشتراكه.")
+
+
+def request_form() -> None:
+    if st.session_state.get("requested", 0) >= 3:
+        st.info("وصلت طلباتك. سنتواصل معك.")
+        return
+    with st.form("request", clear_on_submit=True):
+        name, institution = st.text_input("الاسم", max_chars=120), st.text_input("المؤسسة", max_chars=150)
+        email = st.text_input("البريد الإلكتروني", max_chars=200)
+        plan = st.selectbox("نوع المؤسسة", list(store.PLANS), format_func=lambda k: store.PLANS[k][0])
+        note = st.text_area("ماذا تحتاجون؟ (اختياري)", max_chars=1000)
+        agree = st.checkbox("أوافق على حفظ هذه البيانات للتواصل بشأن الاشتراك فقط، ويمكنني طلب حذفها.")
+        if st.form_submit_button("أرسل الطلب", type="primary"):
+            if not (name.strip() and institution.strip() and mailer.valid(email)):
+                st.error("اكتب الاسم والمؤسسة وبريدًا صحيحًا.")
+            elif not agree:
+                st.error("نحتاج موافقتك لحفظ البيانات.")
+            elif store.add_request(name, institution, email, plan, note):
+                st.session_state["requested"] = st.session_state.get("requested", 0) + 1
+                st.success("وصل طلبك. سنتواصل معك.")
+            else:
+                st.error("تعذر استقبال الطلب الآن.")
 
 
 # ---------- البحث والأدلة ----------

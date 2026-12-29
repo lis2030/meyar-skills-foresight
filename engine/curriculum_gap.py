@@ -80,7 +80,7 @@ td,th{{border:1px solid #cbd5e1;padding:5px;text-align:right}} tr{{break-inside:
 {esco}</footer></body></html>"""
 
 
-def _table(rows: list) -> str:
+def table_html(rows: list) -> str:
     if not rows:
         return "<p>لا يوجد.</p>"
     head = "".join(f"<th>{escape(str(k))}</th>" for k in rows[0])
@@ -96,8 +96,8 @@ def report_html(result: dict, course_name: str, note: str = "", mode: str = "dem
             f"<h2>نسبة التغطية: {result['coverage']}%</h2>"
             f"<p>المهارات التخصصية: {result['specialised'][0]} من {result['specialised'][1]}، "
             f"والمهارات الأفقية: {result['transversal'][0]} من {result['transversal'][1]}.</p>"
-            f"<h2>المهارات المغطاة</h2>{_table(result['covered'])}"
-            f"<h2>المهارات الناقصة حسب الأولوية</h2>{_table(result['missing'])}"
-            f"<h2>المحتويات المتقادمة</h2>{_table(result['obsolete'])}"
+            f"<h2>المهارات المغطاة</h2>{table_html(result['covered'])}"
+            f"<h2>المهارات الناقصة حسب الأولوية</h2>{table_html(result['missing'])}"
+            f"<h2>المحتويات المتقادمة</h2>{table_html(result['obsolete'])}"
             f"<h2>التوصيات</h2><ol>{recommendations}</ol>")
     return html_document("تقرير مواءمة المقرر", body, note, mode, institution)

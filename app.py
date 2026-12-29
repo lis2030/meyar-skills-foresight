@@ -21,19 +21,20 @@ PAGES = {
     "future": ("وظائف 2030", views.future_jobs),
     "creative": ("الصناعات الإبداعية", views.creative),
     "path": ("طريقي", views.my_path),
-    "sheet": ("ارفع ملف وظائف", views.job_sheet),
+    "board": ("وظائف متاحة", views.board),
     "university": ("للجامعات", views.university),
+    "plans": ("الاشتراكات", views.plans),
     "evidence": ("البحث والأدلة", views.evidence),
 }
 if IS_ADMIN:
-    import advanced
+    import admin
 
-    PAGES["admin"] = ("الإدارة", advanced.render)
+    PAGES["admin"] = ("⚙ الإدارة", admin.render)
     if not st.session_state.get("landed"):  # بعد الدخول مباشرة ينتقل المشرف إلى لوحته
         st.session_state.update(landed=True, page="admin")
 else:
     # لا يبقى للزائر أثر من جلسة المشرف السابقة
-    for key in ("jooble", "landed"):
+    for key in ("jooble", "landed", "sheet_memory", "new_code"):
         st.session_state.pop(key, None)
 if st.session_state.get("page") not in PAGES:
     st.session_state["page"] = "home"

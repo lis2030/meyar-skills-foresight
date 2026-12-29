@@ -1,0 +1,220 @@
+"""لوحة الإدارة: كل ما يغذي المنصة في مكان واحد. لا تُستدعى إلا بعد دخول المشرف."""
+from datetime import date
+
+import pandas as pd
+import streamlit as st
+
+import advanced
+import auth
+import config
+import ui
+import views
+from engine import future, mailer, store
+from engine.excel_exporter import safe_cell
+
+
+def render() -> None:
+    if not auth.is_admin():  # حماية ثانية لو استُدعيت الصفحة من مكان آخر
+        st.stop()
+    views.title("لوحة الإدارة", "من هنا تغذي المنصة: إعلانات، واشتراكات، وبريد، ونسخ احتياطية.")
+    message = st.session_state.pop("admin_message", "")
+    if message:
+        st.success(message)
+    tabs = st.tabs([":material/dashboard: نظرة عامة", ":material/campaign: الإعلانات", ":material/workspace_premium: الاشتراكات",
+                    ":material/mail: البريد والنسخ", ":material/science: أدوات متخصصة"],
+                   key="admin_tab", on_change="rerun")  # يبقى التبويب مفتوحًا بعد كل حفظ
+    for tab, section in zip(tabs, (overview, ads, plans, system, advanced.render)):
+        with tab:
+            section()
+
+
+def _done(message: str) -> None:
+    st.session_state["admin_message"] = message
+    st.rerun()
+
+
+def overview() -> None:
+    live, everything = store.public_jobs(), store.all_jobs()
+    waiting = [r for r in store.requests() if not r["done"]]
+    today = date.today().isoformat()
+    active = [s for s in store.subscriptions() if s["active"] and s["expires"] >= today]
+    ui.kpi_row(
+        ui.render_kpi_card("إعلانات ظاهرة", f"{len(live):,}", f"من {len(everything):,}", "up"),
+        ui.render_kpi_card("طلبات اشتراك جديدة", f"{len(waiting):,}", "تنتظر ردك" if waiting else "لا جديد", "warn" if waiting else "info"),
+        ui.render_kpi_card("اشتراكات سارية", f"{len(active):,}", "مؤسسة", "up"),
+        ui.render_kpi_card("رسائل اليوم", f"{store.mail_today():,}", f"الحد {mailer.DAILY_LIMIT}", "info"))
+    if live:
+        counts = pd.Series([future.JOBS[j["job"]]["verdict"] if j["job"] in future.JOBS else "" for j in live]).value_counts()
+        names = {**{k: f"{v[2]} {v[0]}" for k, v in future.VERDICTS.items()}, "": "بلا دليل"}
+        ui.section("اتجاه الوظائف المنشورة", "radar")
+        ui.html('<div class="bars">' + "".join(
+            f'<div><span>{names[k]}</span><i><em style="width:{100 * n / len(live):.0f}%"></em></i><b>{n}</b></div>'
+            for k, n in counts.items()) + "</div>")
+    else:
+        st.info("لا توجد إعلانات بعد. ابدأ من تبويب «الإعلانات»: إعلان واحد، أو ملف Excel، أو Jooble.")
+    soon = [s for s in active if (date.fromisoformat(s["expires"]) - date.today()).days <= 30]
+    for sub in soon:
+        st.warning(f"اشتراك «{sub['institution']}» ينتهي في {sub['expires']}.")
+
+
+# ---------- الإعلانات ----------
+def ads() -> None:
+    way = st.segmented_control("طريقة الإضافة", ["إعلان واحد", "ملف Excel أو CSV", "Jooble"], default="ملف Excel أو CSV", key="ad_way")
+    if way == "إعلان واحد":
+        one_ad()
+    elif way == "Jooble":
+        from_jooble()
+    else:
+        from_sheet()
+    manage_ads()
+
+
+def one_ad() -> None:
+    with st.form("one_ad", clear_on_submit=True):
+        left, right = st.columns(2)
+        title, company = left.text_input("المسمى الوظيفي *", max_chars=200), right.text_input("الجهة", max_chars=150)
+        place, link = left.text_input("المكان", max_chars=100), right.text_input("رابط التقديم (https)", max_chars=900)
+        kind = left.selectbox("النوع", store.KINDS)
+        days = right.number_input("يظهر كم يومًا؟", 1, 180, 30)
+        text = st.text_area("الوصف", max_chars=4000)
+        featured = st.checkbox("إعلان مميز (يظهر أولًا)")
+        if not st.form_submit_button("انشر الإعلان", type="primary"):
+            return
+    if not title.strip():
+        st.error("اكتب المسمى الوظيفي.")
+    elif link.strip() and not store.safe_link(link):
+        st.error("الرابط يجب أن يبدأ بـ https://")
+    else:
+        row = {"title": title, "company": company, "place": place, "link": link, "kind": kind, "text": text, "featured": featured,
+               "source": "الإدارة", "job": future.match_job(title) or future.match_job(text)}
+        _done("نُشر الإعلان." if store.publish([row], int(days)) else "الإعلان منشور من قبل.")
+
+
+def from_sheet() -> None:
+    rows = views.job_sheet()
+    if rows is None:
+        return
+    left, right = st.columns([1, 2])
+    days = left.number_input("يظهر كم يومًا؟", 1, 180, 30, key="sheet_days")
+    only = right.checkbox("انشر فقط الوظائف التي نملك دليلًا على اتجاهها", key="sheet_only")
+    chosen = rows[rows["job"].notna()] if only else rows
+    if st.button(f"انشر {len(chosen):,} إعلانًا للزوار", type="primary", disabled=chosen.empty):
+        items = [{"title": r["title"] or r["text"][:80], "company": r["company"], "place": r["country"], "text": r["text"],
+                  "link": r["link"], "source": "ملف", "job": r["job"]} for r in chosen.to_dict("records")]
+        _done(f"نُشر {store.publish(items, int(days)):,} إعلانًا جديدًا. المكرر لم يُضف.")
+
+
+def from_jooble() -> None:
+    found = advanced.jooble_panel()
+    if not found:
+        return
+    st.dataframe(pd.DataFrame(found)[["text", "country"]].rename(columns={"text": "الإعلان", "country": "الدولة"}),
+                 width="stretch", hide_index=True)
+    if st.button(f"انشر {len(found):,} إعلانًا من Jooble", type="primary"):
+        items = [{"title": a["text"].split("،")[0], "place": a["country"], "text": a["text"], "link": a["link"], "source": "Jooble",
+                  "job": future.match_job(a["text"])} for a in found]
+        _done(f"نُشر {store.publish(items, 14):,} إعلانًا جديدًا لمدة 14 يومًا.")
+
+
+def manage_ads() -> None:
+    items = store.all_jobs()
+    if not items:
+        return
+    ui.section(f"إدارة الإعلانات ({len(items):,})", "file")
+    word = st.text_input("ابحث في الإعلانات", key="ad_search").strip()
+    items = [i for i in items if word in f"{i['title']} {i['company']} {i['place']}"][:300]
+    frame = pd.DataFrame([{"id": i["id"], "المسمى": i["title"], "الجهة": i["company"], "المكان": i["place"], "المصدر": i["source"],
+                           "ينتهي": i["expires"], "ظاهر": bool(i["active"]), "مميز": bool(i["featured"]), "حذف": False} for i in items])
+    if frame.empty:
+        st.caption("لا نتائج.")
+        return
+    edited = st.data_editor(frame, hide_index=True, width="stretch", key=f"ads_{word}",
+                            disabled=["المسمى", "الجهة", "المكان", "المصدر", "ينتهي"], column_config={"id": None})
+    if st.button("احفظ التغييرات"):
+        changed = 0
+        for before, after in zip(frame.to_dict("records"), edited.to_dict("records")):
+            if after["حذف"]:
+                changed += store.delete_job(int(before["id"]))
+            elif (before["ظاهر"], before["مميز"]) != (after["ظاهر"], after["مميز"]):
+                changed += store.set_job(int(before["id"]), active=after["ظاهر"], featured=after["مميز"])
+        _done(f"حُفظ {changed} تغييرًا.")
+
+
+# ---------- الاشتراكات ----------
+def plans() -> None:
+    code = st.session_state.get("new_code")
+    if code:
+        st.success(f"كود «{code[0]}» جاهز. انسخه الآن، فلن يظهر مرة أخرى:")
+        st.code(code[1], language=None)
+        if st.button("نسخت الكود"):
+            st.session_state.pop("new_code")
+            st.rerun()
+    ui.section("اشتراك جديد", "layers")
+    with st.form("new_sub", clear_on_submit=True):
+        left, middle, right = st.columns([3, 2, 1])
+        name = left.text_input("المؤسسة", max_chars=150)
+        plan = middle.selectbox("الباقة", list(store.PLANS), format_func=lambda k: store.PLANS[k][0])
+        months = right.number_input("الشهور", 1, 36, 12)
+        if st.form_submit_button("أنشئ كود الدخول", type="primary"):
+            if name.strip():
+                st.session_state["new_code"] = (name.strip(), store.subscribe(name, plan, int(months)))
+                st.rerun()
+            st.error("اكتب اسم المؤسسة.")
+    subs = store.subscriptions()
+    for sub in subs:
+        live = sub["active"] and sub["expires"] >= date.today().isoformat()
+        left, right = st.columns([5, 1])
+        left.markdown(f"**{sub['institution']}** · {store.PLANS[sub['plan']][0]} · حتى {sub['expires']} · "
+                      f"{'ساري' if live else 'متوقف أو منتهٍ'}")
+        if right.button("أوقف" if sub["active"] else "فعّل", key=f"sub_{sub['id']}"):
+            store.set_subscription(sub["id"], not sub["active"])
+            _done("تغيّرت حالة الاشتراك.")
+    waiting = store.requests()
+    ui.section(f"طلبات الاشتراك ({len(waiting):,})", "file")
+    if not waiting:
+        st.caption("لا توجد طلبات بعد.")
+        return
+    for r in [w for w in waiting if not w["done"]][:50]:
+        with st.expander(f"{r['institution']} — {store.PLANS[r['plan']][0]} — {r['created']}"):
+            st.text(f"{r['name']}\n{r['email']}\n{r['note']}")
+            left, right = st.columns(2)
+            if left.button("تم التواصل", key=f"done_{r['id']}"):
+                store.close_request(r["id"])
+                _done("أُغلق الطلب.")
+            if right.button("احذف بياناته", key=f"del_{r['id']}"):
+                store.delete_request(r["id"])
+                _done("حُذف الطلب.")
+    table = pd.DataFrame(waiting).map(safe_cell)
+    st.download_button("نزّل كل الطلبات", table.to_csv(index=False).encode("utf-8-sig"), "requests.csv", "text/csv")
+
+
+# ---------- البريد والنسخ ----------
+def system() -> None:
+    ui.section("البريد", "file")
+    options = mailer.settings(advanced.secret)
+    if options:
+        st.success(f"البريد مفعّل من {options['sender']}. يرى الزوار زر «أرسلها إلى بريدي».")
+        with st.form("mail_test"):
+            to = st.text_input("أرسل رسالة تجربة إلى")
+            if st.form_submit_button("أرسل"):
+                try:
+                    mailer.send(options, to, "تجربة بريد نواة", "وصلتك الرسالة، فالبريد يعمل.", [])
+                    st.success("أُرسلت.")
+                except mailer.MailError as error:
+                    st.error(str(error))
+    else:
+        st.info("لتفعيل البريد أضف إلى أسرار Streamlit: SMTP_HOST و SMTP_USER و SMTP_PASSWORD، واختياريًا SMTP_PORT و SMTP_FROM.")
+    ui.section("نسخة احتياطية", "layers")
+    st.warning("على Streamlit Cloud تُمسح الإعلانات والاشتراكات عند إعادة تشغيل التطبيق أو نشره. نزّل نسخة بعد كل تعديل مهم. "
+               "النسخة تحتوي على بيانات من طلبوا الاشتراك، فاحفظها في مكان آمن.")
+    st.download_button("نزّل نسخة احتياطية", store.backup(), f"nawa_backup_{date.today().isoformat()}.db", "application/octet-stream")
+    if st.checkbox("أريد استرجاع نسخة (تستبدل كل البيانات الحالية)"):
+        upload = st.file_uploader("ملف النسخة", type="db", max_upload_size=config.MAX_UPLOAD_MB, key="restore")
+        if upload and st.button("استرجع الآن"):
+            try:
+                store.restore(upload.getvalue())
+                _done("استُرجعت النسخة.")
+            except ValueError as error:
+                st.error(str(error))
+
+

@@ -20,6 +20,8 @@ COLUMN_NAMES = {
     "text": ["text", "description", "job description", "requirements", "skills", "الوصف", "نص الإعلان", "المتطلبات",
              "وصف الوظيفة", "المهارات", "التفاصيل"],
     "year": ["year", "date", "posted", "posting date", "السنة", "التاريخ", "تاريخ النشر", "تاريخ الإعلان", "العام"],
+    "company": ["company", "employer", "الشركة", "الجهة", "المؤسسة", "صاحب العمل"],
+    "link": ["link", "url", "apply", "الرابط", "رابط التقديم"],
     "country": ["country", "location", "city", "الدولة", "المدينة", "المحافظة", "الموقع", "البلد"],
 }
 
@@ -90,7 +92,8 @@ def analyze(frame: pd.DataFrame, columns: dict) -> pd.DataFrame:
         text = column.fillna("").astype(str).str.strip()
         return text.map({t: redact_contacts(t) for t in text.unique()})  # النصوص تتكرر كثيرًا في ملفات الوظائف
 
-    out = pd.DataFrame({"title": clean(get("title")), "text": clean(get("text")), "country": clean(get("country"))})
+    out = pd.DataFrame({"title": clean(get("title")), "text": clean(get("text")), "country": clean(get("country")),
+                        "company": clean(get("company")), "link": get("link").fillna("").astype(str).str.strip()})
     out["year"] = _years(get("year")) if columns.get("year") else pd.NA
     out = out[(out["title"] != "") | (out["text"] != "")].reset_index(drop=True)
     if out.empty:
@@ -153,7 +156,8 @@ def template() -> bytes:
     """نموذج فارغ يوضح الأعمدة المقبولة."""
     rows = pd.DataFrame({"المسمى الوظيفي": ["مصمم تجربة مستخدم", "مدخل بيانات"],
                          "الوصف": ["تصميم واجهات تطبيق موبايل", "إدخال بيانات العملاء على النظام"],
-                         "السنة": [2025, 2026], "المدينة": ["المنيا", "القاهرة"]})
+                         "السنة": [2025, 2026], "المدينة": ["المنيا", "القاهرة"], "الشركة": ["شركة أ", "شركة ب"],
+                         "رابط التقديم": ["https://example.com/1", "https://example.com/2"]})
     buffer = BytesIO()
     rows.to_excel(buffer, index=False)
     return buffer.getvalue()
