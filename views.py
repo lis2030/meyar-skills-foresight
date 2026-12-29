@@ -8,7 +8,7 @@ import streamlit as st
 
 import config
 import ui
-from engine import curriculum_gap, exposure, future, horizon, isced, jobs_sheet, mailer, paths, program, research, store
+from engine import creative, curriculum_gap, exposure, future, horizon, isced, jobs_sheet, mailer, paths, program, research, store
 from engine.catalog import COURSE_EXAMPLES, FUTURE_SKILLS
 from engine.excel_exporter import safe_cell
 
@@ -20,7 +20,7 @@ STUDY = {
 }
 
 
-ICONS = {"ai": "radar", "trial": "layers", "passport": "file", "school": "cap", "path": "route", "board": "bag", "university": "building"}
+ICONS = {"creative": "spark", "ai": "radar", "trial": "layers", "passport": "file", "school": "cap", "path": "route", "board": "bag", "university": "building"}
 
 
 def go(page: str, **state) -> None:
@@ -83,9 +83,10 @@ def home() -> None:
              ("أنا جامعة", "الصق توصيف المقرر، واعرف ما ينقصه وما يجب حذفه، مع تقرير للطباعة.", "افحص مقررًا", "university")]
     show_doors(doors, "primary")
     title("اكتشف نفسك قبل أن تختار", "")
-    show_doors([("المهن والذكاء الاصطناعي", "427 مهنة: أي مهامها يقدر عليها الذكاء الاصطناعي، وأيها يبقى لك.", "ابحث عن مهنتك", "ai"),
+    show_doors([("الصناعات الإبداعية", "حوّل موهبتك إلى مشروع يخدم أهداف مصر 2030، وله سوق عربي وعالمي.", "ابنِ مشروعك", "creative"),
+                ("المهن والذكاء الاصطناعي", "427 مهنة: أي مهامها يقدر عليها الذكاء الاصطناعي، وأيها يبقى لك.", "ابحث عن مهنتك", "ai"),
                 ("جرّب مهنة", "3 مواقف من يوم عمل حقيقي، وتعرف كيف يفكر المحترف.", "جرّب في 5 دقائق", "trial"),
-                ("جوازي", "مهاراتك وتجاربك وأعمالك في ملف واحد تحمله معك.", "ابدأ جوازك", "passport")], "secondary")
+                ("ملفي المهني", "مهاراتك وتجاربك وأعمالك في ملف واحد تحمله معك.", "ابدأ ملفك", "passport")], "secondary")
 
     title("ماذا يحدث للوظائف حتى 2030؟", "أمثلة من القائمة الكاملة")
     top = [future.JOBS[k] for k in ("bigdata", "ux", "solar", "graphic", "dataentry", "translator")]
@@ -290,32 +291,6 @@ def future_jobs() -> None:
     st.caption("النسب من مصادر مختلفة وفترات مختلفة، فلا تقارن رقمًا برقم. المهم هو الاتجاه وعدد الجهات التي تتفق عليه.")
 
 
-# ---------- الصناعات الإبداعية ----------
-def creative() -> None:
-    title("الصناعات الإبداعية", "حوّل موهبتك إلى مهنة: 25 مسارًا إبداعيًا من الدراسة المنشورة، ومشروع تبدأ به في كل مسار.")
-    ui.html('<div class="stats">'
-            + stat("1.7 تريليون $", "صادرات الخدمات الإبداعية في العالم سنة 2024", "unctad")
-            + stat("20%", "نصيبها من تجارة الخدمات العالمية", "unctad")
-            + stat("24%", "خسارة محتملة لصنّاع الموسيقى بحلول 2028 بسبب المحتوى المولّد آليًا", "unesco") + "</div>")
-    ui.html('<div class="explain"><span>الفرصة كبيرة والتغيير سريع معًا. لذلك نعرض لكل مسار الوظائف التي تكبر والتي تتراجع.</span></div>')
-    family = st.segmented_control("اختر العائلة", list(paths.FAMILIES), default="heritage",
-                                  format_func=paths.FAMILIES.get, key="family") or "heritage"
-    options = paths.creative_paths(family)
-    chosen = st.selectbox("اختر المسار", list(options), format_func=lambda k: options[k]["name"], key=f"path_{family}")
-    path = options[chosen]
-    left, right = st.columns(2, gap="large")
-    with left:
-        ui.html(f'<div class="card pad"><h3>{escape(path["name"])}</h3><div class="job-label">المهارات</div>'
-                f'<div class="chips">{"".join(ui.pill(s, "info") for s in path["skills"])}</div></div>')
-        ui.html(f'<div class="card pad idea"><div class="job-label">مشروع تبدأ به</div><p><b>{escape(path["project"])}</b></p>'
-                f'<div class="job-label">الشراكة الثلاثية</div><p>أنت (المبدع) + مكتبة جامعتك (المكان والمصادر) + جهة راعية. '
-                f'جهات تناسب هذا المسار: {escape(path["sponsor"])}.</p></div>')
-        st.button("ابنِ طريقي في هذا المسار", type="primary", on_click=go, args=("path",), kwargs={"goal": chosen})
-    with right:
-        cards([job_card(future.JOBS[k]) for k in path["jobs"]])
-    st.caption("فكرة الشراكة الثلاثية من توصيات الدراسة. أفكار المشروعات والجهات اقتراحات وليست اتفاقات قائمة.")
-
-
 # ---------- طريقي ----------
 @st.cache_data
 def study_frames() -> dict:
@@ -415,7 +390,7 @@ def my_path() -> None:
     if owned:
         import careers  # هنا لتجنب استيراد دائري
 
-        st.button("احفظ مهاراتي في جوازي", on_click=careers.keep_skills, args=(owned,))
+        st.button("احفظ مهاراتي في ملفي المهني", on_click=careers.keep_skills, args=(owned,))
     course_search(frames)
     st.caption("الدورات من بيانات الدراسة ومطابقتها بالمهارات آلية مع مراجعة يدوية للمسارات الإبداعية. قد يتغير رابط أو سعر "
                "دورة على المنصة الأصلية.")
@@ -719,7 +694,7 @@ def evidence() -> None:
     ui.section("كل المصادر", "layers")
     ui.table(["الجهة", "المصدر", "النطاق"], [
         [escape(p), f'<a href="{escape(u)}" target="_blank" rel="noopener">{escape(t)}</a>', escape(s)]
-        for p, t, u, s in {**future.SOURCES, **{k: v for k, v in horizon.SOURCES.items() if k != "eces1"}}.values()])
+        for p, t, u, s in [*{**future.SOURCES, **{k: v for k, v in horizon.SOURCES.items() if k != "eces1"}}.values(), *creative.SOURCES.values()]])
     ui.section("أبحاث علمية حسب الوظيفة", "search")
     key = st.selectbox("الوظيفة", list(future.JOBS), format_func=lambda k: future.JOBS[k]["name"], key="paper_job")
     papers = research.load_papers().get(key, [])

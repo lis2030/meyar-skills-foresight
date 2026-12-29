@@ -11,7 +11,7 @@ import config
 import prep_esco
 import prep_research
 import views
-from engine import exposure, foresight_radar, future, horizon, jobs_sheet, mailer, passport, paths, program, research, store, trials
+from engine import creative, exposure, foresight_radar, future, horizon, jobs_sheet, mailer, passport, paths, program, research, store, trials
 from engine.catalog import FUTURE_SKILLS
 from tests.test_engines import _app, _login
 from tests.test_v2 import KEY, _Counts, _page
@@ -486,7 +486,7 @@ def test_college_comparison():
     assert not app.exception and "وظائف تتغير أو تتراجع" in _page(app)
 
 
-# ---------- المهن والذكاء الاصطناعي، وجرّب مهنة، وجوازي ----------
+# ---------- المهن والذكاء الاصطناعي، وجرّب مهنة، وملفي المهني ----------
 def test_exposure_data_is_complete_and_matches_the_published_counts():
     table = exposure.table()
     assert len(table) == 427 and table["ar"].is_unique and not table["ar"].str.contains("[A-Za-z]").any()
@@ -555,7 +555,7 @@ def test_passport_keeps_answers_between_pages_and_opens_from_code():
     code = passport.pack(app.session_state["passport"])
     other = _open("passport")
     other.text_area[0].input(code)
-    next(b for b in other.button if b.label == "افتح الجواز").click().run()
+    next(b for b in other.button if b.label == "افتح الملف").click().run()
     assert not other.exception and other.session_state["passport"]["done"] == ["visit"]
     assert next(t for t in other.text_input if t.key == "pp_name").value == "<b>منى</b>"
     import careers
@@ -582,3 +582,77 @@ def test_exposure_build_rejects_incomplete_data():
     for titles, tasks, score in (({}, {}, 0.5), ({1: "ا"}, {(1, 9): "م"}, 0.5), ({1: "ا"}, {}, 1.5)):
         with pytest.raises(ValueError):
             prep_exposure.build(raw.assign(score_2025=score), titles, tasks)
+
+
+# ---------- استوديو الصناعات الإبداعية ----------
+def test_every_creative_path_is_aligned_with_sourced_strategies():
+    assert set(creative.ALIGN) == set(paths.creative_paths())
+    for path, keys in creative.ALIGN.items():
+        assert keys.split() and set(keys.split()) <= set(creative.STRATEGIES), path
+    used = {s[4] for s in creative.STRATEGIES.values()} | {f[2] for facts in creative.FACTS.values() for f in facts} | {"euromed"}
+    assert used == set(creative.SOURCES)
+    assert all(s[2].startswith("https://") for s in creative.SOURCES.values())
+    assert set(creative.PLACES) <= set(creative.GOVERNORATES) and len(creative.GOVERNORATES) == 28
+    assert all(set(names.split()) <= set(creative.ALIGN) for names in creative._CITY.values())
+
+
+def test_break_even_handles_loss_and_rounding():
+    assert creative.economics(5000, 250, 150) == {"margin": 100, "units": 50, "share": 40}
+    assert creative.economics(100, 30, 0)["units"] == 4
+    for price, cost in ((100, 100), (50, 80), (0, 0)):
+        assert creative.economics(5000, price, cost)["units"] is None
+
+
+def test_project_dossier_escapes_input_and_never_claims_support():
+    data = {"path": "creative_marketing", "place": "قنا", "name": "<script>x</script>", "problem": "<img src=x>", "idea": "", "unique": "",
+            "markets": ["arab"], "start": 5000, "price": 100, "cost": 200}
+    page = creative.dossier_html(data)
+    assert "<script>" not in page and "<img" not in page
+    assert "600 مليون" in page and "لا يغطي" in page and "لا يعني دعمًا رسميًا" in page and "لا يوجد اتفاق قائم" in page
+
+
+def test_studio_flow_from_track_to_project_to_profile():
+    app = _open("creative")
+    next(b for b in app.button if b.label.startswith("ابنِ ملف مشروع")).click().run()
+    assert not app.exception and app.session_state["studio"] == "ابنِ مشروعك"
+    assert next(s for s in app.selectbox if s.key == "pr_path").value == "digital_heritage"
+    next(s for s in app.selectbox if s.key == "pr_place").select("قنا").run()
+    unique = lambda: next(t for t in app.text_input if t.key == "pr_unique")
+    assert "نقادة" in unique().value
+    unique().input("حكاية جدي").run()
+    next(s for s in app.selectbox if s.key == "pr_place").select("الفيوم").run()
+    assert unique().value == "حكاية جدي"  # لا نمسح ما كتبه
+    next(t for t in app.text_input if t.key == "pr_name").input("خيط").run()
+    next(b for b in app.button if b.label == "أضفه إلى ملفي المهني").click().run()
+    assert app.session_state["page"] == "passport" and app.session_state["passport"]["proofs"][0]["title"] == "مشروع: خيط"
+    app.session_state["page"] = "creative"
+    app.run()
+    assert unique().value == "حكاية جدي" and next(s for s in app.selectbox if s.key == "pr_place").value == "الفيوم"  # المسودة باقية
+
+
+def test_plan_follows_the_students_own_idea():
+    assert "متجر للنسيج" in creative.plan("film_tv", "متجر للنسيج.")[1][1]
+    assert paths.PATHS["film_tv"]["project"] in creative.plan("film_tv")[1][1]
+
+
+def test_strategy_filter_shows_only_matching_tracks():
+    app = _open("creative")
+    next(s for s in app.selectbox if s.key == "strategy").select("games").run()
+    assert not app.exception
+    assert len(next(s for s in app.selectbox if s.key == "path_games").options) == len(creative.by_strategy("games")) == 5
+
+
+def test_campus_hub_download_needs_a_live_subscription():
+    label = "نزّل المقترح باسم مؤسستكم"
+    assert label not in [b.label for b in _open("creative").get("download_button")]
+    store.subscribe("جامعة المنيا", "campus", 1)
+    app = _app()
+    app.session_state["page"], app.session_state["subscriber"] = "creative", 1
+    app.run()
+    assert label in [b.label for b in app.get("download_button")]
+    assert "جامعة المنيا" in creative.hub_html("جامعة المنيا", ["film_tv"])
+
+
+def test_profile_label_is_consistent():
+    for page in PUBLIC:
+        assert "جواز" not in _page(_open(page))

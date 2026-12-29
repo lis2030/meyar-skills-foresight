@@ -1,4 +1,4 @@
-"""صفحات الزوار الجديدة: المهن والذكاء الاصطناعي، وجرّب مهنة، وجوازي."""
+"""صفحات الزوار الجديدة: المهن والذكاء الاصطناعي، وجرّب مهنة، وملفي المهني."""
 from html import escape
 
 import plotly.graph_objects as go
@@ -111,15 +111,15 @@ def try_job() -> None:
     feel = st.segmented_control("هل استمتعت؟ هذا أهم من النتيجة", list(FEEL), format_func=FEEL.get, key=f"feel_{key}")
     if feel is not None:
         book()["trials"][key] = feel
-        st.success("سُجلت في جوازك.")
+        st.success("سُجلت في ملفك المهني.")
     left, right = st.columns(2)
-    left.button("افتح جوازي", on_click=views.go, args=("passport",), type="primary", width="stretch")
+    left.button("افتح ملفي المهني", on_click=views.go, args=("passport",), type="primary", width="stretch")
     right.button("شاهد أدلة هذه الوظيفة", on_click=views.go, args=("future",),
                  kwargs={"job_search": future.JOBS[key]["name"], "verdict": "all"}, width="stretch")
     st.caption("مواقف تعليمية مبسطة أعددناها، وليست اختبار قدرات أو توظيف.")
 
 
-# ---------- جوازي ----------
+# ---------- ملفي المهني ----------
 def book() -> dict:
     return st.session_state.setdefault("passport", passport.empty())
 
@@ -144,7 +144,7 @@ def _add_proof() -> None:
 
 
 def keep_skills(skills: list) -> None:
-    """يضيف مهارات صفحة «طريقي» إلى الجواز."""
+    """يضيف مهارات صفحة «طريقي» إلى الملف المهني."""
     mine = book()
     mine["skills"] = passport.clean({"skills": [*mine["skills"], *skills]})["skills"]
     st.session_state.pop("pp_skills", None)
@@ -153,7 +153,7 @@ def keep_skills(skills: list) -> None:
 
 def my_passport() -> None:
     mine = book()
-    views.title("جوازي", "مهاراتك وتجاربك وأعمالك في مكان واحد. يبقى معك أنت: لا حساب، ولا نحفظ شيئًا عندنا.")
+    views.title("ملفي المهني", "مهاراتك وتجاربك وأعمالك في مكان واحد. يبقى معك أنت: لا حساب، ولا نحفظ شيئًا عندنا.")
     error = st.session_state.pop("passport_error", "")
     if error:
         st.error(error)
@@ -201,16 +201,16 @@ def my_passport() -> None:
         st.button("جرّب مهنة", on_click=views.go, args=("trial",), width="stretch")
         with st.expander("8 أسئلة لشخص يعمل في المجال"):
             ui.html("<ol>" + "".join(f"<li>{escape(q)}</li>" for q in passport.QUESTIONS) + "</ol>")
-    ui.section("احفظ جوازك", "layers")
-    st.download_button("نزّل الجواز للطباعة أو الإرسال", passport_html(mine), "nawa_passport.html", "text/html", type="primary",
+    ui.section("احفظ ملفك", "layers")
+    st.download_button("نزّل الملف للطباعة أو الإرسال", passport_html(mine), "nawa_passport.html", "text/html", type="primary",
                        icon=":material/download:")
     a, b = st.columns(2, gap="large")
     with a:
-        st.caption("كود جوازك: انسخه واحتفظ به لتكمل لاحقًا من أي جهاز. من يملك الكود يرى ما في الجواز.")
+        st.caption("كود ملفك: انسخه واحتفظ به لتكمل لاحقًا من أي جهاز. من يملك الكود يرى ما فيه.")
         st.code(passport.pack(mine), language=None, wrap_lines=True)
     with b:
         st.text_area("عندي كود سابق", key="pass_code", height=100, max_chars=12000)
-        st.button("افتح الجواز", on_click=_load, args=("pass_code",))
+        st.button("افتح الملف", on_click=_load, args=("pass_code",))
 
 
 def passport_html(data: dict) -> str:
@@ -223,5 +223,5 @@ def passport_html(data: dict) -> str:
             f"<h2>الاستعداد المهني</h2>{listed([f'{passport.GROUPS[g]}: {a} من {b}' for g, (a, b) in ready.items()])}"
             f"<h2>خبرات</h2>{listed([escape(passport.STEPS[k][1]) for k in data['done']])}<h2>مهن جربها على نواة</h2>"
             + listed([f"{escape(future.JOBS[k]['name'])}: {FEEL[v]}" for k, v in data["trials"].items() if k in future.JOBS])
-            + "<h2>تنبيه</h2><p>معلومات كتبها صاحب الجواز بنفسه، ولم تتحقق منها نواة.</p>")
-    return curriculum_gap.html_document("جواز المهارات", body, mode="evidence")
+            + "<h2>تنبيه</h2><p>معلومات كتبها صاحب الملف بنفسه، ولم تتحقق منها نواة.</p>")
+    return curriculum_gap.html_document("الملف المهني", body, mode="evidence")

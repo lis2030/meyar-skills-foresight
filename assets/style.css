@@ -255,7 +255,7 @@
 @media (max-width:900px) { .hero.live { padding:22px; } .hero .orbit { opacity:.22; left:-40px; } }
 @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
 
-/* ================= المهن وجرّب مهنة وجوازي ================= */
+/* ================= المهن وجرّب مهنة والملف المهني ================= */
 .ladder { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; margin:10px 0; }
 .ladder div { text-align:center; color:var(--muted); font-size:.88rem; } .ladder i { display:block; height:14px; border-radius:6px; margin-bottom:4px; }
 .ladder .on { color:var(--navy); font-weight:800; } .ladder .on i { height:22px; margin-top:-8px; outline:3px solid var(--navy); outline-offset:2px; }
@@ -268,3 +268,8 @@
 }
 .st-key-page [data-testid="stButtonGroup"] button { padding-inline:11px; }
 .card.pad ol, .card.pad ul { padding-right:22px; margin:6px 0; } .bars b { white-space:nowrap; } .door { min-height:180px; }
+
+/* ================= استوديو الإبداع ================= */
+.hero.studio { background-image:linear-gradient(120deg,#0B1F3A,#123B66,#0D6E6E,#B45309,#0B1F3A); padding-left:36px; min-height:0; }
+.strategy { display:flex; flex-direction:column; gap:4px; } .strategy > b { font-size:1.55rem; font-weight:800; } .strategy a { color:#0369A1; font-weight:700; }
+.strategy small { color:var(--muted); margin-top:auto; } .strategy .move { background:#FFFBEB; border-radius:8px; padding:6px 10px; }

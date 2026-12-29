@@ -1,4 +1,4 @@
-"""جواز المهارات: يحمله الطالب بنفسه ككود نصي، فلا حساب ولا بيانات محفوظة على الخادم."""
+"""الملف المهني: يحمله الطالب بنفسه ككود نصي، فلا حساب ولا بيانات محفوظة على الخادم."""
 import base64
 import binascii
 import json
@@ -59,7 +59,7 @@ def pack(data: dict) -> str:
 def unpack(code: str) -> dict:
     code = "".join(str(code or "").split())
     if not code.startswith(PREFIX) or len(code) > _MAX_CODE:
-        raise ValueError("هذا ليس كود جواز نواة.")
+        raise ValueError("هذا ليس كود ملف مهني من نواة.")
     try:
         reader = zlib.decompressobj()
         raw = reader.decompress(base64.b64decode(code[len(PREFIX):], altchars=b"-_", validate=True), _MAX_TEXT)

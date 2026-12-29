@@ -6,6 +6,7 @@ import streamlit as st
 import auth
 import careers
 import config
+import studio
 import ui
 import views
 
@@ -19,12 +20,12 @@ st.html(f"<style>{(config.ROOT / 'assets' / 'style.css').read_text(encoding='utf
 PAGES = {
     "home": ("الرئيسية", views.home),
     "school": ("بعد الثانوية", views.after_school),
+    "creative": ("الصناعات الإبداعية", studio.render),
     "future": ("وظائف 2030", views.future_jobs),
     "ai": ("المهن والذكاء الاصطناعي", careers.ai_jobs),
     "trial": ("جرّب مهنة", careers.try_job),
-    "creative": ("الصناعات الإبداعية", views.creative),
     "path": ("طريقي", views.my_path),
-    "passport": ("جوازي", careers.my_passport),
+    "passport": ("ملفي المهني", careers.my_passport),
     "board": ("وظائف متاحة", views.board),
     "university": ("للجامعات", views.university),
     "plans": ("الاشتراكات", views.plans),
@@ -40,6 +41,8 @@ else:
     # لا يبقى للزائر أثر من جلسة المشرف السابقة
     for key in ("jooble", "landed", "sheet_memory", "new_code"):
         st.session_state.pop(key, None)
+for key in [k for k in st.session_state if str(k).startswith("pr_")]:
+    st.session_state[key] = st.session_state[key]  # مسودة المشروع تبقى عند فتح صفحة أخرى
 if st.session_state.get("page") not in PAGES:
     st.session_state["page"] = "home"
 
