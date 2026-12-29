@@ -8,6 +8,7 @@ import streamlit as st
 
 import config
 import ui
+from engine.common import normalize_ar
 from engine import creative, curriculum_gap, exposure, future, horizon, isced, jobs_sheet, mailer, paths, program, research, store
 from engine.catalog import COURSE_EXAMPLES, FUTURE_SKILLS
 from engine.excel_exporter import safe_cell
@@ -81,16 +82,22 @@ def home() -> None:
              ("طالب جامعي أو خريج", "اكتب ما تجيده، وخذ مهارات ودورات ومشروعًا تبدأ به.", "ابنِ طريقي", "path"),
              ("أبحث عن وظيفة أو تدريب", "إعلانات بجانب كل منها: هل هذه الوظيفة تكبر أم تتراجع؟", "شاهد الوظائف", "board"),
              ("أنا جامعة", "الصق توصيف المقرر، واعرف ما ينقصه وما يجب حذفه، مع تقرير للطباعة.", "افحص مقررًا", "university")]
+    with st.container(key="spotlight"):
+        left, right = st.columns([4, 1], vertical_alignment="center")
+        with left:
+            ui.html(f'<div class="spot">{ui.icon("spark", 40)}<div><h2>عندك موهبة؟ حوّلها إلى مشروع</h2><p>25 مسارًا إبداعيًا مرتبطة بأهداف مصر 2030، '
+                    'وميزة لكل محافظة، وملف مشروع جاهز للطباعة.</p></div></div>')
+        right.button("ابنِ مشروعك الإبداعي", key="door_creative", on_click=go, args=("creative",), kwargs={"studio": "ابنِ مشروعك"},
+                     type="primary", width="stretch")
     show_doors(doors, "primary")
     title("اكتشف نفسك قبل أن تختار", "")
-    show_doors([("الصناعات الإبداعية", "حوّل موهبتك إلى مشروع يخدم أهداف مصر 2030، وله سوق عربي وعالمي.", "ابنِ مشروعك", "creative"),
-                ("المهن والذكاء الاصطناعي", "427 مهنة: أي مهامها يقدر عليها الذكاء الاصطناعي، وأيها يبقى لك.", "ابحث عن مهنتك", "ai"),
+    show_doors([("المهن والذكاء الاصطناعي", "427 مهنة: أي مهامها يقدر عليها الذكاء الاصطناعي، وأيها يبقى لك.", "ابحث عن مهنتك", "ai"),
                 ("جرّب مهنة", "3 مواقف من يوم عمل حقيقي، وتعرف كيف يفكر المحترف.", "جرّب في 5 دقائق", "trial"),
                 ("ملفي المهني", "مهاراتك وتجاربك وأعمالك في ملف واحد تحمله معك.", "ابدأ ملفك", "passport")], "secondary")
 
     title("ماذا يحدث للوظائف حتى 2030؟", "أمثلة من القائمة الكاملة")
     top = [future.JOBS[k] for k in ("bigdata", "ux", "solar", "graphic", "dataentry", "translator")]
-    cards([job_card(j, full=False) for j in top])
+    ui.html(f'<div class="jobs six">{"".join(job_card(j, full=False) for j in top)}</div>')
     st.button("كل الوظائف وأدلتها", on_click=go, args=("future",))
 
     guide_download("home_guide")
@@ -267,6 +274,12 @@ def secret(name: str) -> str:
     return str(value).strip() if value else os.getenv(name, "").strip()
 
 
+def feedback_url() -> str:
+    """رابط الاستبيان من الأسرار (FEEDBACK_FORM_URL). لا يظهر إلا إذا كان نموذجًا من جوجل أو مايكروسوفت."""
+    url = secret("FEEDBACK_FORM_URL")
+    return url if url.startswith(("https://forms.gle/", "https://docs.google.com/forms/", "https://forms.office.com/")) else ""
+
+
 def guide_download(key: str) -> None:
     year = date.today().year + 1
     st.download_button(f"نزّل دليل وظائف المستقبل {year}", guide_html(year), f"nawa_guide_{year}.html", "text/html",
@@ -314,11 +327,15 @@ def learning_plan(path: dict, missing: list, frames: dict) -> list:
     return plan
 
 
+def platform(url: str) -> str:
+    return next((n for n in ("Coursera", "edX", "Udacity", "Udemy") if n.lower() in url.lower()), "")
+
+
 def links_html(step: dict) -> str:
     link = lambda name, url, kind: (f'<a class="{kind}" dir="auto" href="{escape(url)}" target="_blank" rel="noopener">'
                                     f'{escape(name)}</a>')
     label = "ابحث بالعربية" if step["courses"] else None
-    return "".join(link(n, u, "course") for n, u in step["courses"]) + \
+    return "".join(link(f"{n} · {platform(u)}", u, "course") for n, u in step["courses"]) + \
         "".join(link(label or f"ابحث في {n}" if n != "بالعربية" else "ابحث بالعربية", u, "find") for n, u in step["search"])
 
 
@@ -327,9 +344,13 @@ def course_search(frames: dict) -> None:
     if courses is None:
         return
     ui.section(f"ابحث في {len(courses):,} دورة من بيانات الدراسة", "search")
-    word = st.text_input("اسم الدورة أو المهارة (بالإنجليزية غالبًا)", placeholder="photography", key="course_word").strip()
+    word = st.text_input("اسم الدورة أو المهارة، بالعربية أو الإنجليزية", placeholder="تحليل البيانات أو photography", key="course_word").strip()
     if word:
         found = courses[courses["course_name"].str.contains(word, case=False, regex=False)]
+        linked = frames["path_courses"]
+        if linked is not None:  # البحث بالعربية يمر على أسماء المهارات المرتبطة بالدورات
+            by_skill = linked[linked["skill"].map(normalize_ar).str.contains(normalize_ar(word), regex=False)]
+            found = pd.concat([found, by_skill[["course_name", "course_url"]]]).drop_duplicates("course_url")
         if found.empty:
             st.caption("لا توجد دورة بهذا الاسم. جرّب الكلمة بالإنجليزية.")
         else:
@@ -367,11 +388,20 @@ def my_path() -> None:
     left, right = st.columns([3, 2], gap="large")
     with left:
         ui.section("خطوات التعلم بالترتيب", "route")
+        linked = frames["path_courses"]
+        mine = linked[linked["path_id"] == path["id"]] if linked is not None else ()
+        if len(mine):
+            st.caption(f"في هذا المسار {len(mine):,} دورة من بيانات الدراسة برابط مباشر. نعرض أول 3 لكل مهارة، والباقي أسفل القائمة.")
         rows = "".join(
             f'<li><b>{escape(p["skill"])}</b><div>{links_html(p)}</div></li>'
             for p in plan) or "<li><b>تملك كل مهارات المسار. ابدأ المشروع الآن.</b></li>"
         extra = f'<li class="last"><b>مشروعك:</b> {escape(path["project"])}</li>' if path["project"] else ""
         ui.html(f'<ol class="steps">{rows}{extra}</ol>')
+        if len(mine):
+            with st.expander(f"كل دورات المسار ({len(mine):,})"):
+                ui.table(["المهارة", "الدورة", "المنصة"], [
+                    [escape(r.skill), f'<a dir="auto" href="{escape(r.course_url)}" target="_blank" rel="noopener">{escape(r.course_name)}</a>',
+                     platform(r.course_url)] for r in mine.itertuples()])
         books = frames["resources_clean"]
         if books is not None:
             books = books[(books["path_id"] == goal) & (books["status"] == "ok")]["resource"]
@@ -397,14 +427,19 @@ def my_path() -> None:
 
 
 def plan_html(path: dict, result: dict, plan: list, hours: int) -> str:
-    steps = "".join(f"<li><b>{escape(p['skill'])}</b>: " + " | ".join(
-        f'<a href="{escape(u)}">{escape(n)}</a>' for n, u in p["courses"] + p["search"]) + "</li>" for p in plan)
+    anchor = lambda n, u: f'<a dir="auto" href="{escape(u)}">{escape(n)}</a>'
+    rows = "".join(f"<tr><td>☐</td><td><b>{escape(p['skill'])}</b></td><td>" + "<br>".join(anchor(n, u) for n, u in p["courses"] or p["search"][-1:])
+                   + "</td></tr>" for p in plan)
+    steps = f"<table><thead><tr><th>تم</th><th>المهارة</th><th>ابدأ بإحدى هذه الدورات</th></tr></thead><tbody>{rows}</tbody></table>" if plan else \
+        "<p>تملك كل مهارات المسار. ابدأ المشروع الآن.</p>"
     jobs_html = "".join(f"<h3>{escape(j['name'])}: {future.VERDICTS[j['verdict']][0]}</h3>{evidence_html(j)}"
                         for j in (future.JOBS[k] for k in path["jobs"]))
-    body = (f"<h2>{escape(path['name'])}</h2><p>أملك: {escape('، '.join(result['have']) or '—')}</p>"
-            f"<p>الوقت: {ui.counted(hours, 'hour')} أسبوعيًا</p><h2>خطوات التعلم</h2><ol>{steps}</ol>"
-            f"<h2>مشروعي</h2><p>{escape(path['project'])}</p><h2>الوظائف وأدلتها</h2>{jobs_html}")
-    return curriculum_gap.html_document("خطتي", body, mode="evidence")
+    months = ui.counted(max(1, round(len(plan) * 30 / hours / 4.33)), "month") if plan else "—"
+    body = (f'<div class="facts"><div><b>المسار</b>{escape(path["name"])}</div><div><b>أملك الآن</b>{result["match"]}%</div>'
+            f'<div><b>أسبوعيًا</b>{ui.counted(hours, "hour")}</div><div><b>المدة التقريبية</b>{months}</div></div>'
+            f"<p><b>مهاراتي الحالية:</b> {escape('، '.join(result['have']) or '—')}</p><h2>خطوات التعلم</h2>{steps}"
+            + (f"<h2>مشروعي</h2><p>{escape(path['project'])}</p>" if path["project"] else "") + f"<h2>الوظائف وأدلتها</h2>{jobs_html}")
+    return curriculum_gap.html_document("خطتي للتعلم", body, mode="evidence", institution=path["name"])
 
 
 # ---------- ملف الوظائف ----------
@@ -678,7 +713,7 @@ def evidence() -> None:
     title("البحث والأدلة", "من أين تأتي كل كلمة على هذه المنصة.")
     ui.section("البحث الذي بدأت منه نواة", "file")
     ui.html(f'<div class="card pad"><h3>{escape(STUDY["title"])}</h3><p>{escape(STUDY["cite"])}</p>'
-            '<div class="stats">' + stat("51", "مسارًا مهنيًا") + stat("10,534", "دورة بعد حذف المكرر") + stat("156", "طالبًا من 20 كلية")
+            '<div class="stats">' + stat("51", "مسارًا مهنيًا") + stat("10,534", "دورة برابط مباشر بعد حذف المكرر") + stat("156", "طالبًا من 20 كلية")
             + stat("87%", "وجدوا التوصيات متوافقة مع مهاراتهم") + "</div>"
             f'<p><a href="{STUDY["app"]}" target="_blank" rel="noopener">جرّب النسخة الأولى</a> · '
             f'<a href="{STUDY["data"]}" target="_blank" rel="noopener">بيانات الدراسة</a></p>'

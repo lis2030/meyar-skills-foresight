@@ -10,8 +10,9 @@ import requests
 import config
 import prep_esco
 import prep_research
+import studio
 import views
-from engine import creative, exposure, foresight_radar, future, horizon, jobs_sheet, mailer, passport, paths, program, research, store, trials
+from engine import creative, curriculum_gap, exposure, foresight_radar, future, horizon, jobs_sheet, mailer, passport, paths, places, program, research, store, trials
 from engine.catalog import FUTURE_SKILLS
 from tests.test_engines import _app, _login
 from tests.test_v2 import KEY, _Counts, _page
@@ -611,23 +612,77 @@ def test_project_dossier_escapes_input_and_never_claims_support():
     assert "600 مليون" in page and "لا يغطي" in page and "لا يعني دعمًا رسميًا" in page and "لا يوجد اتفاق قائم" in page
 
 
-def test_studio_flow_from_track_to_project_to_profile():
+def _studio(app):
+    """الوصول إلى خانات «ابنِ مشروعك» بمفاتيحها."""
+    def field(key):
+        return next(w for kind in ("text_input", "text_area", "selectbox", "number_input") for w in app.get(kind) if w.key == f"pr_{key}")
+    return field, lambda label: next(b for b in app.button if b.label == label)
+
+
+def test_place_and_problem_follow_the_track():
     app = _open("creative")
-    next(b for b in app.button if b.label.startswith("ابنِ ملف مشروع")).click().run()
-    assert not app.exception and app.session_state["studio"] == "ابنِ مشروعك"
-    assert next(s for s in app.selectbox if s.key == "pr_path").value == "digital_heritage"
-    next(s for s in app.selectbox if s.key == "pr_place").select("قنا").run()
-    unique = lambda: next(t for t in app.text_input if t.key == "pr_unique")
-    assert "نقادة" in unique().value
-    unique().input("حكاية جدي").run()
-    next(s for s in app.selectbox if s.key == "pr_place").select("الفيوم").run()
-    assert unique().value == "حكاية جدي"  # لا نمسح ما كتبه
-    next(t for t in app.text_input if t.key == "pr_name").input("خيط").run()
-    next(b for b in app.button if b.label == "أضفه إلى ملفي المهني").click().run()
-    assert app.session_state["page"] == "passport" and app.session_state["passport"]["proofs"][0]["title"] == "مشروع: خيط"
+    field, _ = _studio(app)
+    assert field("place").value == "المنيا" and "تل العمارنة" in field("unique").value
+    heritage, hint = field("unique").value, field("problem").placeholder
+    field("path").select("animation").run()
+    assert "تل العمارنة" in field("unique").value and "شخصيات متحركة" in field("unique").value != heritage
+    assert field("problem").placeholder != hint and "الرسوم" in field("problem").placeholder
+    field("path").select("creative_marketing").run()
+    assert "الكليم" in field("unique").value and "متجر" in field("unique").value
+    field("place").select("قنا").run()
+    assert "الفركة" in field("unique").value
+    field("unique").input("حكاية جدي").run()
+    field("place").select("الفيوم").run()
+    field("path").select("film_tv").run()
+    assert field("unique").value == "حكاية جدي"  # لا نمسح ما كتبه المستخدم
+
+
+def test_ready_example_fills_everything_then_adapts():
+    app = _open("creative")
+    field, button = _studio(app)
+    assert "2 / 5" in _page(app)
+    button("املأ بمثال جاهز").click().run()
+    assert not app.exception and "5 / 5" in _page(app) and "38 وحدة" in _page(app)
+    assert field("name").value == "تل العمارنة من هاتفك"
+    field("name").input("اسمي أنا").run()
+    field("path").select("animation").run()
+    assert field("name").value == "اسمي أنا" and "رسوم متحركة" in field("idea").value and field("price").value == 3000
+    button("ابدأ من جديد").click().run()
+    assert field("name").value == "" and field("price").value == 250 and field("path").value == "animation"
+
+
+def test_adding_to_profile_confirms_then_opens_it_and_keeps_the_draft():
+    app = _open("creative")
+    field, button = _studio(app)
+    field("name").input("خيط").run()
+    for _ in range(2):  # الضغط مرتين لا يكرر العمل
+        button("أضفه إلى ملفي المهني").click().run()
+    assert app.session_state["page"] == "creative" and any("خيط" in s.value for s in app.success)
+    button("افتح ملفي المهني وانسخ الكود").click().run()
+    assert app.session_state["page"] == "passport"
+    assert [p["title"] for p in app.session_state["passport"]["proofs"]] == ["مشروع: خيط"] and app.code
     app.session_state["page"] = "creative"
     app.run()
-    assert unique().value == "حكاية جدي" and next(s for s in app.selectbox if s.key == "pr_place").value == "الفيوم"  # المسودة باقية
+    assert field("name").value == "خيط"
+
+
+def test_all_governorates_have_a_site_a_craft_and_an_honest_source():
+    assert len(places.PLACES) == 27 and set(places.ANGLES) == set(paths.creative_paths())
+    for place in places.PLACES:
+        for text, source in places.facts(place):
+            assert text and (source is None or source[1].startswith("https://")), place
+    direct = [p for p in places.PLACES if any(source for _, source in places.facts(p))]
+    assert set(places.PLACES) - set(direct) == {"الغربية", "الدقهلية"}  # بقية المحافظات لها رابط واحد على الأقل
+    assert places.PENDING in studio.place_facts("الغربية") and places.PENDING not in studio.place_facts("أسوان")
+
+
+def test_every_example_is_complete_and_profitable():
+    for place in creative.GOVERNORATES:
+        for path in places.ANGLES:
+            e = places.example(place, path)
+            assert all(e.values()) and "{" not in "".join(str(v) for v in e.values())
+            assert len(e["name"]) <= 80 and len(e["unique"]) <= 400 and len(e["problem"]) <= 500 and len(e["idea"]) <= 500
+            assert creative.economics(e["start"], e["price"], e["cost"])["units"] <= 1000
 
 
 def test_plan_follows_the_students_own_idea():
@@ -656,3 +711,67 @@ def test_campus_hub_download_needs_a_live_subscription():
 def test_profile_label_is_consistent():
     for page in PUBLIC:
         assert "جواز" not in _page(_open(page))
+
+
+# ---------- الطباعة والهاتف والاستبيان والدورات ----------
+def test_printable_pages_are_a4_rtl_with_embedded_cairo():
+    page = curriculum_gap.html_document("<x>", "<p>نص</p>", mode="evidence", institution="<جامعة>")
+    assert 'dir="rtl"' in page and "size:A4" in page and page.count("data:font/woff2;base64,") == 2
+    assert "&lt;x&gt;" in page and "&lt;جامعة&gt;" in page and config.BRAND_NAME in page
+    assert "http" not in page.split("</style>")[0]  # لا يحتاج إنترنت
+    path = paths.PATHS["film_tv"]
+    plan = views.learning_plan(path, path["skills"], views.study_frames())
+    for html in (views.plan_html(path, paths.recommend(path, []), plan, 6), creative.hub_html("جامعة", ["film_tv"]),
+                 creative.dossier_html({**places.example("المنيا", "film_tv"), "path": "film_tv", "place": "المنيا", "markets": ["local"]})):
+        assert 'class="facts"' in html and "window.print" in html and not any(d in html for d in "٠١٢٣٤٥٦٧٨٩")
+
+
+def test_mobile_menu_and_direct_links():
+    from streamlit.testing.v1 import AppTest
+
+    app = _open("home")
+    next(s for s in app.selectbox if s.key == "page_mobile").select("creative").run()
+    assert app.session_state["page"] == "creative" and not app.exception
+    for asked, expected in (("trial", "trial"), ("admin", "home"), ("<x>", "home")):
+        app = AppTest.from_file(str(config.ROOT / "app.py"), default_timeout=60)
+        app.query_params["page"] = asked
+        assert app.run().session_state["page"] == expected
+
+
+def test_feedback_link_only_with_a_known_form(monkeypatch):
+    text = "شاركنا رأيك"
+    assert text not in _page(_open("home"))
+    for bad in ("http://forms.gle/x", "https://evil.com/forms.gle/", "javascript:alert(1)"):
+        monkeypatch.setenv("FEEDBACK_FORM_URL", bad)
+        assert views.feedback_url() == ""
+    monkeypatch.setenv("FEEDBACK_FORM_URL", "https://forms.gle/abc")
+    assert all(text in _page(_open(p)) for p in ("home", "creative"))
+
+
+def test_my_path_shows_real_courses():
+    linked = views.study_frames()["path_courses"]
+    have = set(zip(linked["path_id"], linked["skill"]))
+    skills = [(k, s) for k, p in paths.PATHS.items() for s in p["skills"]]
+    assert len(skills) == 260 and sum(k in have for k in skills) >= 251
+    app = _open("path")
+    assert "coursera.org" in _page(app) and "كل دورات المسار" in [e.label.split(" (")[0] for e in app.expander]
+    next(t for t in app.text_input if t.key == "course_word").input("تحليل البيانات").run()
+    assert "نتيجة" in _page(app) and "لا توجد دورة" not in _page(app)
+
+
+def test_confidence_counts_reports_and_bodies():
+    why = future.confidence(future.JOBS["bigdata"])[1]
+    assert why == "جهتان مستقلتان تتفقان على الاتجاه نفسه. ومعهما مصدر إضافي يصف الطلب الحالي."
+    assert future.confidence(future.JOBS["graphic"])[1] == "3 مصادر من 3 جهات مستقلة تتفق على الاتجاه نفسه."
+
+
+def test_home_features_creative_first_and_has_six_even_cards():
+    page = _page(_open("home"))
+    assert page.index("حوّلها إلى مشروع") < page.index("طالب ثانوي أو ولي أمر") and 'class="jobs six"' in page
+
+
+def test_admin_nav_and_no_newspaper_for_official_documents():
+    official = {"vision": "mped.gov.eg", "crafts": "eip.gov.eg", "ip": "wipo.int", "uae": "u.ae", "unctadeg": "unctad.org", "unesco25": "doi.org"}
+    assert all(host in creative.SOURCES[k][2] for k, host in official.items())
+    for key in ("games", "saudi", "saudijobs", "tunisia"):  # روابط صحفية: يظهر الناقل بوضوح
+        assert "عن" in creative.SOURCES[key][0], key

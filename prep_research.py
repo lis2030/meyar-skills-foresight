@@ -159,6 +159,23 @@ CURATED = {
 }
 
 
+# دورات راجعناها واحدة واحدة لمهارات لم تجد مطابقة آلية (الاسم كما في ملف الدراسة)
+_CUT = ["Mastering Final Cut Pro"]
+_PHOTO = ["Principles of Photo Composition and Digital Image Post-Production", "Cameras, Exposure, and Photography"]
+HAND = {
+    ("digital_storytelling", "Video Editing"): _CUT, ("animation", "Video Editing"): _CUT, ("multimedia", "Video Editing"): _CUT,
+    ("digital_media", "Digital Editing"): _CUT, ("graphic_design", "Digital Editing"): _PHOTO[:1],
+    ("photography", "Lighting"): _PHOTO[1:], ("photography", "Composition"): [_PHOTO[0], "Elements of Design and Composition"],
+    ("interior_design", "Furniture"): ["How to Design a Space-Saving Table Using SketchUp"],
+    ("interior_design", "Lighting"): ["Product Design: Designing a modern table lamp using SketchUp"],
+    ("game_dev", "Animation"): ["Animation for Game Development Using PyGame", "Create Animation Transitions in Unity (Intro to Animation 2)",
+                                "Character Setup and Animation"],
+    ("marketing", "Campaign Management"): ["Measure and Optimize Social Media Marketing Campaigns", "Create a Google Ads Search Campaign",
+                                           "Google Ads for Beginners"],
+    ("chemistry", "Laboratory Research"): ["Introduction to Molecular Spectroscopy"],
+}
+
+
 def _as_bytes(text: str, encoding: str) -> bytes:
     """cp1252 يترك خمس خانات بلا حرف، فتبقى في النص بقيمتها الأصلية."""
     return b"".join(bytes([ord(c)]) if 0x80 <= ord(c) < 0xA0 else c.encode(encoding) for c in text)
@@ -278,6 +295,10 @@ def link_courses(paths: pd.DataFrame, courses: pd.DataFrame) -> pd.DataFrame:
                 kept += 1
                 rows.append({"path_id": path.path_id, "skill": skill, "course_name": usable["course_name"][i],
                              "course_url": usable["course_url"][i]})
+            if not kept:
+                for i in usable.index[usable["course_name"].isin(HAND.get((path.path_id, english), []))]:
+                    rows.append({"path_id": path.path_id, "skill": skill, "course_name": usable["course_name"][i],
+                                 "course_url": usable["course_url"][i]})
     return pd.DataFrame(rows)
 
 

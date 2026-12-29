@@ -6,7 +6,7 @@ import streamlit as st
 import careers
 import ui
 import views
-from engine import creative, future, passport, paths, store
+from engine import creative, future, passport, paths, places, store
 
 TABS = ["الفرصة", "المسارات", "ابنِ مشروعك", "للجامعات"]
 
@@ -71,9 +71,9 @@ def tracks() -> None:
                 f'<div class="chips">{"".join(ui.pill(s, "info") for s in path["skills"])}</div></div>')
         fits = "".join(f"<li><b>{escape(s[1])}:</b> {escape(s[2])} {escape(s[3])}. {link(creative.SOURCES[s[4]][2], 'المصدر')}</li>"
                        for s in creative.strategies(chosen))
-        towns = "".join(f"<li><b>{field}:</b> " + "، ".join(link(u, n) for n, u in found) + "</li>" for field, found in creative.cities(chosen))
+        towns = "".join(f"<li><b>{field}:</b> {'، '.join(found)}</li>" for field, found in creative.cities(chosen))
         ui.html(f'<div class="card pad"><h3>أهداف يخدمها هذا المسار</h3><ul>{fits}</ul>'
-                + (f"<h3>مدن مبدعة في مجالك (شبكة اليونسكو)</h3><ul>{towns}</ul>" if towns else "") + "</div>")
+                + (f"<h3>مدن مبدعة في مجالك ({link(places.UCCN[1], 'شبكة اليونسكو')})</h3><ul>{towns}</ul>" if towns else "") + "</div>")
         ui.html(f'<div class="card pad idea"><div class="job-label">مشروع تبدأ به</div><p><b>{escape(path["project"])}</b></p>'
                 f'<div class="job-label">الشراكة الثلاثية</div><p>أنت (المبدع) + مكتبة جامعتك (المكان والمصادر) + جهة راعية. '
                 f'جهات تناسب هذا المسار: {escape(path["sponsor"])}.</p></div>')
@@ -84,39 +84,81 @@ def tracks() -> None:
     st.caption("ربط المسارات بالأهداف اجتهاد من نواة، ولا يعني دعمًا رسميًا. فكرة الشراكة الثلاثية من توصيات الدراسة، والجهات اقتراحات وليست اتفاقات قائمة.")
 
 
-def _place() -> None:
-    """يكتب ما يميز المحافظة إن كان لدينا مصدر منشور، ولا يمسح ما كتبه المستخدم."""
-    known = {text for text, _ in creative.PLACES.values()}
-    if st.session_state.get("pr_unique", "") in known | {""}:
-        st.session_state["pr_unique"] = creative.PLACES.get(st.session_state["pr_place"], ("",))[0]
+START = {"pr_place": creative.GOVERNORATES[0], "pr_markets": ["local"], "pr_start": 5000, "pr_price": 250, "pr_cost": 150}
+
+
+def _sync() -> tuple:
+    """يحدّث الخانات التي كتبتها نواة عند تغيير المسار أو المحافظة، ولا يلمس ما كتبه المستخدم."""
+    state = st.session_state
+    for key, value in {**START, "pr_path": next(iter(paths.creative_paths()))}.items():
+        state.setdefault(key, value)
+    now, before = (state["pr_path"], state["pr_place"]), state.get("pr_auto", {})
+    if state.get("pr_auto_for") != now:
+        fresh = {"unique": places.advantage(now[1], now[0])}
+        if state.get("pr_example"):
+            fresh = places.example(now[1], now[0])
+        for field, value in fresh.items():
+            if state.get(f"pr_{field}", "") in ("", before.get(field)):
+                state[f"pr_{field}"] = value
+        state.update(pr_auto=fresh, pr_auto_for=now)
+    return now
+
+
+def _example() -> None:
+    state = st.session_state
+    fresh = places.example(state["pr_place"], state["pr_path"])
+    state.update({f"pr_{k}": v for k, v in fresh.items()}, pr_auto=fresh, pr_example=True)
+
+
+def _clear() -> None:
+    for key in [k for k in st.session_state if str(k).startswith("pr_") and k not in ("pr_path", "pr_place")]:
+        del st.session_state[key]
 
 
 def _keep(name: str) -> None:
-    mine = careers.book()
-    mine["proofs"] = passport.clean({"proofs": [*mine["proofs"], {"title": f"مشروع: {name}", "link": ""}]})["proofs"]
-    views.go("passport")
+    mine, title = careers.book(), f"مشروع: {name}"
+    if title not in [p["title"] for p in mine["proofs"]]:
+        mine["proofs"] = passport.clean({"proofs": [*mine["proofs"], {"title": title, "link": ""}]})["proofs"]
+    st.session_state["pr_kept"] = title
+
+
+def place_facts(place: str) -> str:
+    out = ""
+    for text, source in places.facts(place):
+        proof = link(source[1], source[0]) if source else f"<small>({places.PENDING})</small>"
+        out += f"<li>{escape(text)} {proof}</li>"
+    return f"<ul>{out}</ul>"
 
 
 def project() -> None:
     options = paths.creative_paths()
+    path, place = _sync()
     left, right = st.columns([3, 2], gap="large")
     with left:
         a, b = st.columns(2)
-        path = a.selectbox("المسار", list(options), format_func=lambda k: options[k]["name"], key="pr_path")
-        place = b.selectbox("المحافظة", creative.GOVERNORATES, key="pr_place", on_change=_place)
-        name = st.text_input("اسم المشروع", key="pr_name", max_chars=80, placeholder="اسم قصير يسهل تذكره")
+        a.button("املأ بمثال جاهز", icon=":material/auto_awesome:", on_click=_example, key="fill_example", width="stretch",
+                 help="مثال كامل يناسب المسار والمحافظة، وتعدّله كما تريد")
+        b.button("ابدأ من جديد", icon=":material/restart_alt:", on_click=_clear, key="clear_project", width="stretch")
+        a, b = st.columns(2)
+        a.selectbox("المسار", list(options), format_func=lambda k: options[k]["name"], key="pr_path")
+        b.selectbox("المحافظة", creative.GOVERNORATES, key="pr_place")
+        name = st.text_input("اسم المشروع", key="pr_name", max_chars=80, placeholder=places.example(place, path)["name"])
         problem = st.text_area("ما المشكلة، ومن يعاني منها؟", key="pr_problem", max_chars=500, height=80,
-                               placeholder="مثال: حرفيو قريتي يبيعون للزائر فقط، ولا يصلون إلى مشتر خارج المحافظة")
+                               placeholder="مثال: " + places.problem(place, path))
         idea = st.text_area("فكرتك في سطرين", key="pr_idea", max_chars=500, height=80, placeholder=options[path]["project"])
-        unique = st.text_input("ما الذي يميز مكانك؟", key="pr_unique", max_chars=200, placeholder="حرفة أو حكاية أو موقع أو لهجة")
-        if place in creative.PLACES and unique == creative.PLACES[place][0]:
-            ui.html(f'<small>{link(creative.PLACES[place][1], "مصدر هذه المعلومة")}</small>')
-        markets = st.multiselect("السوق", list(creative.MARKETS), default=["local"], format_func=lambda k: creative.MARKETS[k][0],
+        unique = st.text_area("ما الذي يميز مكانك؟", key="pr_unique", max_chars=400, height=80,
+                              placeholder="حرفة أو حكاية أو موقع أو لهجة")
+        if place in places.PLACES:
+            with st.expander(f"ما نعرفه عن {place}، ومصادره"):
+                ui.html(place_facts(place))
+        if st.session_state.get("pr_example"):
+            st.caption("هذا مثال للتوضيح، والأرقام تقديرية. تحقق من المشكلة في مقابلاتك قبل أن تقدم الملف.")
+        markets = st.multiselect("السوق", list(creative.MARKETS), format_func=lambda k: creative.MARKETS[k][0],
                                  key="pr_markets", placeholder="اختر سوقًا") or ["local"]
         a, b, c = st.columns(3)
-        start = a.number_input("تكلفة البداية (جنيه)", 0, 100_000_000, 5000, 500, key="pr_start")
-        price = b.number_input("سعر الوحدة", 0, 10_000_000, 250, 10, key="pr_price")
-        cost = c.number_input("تكلفة الوحدة", 0, 10_000_000, 150, 10, key="pr_cost")
+        start = a.number_input("تكلفة البداية (جنيه)", 0, 100_000_000, step=500, key="pr_start")
+        price = b.number_input("سعر الوحدة", 0, 10_000_000, step=10, key="pr_price")
+        cost = c.number_input("تكلفة الوحدة", 0, 10_000_000, step=10, key="pr_cost")
     data = {"path": path, "place": place, "name": name.strip(), "problem": problem.strip(), "idea": idea.strip(), "unique": unique.strip(),
             "markets": markets, "start": start, "price": price, "cost": cost}
     money = creative.economics(start, price, cost)
@@ -140,7 +182,12 @@ def project() -> None:
     a, b = st.columns(2)
     a.download_button("نزّل ملف المشروع", creative.dossier_html(data), "creative_project.html", "text/html", type="primary",
                       icon=":material/download:", width="stretch")
-    b.button("أضفه إلى ملفي المهني", on_click=_keep, args=(name.strip() or options[path]["name"],), width="stretch")
+    title = name.strip() or options[path]["name"]
+    b.button("أضفه إلى ملفي المهني", on_click=_keep, args=(title,), width="stretch")
+    if st.session_state.get("pr_kept") == f"مشروع: {title}":
+        a, b = st.columns([3, 2], vertical_alignment="center")
+        a.success(f"أُضيف «{title}» إلى ملفك المهني.")
+        b.button("افتح ملفي المهني وانسخ الكود", on_click=views.go, args=("passport",), type="primary", width="stretch")
     st.caption("ما تكتبه يبقى في جلستك ولا نحفظه. راجع الملف قبل تقديمه، فالأرقام أرقامك أنت.")
 
 

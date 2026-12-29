@@ -209,8 +209,12 @@ def confidence(job: dict) -> tuple:
     if len(found) > 1:
         return "الأدلة مختلفة", "المصادر لا تتفق على اتجاه واحد، فاقرأها قبل أن تقرر."
     if len(signs) >= 2:
-        who = "جهتان مستقلتان تتفقان" if len(signs) == 2 else f"{len(signs)} جهات مستقلة تتفق"
-        return "دليل قوي", f"{who} على الاتجاه نفسه."
+        reports = len({item["source"] for item in job["evidence"] if item["sign"]})
+        bodies = "جهتين مستقلتين" if len(signs) == 2 else f"{len(signs)} جهات مستقلة"
+        who = "جهتان مستقلتان تتفقان" if reports == len(signs) == 2 else f"{reports} مصادر من {bodies} تتفق"
+        extra = sum(not item["sign"] for item in job["evidence"])  # يصف الوضع الحالي ولا يتوقع اتجاهًا
+        more = {0: "", 1: " ومعهما مصدر إضافي يصف الطلب الحالي."}.get(extra, f" ومعهما {extra} مصادر إضافية تصف الطلب الحالي.")
+        return "دليل قوي", f"{who} على الاتجاه نفسه.{more}"
     return "دليل متوسط", "جهة واحدة موثوقة، ونحتاج مصدرًا ثانيًا للتأكيد."
 
 

@@ -204,6 +204,11 @@ def system() -> None:
                     st.error(str(error))
     else:
         st.info("لتفعيل البريد أضف إلى أسرار Streamlit: SMTP_HOST و SMTP_USER و SMTP_PASSWORD، واختياريًا SMTP_PORT و SMTP_FROM.")
+    ui.section("استبيان التجربة", "file")
+    if views.feedback_url():
+        st.success("رابط الاستبيان يظهر أسفل كل صفحة.")
+    else:
+        st.info("لإظهار «شاركنا رأيك» أضف إلى الأسرار FEEDBACK_FORM_URL برابط Google Form. أسئلة جاهزة في docs/field_trial.md.")
     ui.section("نسخة احتياطية", "layers")
     st.warning("على Streamlit Cloud تُمسح الإعلانات والاشتراكات عند إعادة تشغيل التطبيق أو نشره. نزّل نسخة بعد كل تعديل مهم. "
                "النسخة تحتوي على بيانات من طلبوا الاشتراك، فاحفظها في مكان آمن.")

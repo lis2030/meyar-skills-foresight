@@ -1,5 +1,8 @@
 """فحص فجوة المناهج مقابل مهارات المستقبل، مع تقرير A4."""
+import re
+from base64 import b64encode
 from datetime import date
+from functools import lru_cache
 from html import escape
 
 import config
@@ -71,13 +74,43 @@ def html_document(title: str, body: str, note: str = "", mode: str = "demo", ins
         esco = f'<p dir="ltr">{escape(config.ESCO_ATTRIBUTION)}</p><p>{escape(config.ESCO_MODIFIED_NOTICE)}</p>'
     else:
         esco = f"<p>{escape(config.ESCO_DEMO_FOOTER)}</p>"
-    return f"""<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>{escape(title)}</title>
-<style>@page{{size:A4;margin:16mm}} body{{font-family:Cairo,Tahoma,sans-serif;color:{config.COLORS['navy']};max-width:780px;margin:auto}}
-h1,h2{{color:{config.COLORS['navy']};border-bottom:2px solid {config.COLORS['teal']}}} table{{width:100%;border-collapse:collapse}}
-td,th{{border:1px solid #cbd5e1;padding:5px;text-align:right}} tr{{break-inside:avoid}} footer{{margin-top:24px;font-size:11px;color:#475569}}</style></head>
-<body><h1>{escape(config.BRAND_NAME)} | {escape(title)}</h1><p>{escape(institution.strip() or config.INSTITUTION)} — {date.today().isoformat()}</p>
-{body}<footer><p>{escape(note)}</p><p>{escape(config.ISCED_NOTICE)}</p><p>{escape(notice)}</p>
-{esco}</footer></body></html>"""
+    body = re.sub(r"(\d)–(\d)", "\\1\u2060–\u2060\\2", body)  # لا ينكسر مدى مثل 10–12 على سطرين
+    navy, teal = config.COLORS["navy"], config.COLORS["teal"]
+    return f"""<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>{escape(title)}</title><style>{_fonts()}
+@page {{ size:A4; margin:14mm 15mm 16mm; @bottom-center {{ content:"صفحة " counter(page) " من " counter(pages); font:9pt Cairo,sans-serif; color:#475569; }} }}
+* {{ box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }}
+body {{ font-family:Cairo,Tahoma,Arial,sans-serif; font-size:11pt; line-height:1.65; color:#0B1220; max-width:180mm; margin:auto; padding:0 4mm; }}
+.brandbar {{ display:flex; align-items:center; gap:10px; border-bottom:3px solid {teal}; padding:8px 0; }}
+.brandbar b {{ font-size:19pt; font-weight:800; color:{navy}; line-height:1.3; }} .brandbar span {{ margin-right:auto; font-weight:600; }}
+h1 {{ font-size:19pt; font-weight:800; color:{navy}; margin:12px 0 0; line-height:1.4; }} .for {{ margin:0 0 8px; font-weight:600; color:#334155; }}
+h2 {{ font-size:13.5pt; font-weight:800; color:{navy}; border-inline-start:5px solid {teal}; padding-inline-start:9px; margin:13px 0 4px; line-height:1.4; }}
+h3 {{ font-size:12pt; margin:10px 0 2px; }} h1,h2,h3 {{ break-after:avoid; }} p {{ margin:4px 0; }} ul,ol {{ margin:4px 0; padding-inline-start:22px; }}
+table {{ width:100%; border-collapse:collapse; margin:5px 0; font-size:10.5pt; line-height:1.55; }} th {{ background:#E6F4F1; color:{navy}; font-weight:700; }}
+td,th {{ border:1px solid #94A3B8; padding:5px 8px; text-align:right; vertical-align:top; }} tr,li {{ break-inside:avoid; }} thead {{ display:table-header-group; }}
+a {{ color:#075985; }} .facts {{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:8px 0; }}
+.facts div {{ border:1px solid #94A3B8; border-radius:8px; padding:6px 10px; font-weight:700; line-height:1.5; }} .facts b {{ display:block; font-size:9.5pt; color:#0F766E; }}
+footer {{ margin-top:14px; border-top:1px solid #94A3B8; font-size:9pt; line-height:1.6; color:#334155; break-inside:avoid; }} footer p {{ margin:2px 0; }}
+.print {{ position:fixed; bottom:18px; left:18px; background:{navy}; color:#fff; border:0; border-radius:10px; padding:10px 18px; font:700 12pt Cairo,sans-serif; cursor:pointer; }}
+@media print {{ .print {{ display:none; }} body {{ padding:0; max-width:none; }} a {{ text-decoration:none; }} }}
+@media (max-width:600px) {{ .facts {{ grid-template-columns:repeat(2,1fr); }} }}</style></head>
+<body><div class="brandbar"><b>{escape(config.BRAND_NAME)}</b>{escape(config.BRAND_TAGLINE)}<span dir="ltr">{date.today().isoformat()}</span></div>
+<h1>{escape(title)}</h1><p class="for">{escape(institution.strip() or config.INSTITUTION)}</p>
+{body}<footer>{f"<p>{escape(note)}</p>" if note else ""}<p>{escape(config.ISCED_NOTICE)}</p><p>{escape(notice)}</p>
+{esco}</footer><button class="print" onclick="window.print()">اطبع أو احفظ PDF</button></body></html>"""
+
+
+@lru_cache(maxsize=1)
+def _fonts() -> str:
+    """خط Cairo داخل الملف نفسه (رخصة OFL)، فيُطبع صحيحًا على جهاز بلا إنترنت."""
+    ranges = {"arabic": "U+0600-06FF,U+0750-077F,U+200C-200E,U+2010-2011,U+FB50-FDFF,U+FE70-FEFF", "latin": "U+0000-00FF,U+2000-206F,U+2190-2193"}
+    faces = ""
+    for name, span in ranges.items():
+        file = config.ROOT / "assets" / "fonts" / f"cairo-{name}-wght-normal.woff2"
+        if file.exists():
+            data = b64encode(file.read_bytes()).decode()
+            faces += f"@font-face{{font-family:Cairo;font-weight:200 1000;src:url(data:font/woff2;base64,{data}) format('woff2');unicode-range:{span}}}"
+    return faces
 
 
 def table_html(rows: list) -> str:
@@ -85,7 +118,7 @@ def table_html(rows: list) -> str:
         return "<p>لا يوجد.</p>"
     head = "".join(f"<th>{escape(str(k))}</th>" for k in rows[0])
     body = "".join("<tr>" + "".join(f"<td>{escape('—' if v is None else str(v))}</td>" for v in r.values()) + "</tr>" for r in rows)
-    return f"<table><tr>{head}</tr>{body}</table>"
+    return f"<table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>"
 
 
 def report_html(result: dict, course_name: str, note: str = "", mode: str = "demo",

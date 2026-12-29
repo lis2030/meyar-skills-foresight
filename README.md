@@ -1,4 +1,4 @@
-# نَواة v5 — اعرف وظيفتك القادمة بالدليل
+# نَواة v5.2 — اعرف وظيفتك القادمة بالدليل
 
 منصة عربية تربط ثلاثة أشياء: ما تقوله التقارير العالمية والأبحاث، وإعلانات الوظائف، وما يدرسه الطالب.
 بدأت من دراسة منشورة (عبد المختار، المجلة الدولية لعلوم المكتبات والمعلومات، 13(2)، 2026) جُربت على 156 طالبًا في 20 كلية.
@@ -121,6 +121,12 @@ OPENALEX_API_KEY=... python prep_esco.py --refresh-foresight --scope arab   # أ
 This service uses the ESCO classification of the European Commission.
 
 هذه نسخة معدّلة وموطّنة من ESCO v1.2.1.
+
+## ميزة المحافظات والطباعة والتجربة
+- `engine/places.py`: معلم وحرفة لكل محافظة من الـ 27 بمصدرهما، و25 زاوية توظيف (واحدة لكل مسار). المصدر `None` يظهر للمستخدم «قيد استكمال الرابط الرسمي».
+- كل ملفات الطباعة A4 من اليمين لليسار، وخط Cairo مضمّن فيها (`assets/fonts`، رخصة OFL).
+- `FEEDBACK_FORM_URL` في الأسرار: رابط Google أو Microsoft Forms، ويظهر أسفل كل صفحة. الأسئلة وخطوات التجربة في `docs/field_trial.md`.
+- رابط مباشر لأي صفحة: `?page=school` أو `?page=trial` أو `?page=creative`.
 
 ## بيانات تأثير الذكاء الاصطناعي
 `data/research/ilo_jobs.csv` و`ilo_tasks.csv` مقتبسة من: Gmyrek, P. et al. 2025. *Generative AI and Jobs: A Refined Global Index of Occupational Exposure*. ILO Working Paper 140. Geneva: ILO. © ILO. https://doi.org/10.54394/HETP0387 (CC BY 4.0). التغييرات: تقريب الدرجات، واختصار الأعمدة، وأسماء عربية لكل المهن و215 مهمة.

@@ -8,6 +8,7 @@ from math import ceil
 
 from engine import curriculum_gap
 from engine.paths import PATHS, creative_paths
+from engine.places import ABROAD, PLACES
 
 # المفتاح: (الجهة، العنوان، الرابط، النطاق) بنفس شكل future.SOURCES
 SOURCES = {
@@ -21,9 +22,9 @@ SOURCES = {
                  "%D8%A7%D9%84%D8%AB%D9%82%D8%A7%D9%81%D9%8A%D8%A9/%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D8%B1%D8%A7%D8%AA"
                  "%D9%8A%D8%AC%D9%8A%D8%A9-%D8%A7%D9%84%D9%88%D8%B7%D9%86%D9%8A%D8%A9-%D9%84%D9%84%D8%AD%D8%B1%D9%81-"
                  "%D8%A7%D9%84%D9%8A%D8%AF%D9%88%D9%8A%D8%A9-2025-2030/", "مصر، حتى 2030"),
-    "ip": ("مصراوي، نقلًا عن رئيس الوزراء", "الاستراتيجية الوطنية للملكية الفكرية 2022–2027",
-           "https://www.masrawy.com/news/news_egypt/details/2026/11/16/3079771", "مصر، حتى 2027"),
-    "games": ("Egypt Today", "حجم سوق الألعاب في مصر، سبتمبر 2026",
+    "ip": ("المنظمة العالمية للملكية الفكرية (الويبو)", "نص الاستراتيجية الوطنية للملكية الفكرية في مصر، سبتمبر 2022",
+           "https://www.wipo.int/wipolex/en/legislation/details/22399", "مصر، حتى 2027"),
+    "games": ("Egypt Today، عن تقرير مركز معلومات مجلس الوزراء وتقدير IMARC", "حجم سوق الألعاب في مصر، سبتمبر 2026",
               "https://www.egypttoday.com/Article/1/149654/Egypt-gaming-market-nears-1B-projected-to-hit-1-8B", "مصر، حتى 2034"),
     "unctadeg": ("الأونكتاد", "آفاق الاقتصاد الإبداعي 2024، الفصل الأول",
                  "https://unctad.org/system/files/official-document/ditctsce2024d2_ch01_en.pdf", "مصر، 2020"),
@@ -31,15 +32,14 @@ SOURCES = {
                 "https://euromed-economists.org/wp-content/uploads/2023/07/Policy_paper_CCI_compressed.pdf", "مصر ولبنان وتونس"),
     "saudi": ("Arab News، نقلًا عن وزير الثقافة", "مستهدفات قطاع الثقافة في رؤية السعودية 2030",
               "https://www.arabnews.com/node/2605398/business-economy", "السعودية، حتى 2030"),
-    "saudijobs": ("Arab News", "الاستثمار الثقافي في السعودية: الوظائف والخريجون",
+    "saudijobs": ("Arab News، نقلًا عن وزارة الثقافة", "الاستثمار الثقافي في السعودية: الوظائف والخريجون",
                   "https://www.arabnews.com/node/2622478/amp", "السعودية، حتى 2030"),
     "uae": ("حكومة الإمارات", "الاستراتيجية الوطنية للصناعات الثقافية والإبداعية",
             "https://u.ae/ar/about-the-uae/strategies-initiatives-and-awards/strategies-plans-and-visions/finance-and-economy/"
             "national-strategy-for-the-cultural-and-creative-industries", "الإمارات، حتى 2031"),
     "tunisia": ("باب نت، نقلًا عن رئيسة الحكومة", "مساهمة القطاع الثقافي في الناتج، ميزانية 2027",
                 "https://www.babnet.net/cadredetail-339382.asp", "تونس، 2027"),
-    "unesco25": ("المجلس الدولي للمتاحف الحديثة CIMAM، نقلًا عن اليونسكو", "أول تقرير عالمي عن السياسات الثقافية 2025",
-                 "https://cimam.org/news-archive/unesco-launches-first-global-report-on-cultural-policies/", "العالم"),
+    "unesco25": ("اليونسكو", "التقرير العالمي عن السياسات الثقافية 2025: الثقافة، الهدف الغائب", "https://doi.org/10.58337/REJU6051", "العالم"),
 }
 
 # المفتاح: (النطاق، الاسم، الرقم، ما يعنيه، المصدر، ماذا يعني للمبدع)
@@ -80,34 +80,15 @@ ALIGN = {
     "edu_game_design": "games vision uae", "vr_ar": "vision games saudi uae",
 }
 
-# مدن مبدعة أعلنتها اليونسكو: (المدينة، المجال، الرابط)
-_LIST25 = "https://www.siasat.com/?p=3290391"
-CITIES = {
-    "crafts": [("أسوان", "https://www.egyptindependent.com/?p=2501718"), ("القاهرة", "https://www.egyptindependent.com/?p=2501718"),
-               ("الأحساء", _LIST25), ("الشارقة", "https://www.cis.at/en/?p=18072")],
-    "film": [("الجيزة", "https://cairoscene.com/Buzz/Giza-Joins-UNESCO-Creative-Cities-Network-for-Film")],
-    "design": [("الرياض", _LIST25), ("دبي", "https://www.dailynewsegypt.com/?p=640638")],
-    "literature": [("الطائف", _LIST25), ("السليمانية", "https://www.cis.at/en/?p=18072")],
-    "music": [("الصويرة", "https://academicnewsletter.sufe.edu.cn/info/461374")],
-}
+# مدن مبدعة أعلنتها اليونسكو (المصدر: places.UCCN)
+CITIES = {"crafts": ["أسوان", "القاهرة", "الأحساء", "الشارقة"], "film": ["الجيزة"], "design": ["الرياض", "دبي"], "literature": ["الطائف", "السليمانية"],
+          "music": ["الصويرة"]}
 CITY_FIELDS = {"crafts": "الحرف والفنون الشعبية", "film": "السينما", "design": "التصميم", "literature": "الأدب", "music": "الموسيقى"}
 _CITY = {"crafts": "advertising_pr creative_marketing photography visual_arts digital_art fashion_design", "film": "film_tv animation digital_storytelling",
          "design": "interior_design industrial_design graphic_design fashion_design", "music": "music_audio",
          "literature": "creative_writing interactive_writing digital_publishing"}
 
-# ما يميز المحافظة: من مصدر منشور فقط. الباقي يكتبه صاحب المشروع.
-PLACES = {
-    "أسوان": ("الحرف والفنون الشعبية: مدينة مبدعة في شبكة اليونسكو منذ 2005", "https://www.egyptindependent.com/?p=2501718"),
-    "القاهرة": ("الحرف والفنون الشعبية: مدينة مبدعة في شبكة اليونسكو منذ 2017", "https://www.egyptindependent.com/?p=2501718"),
-    "الجيزة": ("السينما: مدينة مبدعة في شبكة اليونسكو منذ 2025", "https://cairoscene.com/Buzz/Giza-Joins-UNESCO-Creative-Cities-Network-for-Film"),
-    "قنا": ("نسيج الفركة في نقادة، والفخار", "https://akhbarelyom.com/news/newdetails/3574585/1/محافظ-قنا-يتفقد-معرض-المنتجات-الحرفية-وا"),
-    "الفيوم": ("فخار قريتي تونس والنزلة", "https://fjssj.journals.ekb.eg/article_270514_ea86fe350e0e01a3109f5dc0094c5d1c.pdf"),
-    "الأقصر": ("الألباستر والحرف السياحية", "https://bfa.journals.ekb.eg/article_236403_8e1acf768fe5e4778bbd63ee5d95c767.pdf"),
-    "سوهاج": ("نسيج أخميم", "https://www.albayan.ae/sports/2005-07-18-1.90683"),
-}
-GOVERNORATES = ["المنيا", "أسوان", "أسيوط", "الإسكندرية", "الإسماعيلية", "الأقصر", "البحر الأحمر", "البحيرة", "بني سويف", "بورسعيد",
-                "الجيزة", "جنوب سيناء", "الدقهلية", "دمياط", "سوهاج", "السويس", "الشرقية", "شمال سيناء", "الغربية", "الفيوم",
-                "القاهرة", "القليوبية", "قنا", "كفر الشيخ", "مطروح", "المنوفية", "الوادي الجديد", "خارج مصر"]
+GOVERNORATES = ["المنيا", *sorted(p for p in PLACES if p != "المنيا"), ABROAD]
 MARKETS = {"local": ("محافظتي ومصر", "بيع مباشر ومعارض محلية ومتجر رقمي"),
            "arab": ("الدول العربية", "معرض أعمال بالعربية والإنجليزية، وخدمات عن بعد، وشريك محلي في السوق المستهدف"),
            "world": ("العالم", "منصة بيع دولية، ووصف بالإنجليزية، وحساب الشحن والضرائب والترخيص قبل التسعير")}
@@ -156,7 +137,8 @@ def dossier_html(d: dict) -> str:
     listed = lambda items: "<ul>" + "".join(f"<li>{escape(i)}</li>" for i in items) + "</ul>"
     table = curriculum_gap.table_html
     even = f"تحتاج إلى بيع {money['units']:,} وحدة لتعود تكلفة البداية." if money["units"] else "السعر الحالي لا يغطي تكلفة الوحدة. عدّله قبل التقديم."
-    body = (f"<p><b>المجال:</b> {escape(p['name'])} — <b>المكان:</b> {escape(d['place'])}</p>"
+    body = (f'<div class="facts"><div><b>المجال</b>{escape(p["name"])}</div><div><b>المكان</b>{escape(d["place"])}</div>'
+            f'<div><b>تكلفة البداية</b>{number(d["start"])}</div><div><b>نقطة التعادل</b>{f"{money['units']:,} وحدة" if money["units"] else "—"}</div></div>'
             f"<h2>المشكلة</h2><p>{escape(d['problem'] or 'لم تُكتب بعد')}</p><h2>الفكرة</h2><p>{escape(d['idea'] or p['project'])}</p>"
             f"<h2>ما يميز المكان</h2><p>{escape(d['unique'] or 'لم يُكتب بعد')}</p>"
             f"<h2>الجمهور والسوق</h2>{listed([f'{MARKETS[m][0]}: {MARKETS[m][1]}' for m in d['markets']])}"
@@ -169,7 +151,7 @@ def dossier_html(d: dict) -> str:
             + listed(["عدد من قابلتهم من الجمهور وما تغير بسببهم", "عدد المبيعات أو الاتفاقات المكتوبة", "عدد الشباب الذين كسبوا من المشروع"])
             + f"<h2>الحقوق</h2>{listed(RIGHTS)}<h2>تنبيه</h2><p>كتب صاحب المشروع هذا الملف بمساعدة نواة. الربط بالاستراتيجيات اجتهاد من نواة ولا يعني "
               "دعمًا رسميًا، وبند الحقوق ليس استشارة قانونية.</p>")
-    return curriculum_gap.html_document(d["name"] or "ملف مشروع إبداعي", body, mode="evidence", institution="ملف مشروع إبداعي")
+    return curriculum_gap.html_document(d["name"] or "ملف مشروع إبداعي", body, mode="evidence", institution=f"ملف مشروع إبداعي في {p['name']}")
 
 
 def hub_plan(paths: list) -> list:
@@ -188,7 +170,9 @@ def hub_html(institution: str, paths: list) -> str:
                 "مسارات الجامعة": "، ".join(PATHS[p]["name"] for p in paths if k in ALIGN[p].split())} for k in keys]
     projects = [{"المسار": PATHS[p]["name"], "مشروع البداية": PATHS[p]["project"], "جهات مقترحة": PATHS[p]["sponsor"]} for p in paths]
     table = curriculum_gap.table_html
-    body = ("<p>مقترح لتحويل جزء من المكتبة إلى مساحة يصنع فيها الطلاب منتجات إبداعية، اعتمادًا على فكرة الشراكة الثلاثية في دراسة نواة.</p>"
+    body = (f'<div class="facts"><div><b>المؤسسة</b>{escape(institution)}</div><div><b>المسارات</b>{len(paths)}</div>'
+            '<div><b>المدة</b>12 شهرًا</div><div><b>الدفعة الأولى</b>30 طالبًا</div></div>'
+            "<p>مقترح لتحويل جزء من المكتبة إلى مساحة يصنع فيها الطلاب منتجات إبداعية، اعتمادًا على فكرة الشراكة الثلاثية في دراسة نواة.</p>"
             f"<h2>المسارات</h2>{table(projects)}<h2>الأهداف التي يخدمها</h2>{table(aligned)}<h2>خطة السنة الأولى</h2>{table(hub_plan(paths))}"
             "<h2>تنبيه</h2><p>المؤشرات أهداف مقترحة تراجعها الجامعة حسب إمكاناتها، وليست نتائج محققة. الجهات مقترحة ولا توجد اتفاقات قائمة.</p>")
     return curriculum_gap.html_document(f"مختبر الإبداع {date.today().year + 1}", body, mode="evidence", institution=institution)

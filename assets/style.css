@@ -262,8 +262,6 @@
 .bars.tasks > div { grid-template-columns:minmax(0,3fr) minmax(0,2fr) 34px; } .bars.tasks .en { text-align:left; font-size:.9rem; }
 .verdict { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 16px; margin-bottom:14px; line-height:1.9; animation:rise .35s ease-out both; }
 @media (max-width:900px) {
-  .st-key-page [data-testid="stButtonGroup"] > div { flex-wrap:nowrap; overflow-x:auto; padding-bottom:6px; }
-  .st-key-page [data-testid="stButtonGroup"] button { flex:0 0 auto; }
   .ladder div { font-size:.72rem; }
 }
 .st-key-page [data-testid="stButtonGroup"] button { padding-inline:11px; }
@@ -273,3 +271,21 @@
 .hero.studio { background-image:linear-gradient(120deg,#0B1F3A,#123B66,#0D6E6E,#B45309,#0B1F3A); padding-left:36px; min-height:0; }
 .strategy { display:flex; flex-direction:column; gap:4px; } .strategy > b { font-size:1.55rem; font-weight:800; } .strategy a { color:#0369A1; font-weight:700; }
 .strategy small { color:var(--muted); margin-top:auto; } .strategy .move { background:#FFFBEB; border-radius:8px; padding:6px 10px; }
+
+/* ================= الرئيسية والهاتف والاستبيان ================= */
+.jobs.six { grid-template-columns:repeat(3,1fr); }
+.st-key-nav_mobile { display:none; }
+.st-key-spotlight { background:linear-gradient(110deg,#0B1F3A,#0D6E6E 60%,#B45309); border-radius:18px; padding:18px 26px; box-shadow:0 12px 30px rgba(11,31,58,.18); }
+.spot { display:flex; align-items:center; gap:18px; color:#fff; } .spot .ico { color:#FCD34D; flex:none; }
+.spot h2 { color:#fff !important; font-size:1.55rem; font-weight:800; margin:0; padding:0; } .spot p { color:#E2E8F0; margin:2px 0 0; line-height:1.8; }
+.st-key-spotlight .stButton button[kind="primary"] { background:#FCD34D; color:#0B1F3A; border:0; font-weight:800; }
+.st-key-spotlight .stButton button[kind="primary"]:hover { background:#FBBF24; }
+a.feedback { display:block; width:fit-content; margin:26px auto 0; padding:7px 20px; border:1px solid var(--line); border-radius:999px; background:#fff; color:#0369A1; font-weight:700; text-decoration:none; }
+@media (max-width:1100px) { .jobs.six { grid-template-columns:repeat(2,1fr); } }
+@media (max-width:900px) {
+  .st-key-nav_mobile { display:block; position:sticky; top:0; z-index:50; background:#F3F7FA; padding:4px 0 8px; } .st-key-page { display:none; }
+}
+@media (max-width:640px) { .jobs.six { grid-template-columns:1fr; } .st-key-spotlight { padding:16px; } .spot { align-items:flex-start; } }
+.spot .ico { color:#FCD34D !important; stroke:#FCD34D; }
+[data-testid="stExpander"] ul { padding-right:22px; margin:0; line-height:1.9; } [data-testid="stExpander"] li a { color:#0369A1; font-weight:600; }
+.table-wrap td:first-child { white-space:nowrap; } @media (max-width:900px) { .table-wrap td:first-child { white-space:normal; } }

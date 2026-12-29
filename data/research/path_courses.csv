@@ -81,6 +81,9 @@ game_dev,البرمجة,C# Programming for Unity Game Development,https://www.co
 game_dev,البرمجة,Introduction to C# Programming and Unity,https://www.coursera.org/learn/introduction-programming-unity
 game_dev,البرمجة,Creating Cutscenes in Unity,https://www.coursera.org/learn/creating-cutscenes-unity
 game_dev,البرمجة,Control physics with C# in Unity,https://www.coursera.org/learn/controlling-physics-c-sharp-unity
+game_dev,الرسوم المتحركة,Animation for Game Development Using PyGame,https://www.coursera.org/learn/animation-for-game-development-using-pygame
+game_dev,الرسوم المتحركة,Character Setup and Animation,https://www.coursera.org/learn/character-setup-animation
+game_dev,الرسوم المتحركة,Create Animation Transitions in Unity (Intro to Animation 2),https://www.coursera.org/learn/create-animation-transitions-unity
 game_dev,اختبار الألعاب,Game Development Essentials,https://www.udacity.com/course/game-development-essentials--cd12764
 game_dev,اختبار الألعاب,Introduction to Game Development,https://www.coursera.org/learn/game-development
 game_dev,اختبار الألعاب,Game Development for Modern Platforms,https://www.coursera.org/learn/gamedev-platforms
@@ -106,6 +109,7 @@ digital_media,التسويق الرقمي,Digital Marketing Fluency,https://www.
 digital_media,التسويق الرقمي,Digital Marketing Strategy and Planning,https://www.coursera.org/specializations/digital-marketing-strategy-planning
 digital_media,التسويق الرقمي,Digital Marketing Analytics in Practice,https://www.coursera.org/learn/digital-analytics
 digital_media,التسويق الرقمي,Digital Marketing Analytics in Theory,https://www.coursera.org/learn/marketing-analytics
+digital_media,التحرير الرقمي,Mastering Final Cut Pro,https://www.coursera.org/learn/mastering-final-cut-pro
 digital_media,التحليل الرقمي,Marketing Analytics,https://www.udacity.com/course/marketing-analytics-nanodegree--nd028
 digital_media,التحليل الرقمي,Meta Marketing Analytics,https://www.coursera.org/professional-certificates/facebook-marketing-analytics
 digital_media,التحليل الرقمي,Foundations of marketing analytics,https://www.coursera.org/learn/foundations-marketing-analytics
@@ -259,6 +263,9 @@ marketing,تحليل البيانات,Exploratory Data Analysis,https://www.cour
 marketing,تحليل البيانات,Managing Data Analysis,https://www.coursera.org/learn/managing-data-analysis
 marketing,تحليل البيانات,Python Data Analysis,https://www.coursera.org/learn/python-analysis
 marketing,تحليل البيانات,Data Analysis Essentials,https://www.edx.org/course/data-analysis-essentials
+marketing,إدارة الحملات,Create a Google Ads Search Campaign,https://www.coursera.org/learn/create-a-google-ads-search-campaign
+marketing,إدارة الحملات,Google Ads for Beginners,https://www.coursera.org/learn/google-ads-beginner
+marketing,إدارة الحملات,Measure and Optimize Social Media Marketing Campaigns,https://www.coursera.org/learn/measure-and-optimize-social-media-marketing-campaigns
 creative_marketing,تصميم الحملات الإبداعية,Measure and Optimize Social Media Marketing Campaigns,https://www.coursera.org/learn/measure-and-optimize-social-media-marketing-campaigns
 creative_marketing,تصميم الحملات الإبداعية,From Brand to Image: Creating High Impact Campaigns That Tell Brand Stories,https://www.coursera.org/learn/brand-image-high-impact-campaign
 creative_marketing,تصميم الحملات الإبداعية,understanding the campaign components,https://www.coursera.org/learn/understanding-the-campaign-components
@@ -281,6 +288,8 @@ interior_design,تصميم المساحات,Making Architecture,https://www.cour
 interior_design,تصميم المساحات,The Architectural Imagination,https://www.edx.org/course/the-architectural-imagination
 interior_design,تصميم المساحات,Autodesk Certified Professional: Revit for Architectural Design Exam Prep,https://www.coursera.org/learn/autodesk-revit-architectural-design
 interior_design,تصميم المساحات,Roman Architecture,https://www.coursera.org/learn/roman-architecture
+interior_design,تخطيط الأثاث,How to Design a Space-Saving Table Using SketchUp,https://www.coursera.org/learn/introduction-to-product-design
+interior_design,الإضاءة,Product Design: Designing a modern table lamp using SketchUp,https://www.coursera.org/learn/product-design-designing-a-modern-table-lamp-using-sketchup
 interior_design,اختيار المواد,Wood Science: Beyond Building,https://www.coursera.org/learn/wood-science
 interior_design,اختيار المواد,Renewable Energy and Green Building Entrepreneurship,https://www.coursera.org/learn/renewable-energy-entrepreneurship
 interior_design,اختيار المواد,green building assessment certification,https://www.coursera.org/learn/green-building-assessment--certification
@@ -326,6 +335,7 @@ graphic_design,برامج التصميم,Easing the Transition to GIMP for Photo
 graphic_design,برامج التصميم,how create business cards adobe photoshop,https://www.coursera.org/projects/how-create-business-cards-adobe-photoshop
 graphic_design,برامج التصميم,how create high quality flyer adobe photoshop,https://www.coursera.org/projects/how-create-high-quality-flyer-adobe-photoshop
 graphic_design,نظرية الألوان,Graphic Elements of Design: Color Theory and Image Formats,https://www.coursera.org/learn/graphic-elements-design
+graphic_design,التحرير الرقمي,Principles of Photo Composition and Digital Image Post-Production,https://www.coursera.org/learn/photo-composition
 graphic_design,التصميم,Design Thinking,https://www.coursera.org/specializations/uva-darden-design-thinking
 graphic_design,التصميم,Interaction Design,https://www.coursera.org/specializations/interaction-design
 graphic_design,التصميم,Design Patterns,https://www.coursera.org/learn/design-patterns
@@ -338,6 +348,9 @@ photography,تقنيات التصوير,Photography Basics and Beyond: From Smar
 photography,تحرير الصور,Easing the Transition to GIMP for Photoshop Users,https://www.coursera.org/learn/transition-to-gimp-for-photoshop-users
 photography,تحرير الصور,how create business cards adobe photoshop,https://www.coursera.org/projects/how-create-business-cards-adobe-photoshop
 photography,تحرير الصور,how create high quality flyer adobe photoshop,https://www.coursera.org/projects/how-create-high-quality-flyer-adobe-photoshop
+photography,الإضاءة,"Cameras, Exposure, and Photography",https://www.coursera.org/learn/exposure-photography
+photography,تركيب الصورة,Elements of Design and Composition,https://www.udacity.com/course/elements-of-design-and-composition--cd12756
+photography,تركيب الصورة,Principles of Photo Composition and Digital Image Post-Production,https://www.coursera.org/learn/photo-composition
 photography,معالجة الصور الرقمية,Introduction to Computer Vision and Image Processing,https://www.coursera.org/learn/introduction-computer-vision-watson-opencv
 photography,معالجة الصور الرقمية,introduction image processing,https://www.coursera.org/learn/introduction-image-processing
 photography,معالجة الصور الرقمية,automating image processing,https://www.coursera.org/learn/automating-image-processing
@@ -463,6 +476,7 @@ chemistry,التحليل الكيميائي,From Fossil Resources to Biomass: A 
 chemistry,التحليل الكيميائي,Science & Cooking: From Haute Cuisine to Soft Matter Science (chemistry),https://www.edx.org/course/science-cooking-from-haute-cuisine-to-soft-matter
 chemistry,الكيمياء الفيزيائية,general chemistry,https://www.coursera.org/learn/general-chemistry
 chemistry,الكيمياء الفيزيائية,material chemistry and sustainable building,https://www.coursera.org/learn/material-chemistry-and-sustainable-building
+chemistry,الأبحاث المخبرية,Introduction to Molecular Spectroscopy,https://www.coursera.org/learn/spectroscopy
 interactive_writing,كتابة المحتوى التفاعلي,Writing for Social Justice,https://www.edx.org/course/writing-for-social-justice
 interactive_writing,تصميم السيناريوهات,user experience create a storyboard using storyboarder,https://www.coursera.org/projects/user-experience-create-a-storyboard-using-storyboarder
 interactive_writing,تصميم السيناريوهات,"Online Games: Literature, New Media, and Narrative",https://www.coursera.org/learn/interactive-media-gaming
@@ -515,6 +529,7 @@ animation,تصميم الشخصيات,Building Interactive 3D Characters and Soc
 animation,تصميم الشخصيات,Fundamentals of the Chinese character writing. Part 2,https://www.coursera.org/learn/chinese-character-writing-2
 animation,تصميم الشخصيات,Fundamentals of the Chinese character writing (Part 1),https://www.coursera.org/learn/chinese-character-writing
 animation,برامج الرسوم المتحركة,vfx with adobe after effects from novice to expert,https://www.coursera.org/learn/vfx-with-adobe-after-effects-from-novice-to-expert
+animation,تحرير الفيديو,Mastering Final Cut Pro,https://www.coursera.org/learn/mastering-final-cut-pro
 ai,تعلم الآلة,Machine Learning,https://www.coursera.org/specializations/machine-learning
 ai,تعلم الآلة,IBM Machine Learning,https://www.coursera.org/professional-certificates/ibm-machine-learning
 ai,تعلم الآلة,Machine Learning: Classification,https://www.coursera.org/learn/ml-classification
@@ -695,6 +710,7 @@ digital_storytelling,السرد الرقمي,Storytelling in the Workplace,https
 digital_storytelling,السرد الرقمي,The Art of Visual Storytelling,https://www.coursera.org/specializations/the-art-of-visual-storytelling
 digital_storytelling,السرد الرقمي,Presentation skills: Speechwriting and Storytelling,https://www.coursera.org/learn/speechwriting
 digital_storytelling,السرد الرقمي,Creating Dashboards and Storytelling with Tableau,https://www.coursera.org/learn/dataviz-dashboards
+digital_storytelling,تحرير الفيديو,Mastering Final Cut Pro,https://www.coursera.org/learn/mastering-final-cut-pro
 digital_storytelling,التصوير,Aerial Photography with UAV,https://www.coursera.org/learn/aerial-photography-with-uav
 digital_storytelling,التصوير,"Cameras, Exposure, and Photography",https://www.coursera.org/learn/exposure-photography
 digital_storytelling,التصوير,"Photography Techniques: Light, Content, and Sharing",https://www.coursera.org/learn/photography-techniques
@@ -955,6 +971,7 @@ software_eng,هندسة البرمجيات,Applied Software Engineering Fundamen
 software_eng,هندسة البرمجيات,Introduction to Software Engineering,https://www.coursera.org/learn/introduction-to-software-engineering
 software_eng,هندسة البرمجيات,IBM DevOps and Software Engineering,https://www.coursera.org/professional-certificates/devops-and-software-engineering
 software_eng,هندسة البرمجيات,Mastering the Software Engineering Interview,https://www.coursera.org/learn/cs-tech-interview
+multimedia,تحرير الفيديو,Mastering Final Cut Pro,https://www.coursera.org/learn/mastering-final-cut-pro
 multimedia,تصميم الصوت,Music Production,https://www.coursera.org/specializations/music-production
 multimedia,تصميم الصوت,Electronic Music Production,https://www.coursera.org/specializations/electronic-music-production
 multimedia,تصميم الصوت,The Business of Music Production,https://www.coursera.org/specializations/business-music-production
