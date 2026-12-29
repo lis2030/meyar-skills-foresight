@@ -231,7 +231,7 @@
 @keyframes drift { from { background-position:0% 50%; } to { background-position:100% 50%; } }
 @keyframes fill { from { width:0; } }
 .hero.live { background:linear-gradient(120deg,#0B1F3A,#10325A,#0D6E6E,#123B66,#0B1F3A); background-size:300% 100%;
-  animation:drift 18s ease-in-out infinite alternate; padding:26px 36px; min-height:150px; padding-left:220px; display:flex; align-items:center; }
+  animation:drift 18s ease-in-out infinite alternate; padding:26px 36px; min-height:150px; padding-left:220px; display:flex; flex-direction:column; justify-content:center; }
 .hero .orbit { position:absolute; left:36px; top:calc(50% - 66px); width:132px; height:132px; }
 .job, .door, .stat, .level, .plan, .answer { animation:rise .5s ease-out both; transition:transform .2s, box-shadow .2s; }
 .jobs > :nth-child(3n+2), .stats > :nth-child(2), .levels > :nth-child(2) { animation-delay:.08s; }
