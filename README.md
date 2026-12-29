@@ -1,4 +1,4 @@
-# نَواة v4 — اعرف وظيفتك القادمة بالدليل
+# نَواة v5 — اعرف وظيفتك القادمة بالدليل
 
 منصة عربية تربط ثلاثة أشياء: ما تقوله التقارير العالمية والأبحاث، وإعلانات الوظائف، وما يدرسه الطالب.
 بدأت من دراسة منشورة (عبد المختار، المجلة الدولية لعلوم المكتبات والمعلومات، 13(2)، 2026) جُربت على 156 طالبًا في 20 كلية.
@@ -11,6 +11,9 @@
 | وظائف 2030 | 25 وظيفة، ولكل حكم مصدر يمكن فتحه وقوة دليل محسوبة من عدد الجهات المستقلة (`engine/future.py`) |
 | الصناعات الإبداعية | 25 مسارًا إبداعيًا من الدراسة، ومشروع بداية، وفكرة الشراكة الثلاثية (`engine/paths.py`) |
 | طريقي | المهارات الموجودة والناقصة، والدورات، وخطة للطباعة (51 مسارًا) |
+| المهن والذكاء الاصطناعي | 427 مهنة و3,265 مهمة من مؤشر منظمة العمل الدولية 2025 (`engine/exposure.py`، `careers.py`) |
+| جرّب مهنة | 8 مهن، 3 مواقف لكل مهنة ومهمة حقيقية (`engine/trials.py`) |
+| جوازي | مهارات وخبرات وأعمال في كود يحمله الطالب، بلا حساب ولا حفظ على الخادم (`engine/passport.py`) |
 | وظائف متاحة | الإعلانات التي نشرتها الإدارة، وبجانب كل منها اتجاه الوظيفة |
 | الاشتراكات | طلب اشتراك، ودخول المؤسسات بكود، وفحص برنامج كامل بملف واحد (`engine/program.py`) |
 | للجامعات | فحص توصيف المقرر، والأولوية حسب الوظائف الصاعدة |
@@ -118,3 +121,10 @@ OPENALEX_API_KEY=... python prep_esco.py --refresh-foresight --scope arab   # أ
 This service uses the ESCO classification of the European Commission.
 
 هذه نسخة معدّلة وموطّنة من ESCO v1.2.1.
+
+## بيانات تأثير الذكاء الاصطناعي
+`data/research/ilo_jobs.csv` و`ilo_tasks.csv` مقتبسة من: Gmyrek, P. et al. 2025. *Generative AI and Jobs: A Refined Global Index of Occupational Exposure*. ILO Working Paper 140. Geneva: ILO. © ILO. https://doi.org/10.54394/HETP0387 (CC BY 4.0). التغييرات: تقريب الدرجات، واختصار الأعمدة، وأسماء عربية لكل المهن و215 مهمة.
+
+*This is an adaptation and partial translation of a copyrighted work of the International Labour Organization (ILO). It has not been prepared, reviewed or endorsed by the ILO and should not be considered an official ILO adaptation or translation. The ILO disclaims all responsibility for its content and accuracy.*
+
+لإعادة البناء: `python prep_exposure.py Final_Scores_ISCO08_Gmyrek_et_al_2025.xlsx`

@@ -11,13 +11,13 @@ import config
 import prep_esco
 import prep_research
 import views
-from engine import foresight_radar, future, horizon, jobs_sheet, mailer, paths, program, research, store
+from engine import exposure, foresight_radar, future, horizon, jobs_sheet, mailer, passport, paths, program, research, store, trials
 from engine.catalog import FUTURE_SKILLS
 from tests.test_engines import _app, _login
 from tests.test_v2 import KEY, _Counts, _page
 
 PASSWORD = "s3cret-سر"
-PUBLIC = ["home", "school", "future", "creative", "path", "board", "plans", "university", "evidence"]
+PUBLIC = ["home", "school", "future", "creative", "path", "board", "plans", "university", "evidence", "ai", "trial", "passport"]
 
 
 def _open(page, password=None):
@@ -484,3 +484,101 @@ def test_college_comparison():
     app = _open("school")
     next(s for s in app.selectbox if s.key == "other_college").select("arts").run()
     assert not app.exception and "وظائف تتغير أو تتراجع" in _page(app)
+
+
+# ---------- المهن والذكاء الاصطناعي، وجرّب مهنة، وجوازي ----------
+def test_exposure_data_is_complete_and_matches_the_published_counts():
+    table = exposure.table()
+    assert len(table) == 427 and table["ar"].is_unique and not table["ar"].str.contains("[A-Za-z]").any()
+    assert exposure.counts() == [231, 84, 17, 44, 38, 13]  # عدد المهن في كل مستوى حسب الملف الأصلي
+    assert exposure.get(4132)["score"] == 0.70 and exposure.get(4132)["level"] == 5  # الأعلى في ورقة العمل 140
+    every = [t for c in table["code"] for t in exposure.tasks(c)]
+    assert len(every) == 3265 and not any("‚" in t["en"] or "Ä" in t["en"] for t in every)
+
+
+def test_every_curated_job_has_a_translated_nearest_occupation():
+    assert set(exposure.NEAREST) == set(future.JOBS)
+    for code in exposure.NEAREST.values():
+        assert sum(bool(t["ar"]) for t in exposure.tasks(code)) >= 5
+
+
+def test_nearby_occupations_are_always_less_exposed():
+    for code in exposure.table()["code"]:
+        assert all(n["level"] < exposure.get(code)["level"] and n["code"] // 10 == code // 10 for n in exposure.nearby(code))
+
+
+def test_trials_have_one_professional_answer_each():
+    for key, trial in trials.TRIALS.items():
+        assert key in future.JOBS and len(trial["steps"]) == 3 and trial["task"]
+        assert all([o[1] for o in options].count(2) == 1 and all(o[2] for o in options) for _, options in trial["steps"])
+    places = {[o[1] for o in options].index(2) for t in trials.TRIALS.values() for _, options in t["steps"]}
+    assert places == {0, 1, 2}  # الإجابة الأفضل ليست في مكان ثابت
+
+
+def test_trial_reveals_step_by_step_and_reaches_the_passport():
+    app = _open("trial")
+    assert len(app.radio) == 1
+    for n, (_, options) in enumerate(trials.TRIALS["bigdata"]["steps"]):
+        app.radio[n].set_value([o[1] for o in options].index(2)).run()
+    assert not app.exception and "3 من 3" in _page(app)
+    app.session_state["feel_bigdata"] = 2
+    app.run()
+    assert app.session_state["passport"]["trials"] == {"bigdata": 2}
+
+
+def test_passport_code_round_trip_and_hostile_codes():
+    import base64
+    import zlib
+
+    data = {**passport.empty(), "name": "أحمد", "skills": ["تحليل البيانات"], "done": ["talk", "job"], "trials": {"ux": 2},
+            "proofs": [{"title": "مشروع", "link": "https://a.com"}, {"title": "سيئ", "link": "javascript:alert(1)"}]}
+    back = passport.unpack("  " + passport.pack(data) + "\n")
+    assert back["name"] == "أحمد" and back["done"] == ["talk", "job"] and back["proofs"][1]["link"] == ""
+    wrap = lambda raw: passport.PREFIX + base64.urlsafe_b64encode(zlib.compress(raw)).decode()
+    bomb, deep = wrap(b" " * 5_000_000), wrap(b"[" * 50_000)
+    for bad in ("", None, "x", passport.pack(data)[:-9], passport.PREFIX + "***", wrap(b"[]"), wrap(b"\xff"), bomb, deep):
+        with pytest.raises(ValueError):
+            passport.unpack(bad)
+    odd = passport.unpack(wrap(b'{"name":5,"skills":[1,"a","a"],"done":["x"],"proofs":["z"],"trials":{"ux":true,"ai":9}}'))
+    assert odd == {**passport.empty(), "skills": ["a"]}
+
+
+def test_passport_keeps_answers_between_pages_and_opens_from_code():
+    app = _open("passport")
+    next(c for c in app.checkbox if c.key == "pp_visit").check().run()
+    next(t for t in app.text_input if t.key == "pp_name").input("<b>منى</b>").run()
+    app.session_state["page"] = "home"
+    app.run()
+    app.session_state["page"] = "passport"
+    app.run()
+    assert next(c for c in app.checkbox if c.key == "pp_visit").value and "1 / 5" in _page(app)
+    code = passport.pack(app.session_state["passport"])
+    other = _open("passport")
+    other.text_area[0].input(code)
+    next(b for b in other.button if b.label == "افتح الجواز").click().run()
+    assert not other.exception and other.session_state["passport"]["done"] == ["visit"]
+    assert next(t for t in other.text_input if t.key == "pp_name").value == "<b>منى</b>"
+    import careers
+
+    page = careers.passport_html(other.session_state["passport"])
+    assert "<b>منى" not in page and "لم تتحقق منها نواة" in page
+    assert "منى" not in _page(_open("passport"))  # لا ينتقل بين الجلسات
+
+
+def test_program_report_includes_graduate_outlook_with_attribution():
+    result = program.analyze(pd.DataFrame({"المقرر": ["أ"], "الوصف": ["تحليل البيانات"]}), "0322", {})
+    page = program.report_html(result, "x", "y", [program.career(2622)])
+    assert "أخصائي مكتبات ومعلومات" in page and "CC BY 4.0" in page
+    assert "مستقبل مهن الخريجين" not in program.report_html(result, "x", "y")
+
+
+def test_exposure_build_rejects_incomplete_data():
+    import prep_exposure
+
+    raw = pd.DataFrame({"ISCO_08": [1], "Title": ["T"], "taskID": [1], "Task_ISCO": ["t;"], "score_2025": [0.5],
+                        "mean_score_2025": [0.5], "potential25": ["Not Exposed"]})
+    jobs, work = prep_exposure.build(raw, {1: "ا"}, {(1, 1): "م"})
+    assert jobs["level"][0] == 0 and work["en"][0] == "t"
+    for titles, tasks, score in (({}, {}, 0.5), ({1: "ا"}, {(1, 9): "م"}, 0.5), ({1: "ا"}, {}, 1.5)):
+        with pytest.raises(ValueError):
+            prep_exposure.build(raw.assign(score_2025=score), titles, tasks)

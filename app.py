@@ -4,6 +4,7 @@ from html import escape
 import streamlit as st
 
 import auth
+import careers
 import config
 import ui
 import views
@@ -19,12 +20,15 @@ PAGES = {
     "home": ("الرئيسية", views.home),
     "school": ("بعد الثانوية", views.after_school),
     "future": ("وظائف 2030", views.future_jobs),
+    "ai": ("المهن والذكاء الاصطناعي", careers.ai_jobs),
+    "trial": ("جرّب مهنة", careers.try_job),
     "creative": ("الصناعات الإبداعية", views.creative),
     "path": ("طريقي", views.my_path),
+    "passport": ("جوازي", careers.my_passport),
     "board": ("وظائف متاحة", views.board),
     "university": ("للجامعات", views.university),
     "plans": ("الاشتراكات", views.plans),
-    "evidence": ("البحث والأدلة", views.evidence),
+    "evidence": ("الأدلة", views.evidence),
 }
 if IS_ADMIN:
     import admin

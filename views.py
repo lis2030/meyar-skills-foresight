@@ -8,7 +8,7 @@ import streamlit as st
 
 import config
 import ui
-from engine import curriculum_gap, future, horizon, isced, jobs_sheet, mailer, paths, program, research, store
+from engine import curriculum_gap, exposure, future, horizon, isced, jobs_sheet, mailer, paths, program, research, store
 from engine.catalog import COURSE_EXAMPLES, FUTURE_SKILLS
 from engine.excel_exporter import safe_cell
 
@@ -20,7 +20,7 @@ STUDY = {
 }
 
 
-ICONS = {"school": "cap", "path": "route", "board": "bag", "university": "building"}
+ICONS = {"ai": "radar", "trial": "layers", "passport": "file", "school": "cap", "path": "route", "board": "bag", "university": "building"}
 
 
 def go(page: str, **state) -> None:
@@ -46,8 +46,11 @@ def job_card(job: dict, full: bool = True) -> str:
         return f'<div class="job {tone}">{head}<small>{escape(job["evidence"][0]["text"])}</small></div>'
     move = f'<p class="move"><b>البديل الأذكى:</b> {escape(job["move"])}</p>' if job["move"] else ""
     skills = "".join(ui.pill(s, "info") for s in job["skills"])
+    near = exposure.get(exposure.NEAREST[next(k for k, j in future.JOBS.items() if j is job)])
+    ai = (f'<p><b>تأثير الذكاء الاصطناعي على مهامها:</b> {exposure.LEVELS[near["level"]][0]} '
+          f'<small>(أقرب مهنة في مؤشر منظمة العمل الدولية: {escape(near["ar"])})</small></p>')
     return (f'<div class="job {tone}">{head}<div class="job-label">لماذا نقول ذلك؟</div>{evidence_html(job)}'
-            f'<div class="strength"><b>{strength}:</b> {escape(why)}</div>{move}'
+            f'<div class="strength"><b>{strength}:</b> {escape(why)}</div>{ai}{move}'
             f'<div class="job-label">تعلّم</div><div class="chips">{skills}</div>'
             f'<a class="more" href="{escape(research.scholar_link(job["query"]))}" target="_blank" rel="noopener">'
             f'أبحاث علمية عن هذه الوظيفة</a></div>')
@@ -78,10 +81,11 @@ def home() -> None:
              ("طالب جامعي أو خريج", "اكتب ما تجيده، وخذ مهارات ودورات ومشروعًا تبدأ به.", "ابنِ طريقي", "path"),
              ("أبحث عن وظيفة أو تدريب", "إعلانات بجانب كل منها: هل هذه الوظيفة تكبر أم تتراجع؟", "شاهد الوظائف", "board"),
              ("أنا جامعة", "الصق توصيف المقرر، واعرف ما ينقصه وما يجب حذفه، مع تقرير للطباعة.", "افحص مقررًا", "university")]
-    for column, (name, text, button, page) in zip(st.columns(4), doors):
-        with column:
-            ui.html(f'<div class="door">{ui.icon(ICONS[page], 34)}<h3>{name}</h3><p>{text}</p></div>')
-            st.button(button, key=f"door_{page}", on_click=go, args=(page,), width="stretch", type="primary")
+    show_doors(doors, "primary")
+    title("اكتشف نفسك قبل أن تختار", "")
+    show_doors([("المهن والذكاء الاصطناعي", "427 مهنة: أي مهامها يقدر عليها الذكاء الاصطناعي، وأيها يبقى لك.", "ابحث عن مهنتك", "ai"),
+                ("جرّب مهنة", "3 مواقف من يوم عمل حقيقي، وتعرف كيف يفكر المحترف.", "جرّب في 5 دقائق", "trial"),
+                ("جوازي", "مهاراتك وتجاربك وأعمالك في ملف واحد تحمله معك.", "ابدأ جوازك", "passport")], "secondary")
 
     title("ماذا يحدث للوظائف حتى 2030؟", "أمثلة من القائمة الكاملة")
     top = [future.JOBS[k] for k in ("bigdata", "ux", "solar", "graphic", "dataentry", "translator")]
@@ -93,6 +97,13 @@ def home() -> None:
     ui.html('<div class="stats">' + stat("156", "طالبًا جربوا النسخة الأولى") + stat("20", "كلية في جامعة المنيا")
             + stat("91.7%", "قيّموها «ممتاز» أو «ممتاز جدًا»") + stat("86.6%", "أوصوا بتعميمها على مكتبات أخرى") + "</div>")
     st.button("اقرأ عن البحث والأدلة", on_click=go, args=("evidence",))
+
+
+def show_doors(doors: list, kind: str) -> None:
+    for column, (name, text, button, page) in zip(st.columns(len(doors)), doors):
+        with column:
+            ui.html(f'<div class="door">{ui.icon(ICONS[page], 34)}<h3>{name}</h3><p>{text}</p></div>')
+            st.button(button, key=f"door_{page}", on_click=go, args=(page,), width="stretch", type=kind)
 
 
 # ---------- بعد الثانوية ----------
@@ -401,6 +412,10 @@ def my_path() -> None:
     page = plan_html(path, result, plan, int(hours))
     st.download_button("نزّل خطتي للطباعة", page, "my_path.html", "text/html", icon=":material/download:")
     mail_box("plan", "خطتي من نواة", [("my_path.html", page), ("nawa_guide.html", guide_html(date.today().year + 1))])
+    if owned:
+        import careers  # هنا لتجنب استيراد دائري
+
+        st.button("احفظ مهاراتي في جوازي", on_click=careers.keep_skills, args=(owned,))
     course_search(frames)
     st.caption("الدورات من بيانات الدراسة ومطابقتها بالمهارات آلية مع مراجعة يدوية للمسارات الإبداعية. قد يتغير رابط أو سعر "
                "دورة على المنصة الأصلية.")
@@ -557,7 +572,7 @@ def subscriber_tools(field: str) -> None:
     sub = store.current(st.session_state.get("subscriber"))
     if not sub or sub["plan"] == "employer":
         ui.html('<div class="card pad lock"><p>ارفع كل مقررات البرنامج في ملف واحد، واعرف المهارات التي لا يغطيها أي مقرر، '
-                'والمقررات التي بها محتوى قديم، مع تقرير باسم مؤسستك.</p></div>')
+                'والمقررات التي بها محتوى قديم، وتأثير الذكاء الاصطناعي على مهن خريجيك، مع تقرير باسم مؤسستك.</p></div>')
         st.button("اشترك أو أدخل كود الدخول", on_click=go, args=("plans",))
         return
     st.caption(f"مرحبًا {sub['institution']}. اشتراككم سارٍ حتى {sub['expires']}. الملف يُقرأ في جلستك ولا يُحفظ.")
@@ -576,7 +591,16 @@ def subscriber_tools(field: str) -> None:
                ui.render_kpi_card("مقررات بها محتوى قديم", str(result["old"]), "تحتاج تحديثًا", "warn"))
     ui.table(["مهارة غائبة", "وظائف صاعدة تحتاجها", "الأولوية"], [
         [escape(m["المهارة"]), escape(m["مطلوبة في"]), ui.pill(m["الأولوية"], ui.PRIORITY_TONE[m["الأولوية"]])] for m in result["missing"]])
-    page = program.report_html(result, name, sub["institution"])
+    ui.section("مستقبل خريجي البرنامج", "radar")
+    names = exposure.table()["ar"]
+    codes = st.multiselect("في أي مهن يعمل خريجوكم؟", list(names.index), format_func=names.get, max_selections=8, key="grad_jobs",
+                           placeholder="اختر حتى 8 مهن")
+    outlook = [program.career(c) for c in codes]
+    if outlook:
+        ui.table(["المهنة", "تأثير الذكاء الاصطناعي", "ما الذي يجب أن يتغير في التدريس؟"], [
+            [escape(o["المهنة"]), ui.pill(o["تأثير الذكاء الاصطناعي"], "warn"), escape(o["توصية للتدريس"])] for o in outlook])
+        st.caption(exposure.ATTRIBUTION)
+    page = program.report_html(result, name, sub["institution"], outlook)
     st.download_button("نزّل تقرير البرنامج", page, "program_report.html", "text/html", type="primary", icon=":material/download:")
     mail_box("program", "تقرير البرنامج من نواة", [("program_report.html", page)])
 

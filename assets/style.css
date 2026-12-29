@@ -254,3 +254,17 @@
 .lock { border-style:dashed; } .empty { text-align:center; padding:34px; }
 @media (max-width:900px) { .hero.live { padding:22px; } .hero .orbit { opacity:.22; left:-40px; } }
 @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
+
+/* ================= المهن وجرّب مهنة وجوازي ================= */
+.ladder { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; margin:10px 0; }
+.ladder div { text-align:center; color:var(--muted); font-size:.88rem; } .ladder i { display:block; height:14px; border-radius:6px; margin-bottom:4px; }
+.ladder .on { color:var(--navy); font-weight:800; } .ladder .on i { height:22px; margin-top:-8px; outline:3px solid var(--navy); outline-offset:2px; }
+.bars.tasks > div { grid-template-columns:minmax(0,3fr) minmax(0,2fr) 34px; } .bars.tasks .en { text-align:left; font-size:.9rem; }
+.verdict { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 16px; margin-bottom:14px; line-height:1.9; animation:rise .35s ease-out both; }
+@media (max-width:900px) {
+  .st-key-page [data-testid="stButtonGroup"] > div { flex-wrap:nowrap; overflow-x:auto; padding-bottom:6px; }
+  .st-key-page [data-testid="stButtonGroup"] button { flex:0 0 auto; }
+  .ladder div { font-size:.72rem; }
+}
+.st-key-page [data-testid="stButtonGroup"] button { padding-inline:11px; }
+.card.pad ol, .card.pad ul { padding-right:22px; margin:6px 0; } .bars b { white-space:nowrap; } .door { min-height:180px; }

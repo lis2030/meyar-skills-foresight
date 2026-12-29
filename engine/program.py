@@ -3,7 +3,7 @@ from html import escape
 
 import pandas as pd
 
-from engine import curriculum_gap, isced
+from engine import curriculum_gap, exposure, isced
 from engine.common import normalize_ar
 from engine.jobs_sheet import SheetError
 
@@ -42,13 +42,25 @@ def analyze(frame: pd.DataFrame, field: str, demand: dict) -> dict:
             "old": sum(c["محتوى قديم"] != "—" for c in courses), "total": len(courses)}
 
 
-def report_html(result: dict, program: str, institution: str) -> str:
+TEACH = ["تدريب عملي في موقع العمل، والأداة للأعمال الورقية فقط.", "تدريب عملي، مع مدخل قصير لاستخدام الأداة.",
+         "علّم الطلاب إنجاز المهام القابلة للأتمتة بالأداة.", "نصف التقييم على مهام الحكم والتواصل، لا التنفيذ وحده.",
+         "قيّم مراجعة عمل الأداة واكتشاف أخطائها، لا إنتاج العمل فقط.", "أعد تصميم البرنامج: تخصص دقيق أو إدارة أو خدمة عملاء."]
+
+
+def career(code: int) -> dict:
+    job = exposure.get(code)
+    return {"المهنة": job["ar"], "تأثير الذكاء الاصطناعي": exposure.LEVELS[job["level"]][0], "توصية للتدريس": TEACH[job["level"]]}
+
+
+def report_html(result: dict, program: str, institution: str, careers=()) -> str:
     table = curriculum_gap.table_html
     urgent = [m["المهارة"] for m in result["missing"] if m["الأولوية"] == "عالية"]
     body = (f"<p><b>البرنامج:</b> {escape(program or 'غير مسمى')} — <b>المجال:</b> {escape(result['field_label'])}</p>"
             f"<h2>الخلاصة</h2><p>تغطي {result['total']} مقررًا نسبة <b>{result['coverage']}%</b> من مهارات المجال. "
             f"مقررات بها محتوى قديم: {result['old']}. مهارات عاجلة ناقصة: {escape('، '.join(urgent) or 'لا يوجد')}.</p>"
             f"<h2>مهارات لا يغطيها أي مقرر</h2>{table(result['missing'])}<h2>المهارات المغطاة وأين</h2>{table(result['covered'])}"
-            f"<h2>المقررات</h2>{table(result['courses'])}<h2>إقرار</h2><p>فحص آلي بالكلمات المفتاحية يساعد لجنة البرنامج، "
+            f"<h2>المقررات</h2>{table(result['courses'])}"
+            + (f"<h2>مستقبل مهن الخريجين</h2>{table(list(careers))}<p>{escape(exposure.ATTRIBUTION)} توصيات التدريس من إعداد نواة.</p>" if careers else "")
+            + "<h2>إقرار</h2><p>فحص آلي بالكلمات المفتاحية يساعد لجنة البرنامج، "
             "ولا يغني عن مراجعة القسم العلمي.</p>")
     return curriculum_gap.html_document("تقرير مواءمة البرنامج", body, mode="evidence", institution=institution)
