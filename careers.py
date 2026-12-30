@@ -1,0 +1,228 @@
+"""صفحات الزوار الجديدة: تأثير الذكاء الاصطناعي، وجرّب مهنة، وملفي المهني."""
+from html import escape
+
+import plotly.graph_objects as go
+import streamlit as st
+
+import ui
+import views
+from engine import curriculum_gap, exposure, future, passport, paths, trials
+
+FEEL = {0: "لا تناسبني", 1: "محتار", 2: "أحببتها"}
+
+
+# ---------- تأثير الذكاء الاصطناعي ----------
+@st.cache_resource
+def treemap() -> go.Figure:
+    frame = exposure.table()
+    ids = [f"f{n}" for n in exposure.FAMILIES] + [str(c) for c in frame["code"]]
+    fig = go.Figure(go.Treemap(
+        ids=ids, labels=[*exposure.FAMILIES.values(), *frame["ar"]],
+        parents=[""] * len(exposure.FAMILIES) + [f"f{c // 1000}" for c in frame["code"]],
+        values=[0] * len(exposure.FAMILIES) + [1] * len(frame),
+        marker=dict(colors=["#E8EEF4"] * len(exposure.FAMILIES) + [exposure.LEVELS[v][3] for v in frame["level"]],
+                    line=dict(width=1, color="#fff")),
+        customdata=[""] * len(exposure.FAMILIES) + [f"التأثير: {exposure.LEVELS[v][0]}" for v in frame["level"]],
+        hovertemplate="<b>%{label}</b><br>%{customdata}<extra></extra>", tiling=dict(pad=2), textfont=dict(size=13)))
+    fig.update_layout(height=620, margin=dict(l=0, r=0, t=4, b=0), font=dict(family=ui.FONT), uniformtext=dict(minsize=10, mode="hide"), paper_bgcolor="rgba(0,0,0,0)")
+    return fig
+
+
+def ladder(level: int) -> str:
+    return '<div class="ladder">' + "".join(
+        f'<div class="{"on" if i == level else ""}"><i style="background:{color}"></i><span>{word}</span></div>'
+        for i, (word, _, _, color) in enumerate(exposure.LEVELS)) + "</div>"
+
+
+def task_bars(items: list) -> str:
+    out = ""
+    for t in items:
+        name = f'<span>{escape(t["ar"])}</span>' if t["ar"] else f'<span dir="ltr" class="en">{escape(t["en"])}</span>'
+        out += f'<div>{name}<i><em style="width:{100 * t["score"]:.0f}%"></em></i><b>{100 * t["score"]:.0f}</b></div>'
+    return f'<div class="bars tasks">{out}</div>'
+
+
+def ai_jobs() -> None:
+    views.title("تأثير الذكاء الاصطناعي", "427 مهنة: أي مهامها تقدر عليها الأداة، وأيها يبقى لك. الأرقام من منظمة العمل الدولية.")
+    st.caption(f"هذه الصفحة عن المهام داخل المهنة، لا عن الطلب عليها. اتجاه الطلب في «وظائف 2030»، وله أدلة عن {len(future.JOBS)} وظيفة.")
+    counts = exposure.counts()
+    ui.html('<div class="stats">' + views.stat(str(counts[0]), "مهنة من 427 تأثرها ضعيف جدًا", "ilo")
+            + views.stat(str(counts[5]), "مهنة فقط في أعلى مستوى تأثير", "ilo")
+            + views.stat("19%", "فجوة توظيف الشباب (22–25) في المهن الأكثر تأثرًا مقارنة بأقرانهم", "stanford")
+            + views.stat("لا فجوة", "مماثلة عند أصحاب الخبرة في المهن نفسها", "stanford") + "</div>")
+    ui.html('<div class="explain"><span><b>الخلاصة:</b> الخطر الأكبر على المبتدئ الذي ينفذ فقط. الخبرة العملية قد تحميك، فابدأ جمعها أثناء الدراسة. '
+            'دراسة ستانفورد تصف ما حدث على بيانات أمريكية غالبًا، ولا تثبت أن الذكاء الاصطناعي هو السبب.</span></div>')
+    frame = exposure.table()
+    code = st.selectbox("ابحث عن مهنة (اكتب أول حروفها)", list(frame["code"]), key="ai_code", index=list(frame["code"]).index(2622),
+                        format_func=lambda c: frame.at[c, "ar"])
+    job = exposure.get(code)
+    word, meaning, advice, _ = exposure.LEVELS[job["level"]]
+    items = exposure.tasks(code)
+    ui.html(f'<div class="card pad"><h3>{escape(job["ar"])}</h3><p><b>تأثير الذكاء الاصطناعي: {word}.</b> {meaning}</p>{ladder(job["level"])}'
+            f'<p class="move"><b>ماذا تفعل؟</b> {advice}</p></div>')
+    left, right = st.columns([3, 2], gap="large")
+    with left:
+        ui.section("مهام المهنة: من الأقرب للأداة إلى الأقرب لك", "layers")
+        arabic = [t for t in items if t["ar"]]
+        ui.html(task_bars(arabic or items))
+        st.caption("الرقم من 100: كم من المهمة يمكن للأداة أن تنجزه تقنيًا، وليس احتمال فقدان الوظيفة."
+                   + (" نعرض أبرز المهام." if arabic and len(arabic) < len(items) else "")
+                   + ("" if arabic else " وصف مهام هذه المهنة متاح بالإنجليزية فقط الآن."))
+    with right:
+        ui.section("مهن قريبة أقل تأثرًا", "route")
+        near = exposure.nearby(code)
+        if near:
+            for n in near:
+                st.button(f"{n['ar']} · {exposure.LEVELS[n['level']][0]}", key=f"near_{n['code']}", width="stretch",
+                          on_click=views.go, args=("ai",), kwargs={"ai_code": n["code"]})
+        else:
+            st.caption("لا توجد مهنة أقل تأثرًا في التخصص الدقيق نفسه. جرّب عائلة أخرى من الخريطة.")
+        linked = [future.JOBS[k] for k, c in exposure.NEAREST.items() if c == code]
+        if linked:
+            ui.section("واتجاه الطلب عليها", "radar")
+            views.cards([views.job_card(j, full=False) for j in linked])
+            st.caption("تأثير كبير لا يعني طلبًا أقل: مهنة قد تتغير مهامها ويزيد الطلب عليها معًا.")
+    views.title("خريطة المهن كلها", "كل مربع مهنة، وكلما غمق اللون زاد التأثير. اضغط عائلة لتكبيرها.")
+    ui.html(ladder(-1))
+    st.plotly_chart(treemap(), width="stretch", config={"displayModeBar": False}, key="ai_map")
+    st.caption("مساحات المربعات متساوية، ولا تعبر عن عدد العاملين. " + exposure.ATTRIBUTION)
+
+
+# ---------- جرّب مهنة ----------
+def try_job() -> None:
+    views.title("جرّب مهنة", "عش 3 مواقف من يوم عمل حقيقي في 5 دقائق، ثم قرر: هل هذا يناسبني؟")
+    key = st.segmented_control("اختر المهنة", list(trials.TRIALS), default="bigdata", key="trial",
+                               format_func=lambda k: future.JOBS[k]["name"]) or "bigdata"
+    trial, answers = trials.TRIALS[key], []
+    ui.html(f'<div class="answer up"><small>أنت الآن</small><b>{escape(future.JOBS[key]["name"])}</b><span>{escape(trial["scene"])}</span></div>')
+    for n, (question, options) in enumerate(trial["steps"]):
+        choice = st.radio(f"**الموقف {n + 1}:** {question}", range(len(options)), index=None, key=f"trial_{key}_{n}",
+                          format_func=lambda i, o=options: o[i][0])
+        answers.append(choice)
+        if choice is None:
+            st.caption("اختر لتعرف رأي المحترفين وتنتقل إلى الموقف التالي." if n < 2 else "اختر لترى النتيجة.")
+            return
+        _, grade, why = options[choice]
+        best = next(o[0] for o in options if o[1] == 2)
+        tone, word = {2: ("up", "قرار محترف"), 1: ("warn", "قرار مقبول"), 0: ("down", "فكر مرة أخرى")}[grade]
+        ui.html(f'<div class="verdict">{ui.pill(word, tone)} {escape(why)}'
+                + ("" if grade == 2 else f'<br><b>الأقرب للمحترفين:</b> {escape(best)}') + "</div>")
+    ui.html(f'<div class="card pad idea"><h3>{trials.score(key, answers)} من 3 قرارات تشبه قرارات المحترفين</h3>'
+            f'<p><b>الآن جرّبها في الواقع:</b> {escape(trial["task"])}</p></div>')
+    feel = st.segmented_control("هل استمتعت؟ هذا أهم من النتيجة", list(FEEL), format_func=FEEL.get, key=f"feel_{key}")
+    if feel is not None:
+        book()["trials"][key] = feel
+        st.success("سُجلت في ملفك المهني.")
+    left, right = st.columns(2)
+    left.button("افتح ملفي المهني", on_click=views.go, args=("passport",), type="primary", width="stretch")
+    right.button("شاهد أدلة هذه الوظيفة", on_click=views.go, args=("future",),
+                 kwargs={"job_search": future.JOBS[key]["name"], "verdict": "all"}, width="stretch")
+    st.caption("مواقف تعليمية مبسطة أعددناها، وليست اختبار قدرات أو توظيف.")
+
+
+# ---------- ملفي المهني ----------
+def book() -> dict:
+    return st.session_state.setdefault("passport", passport.empty())
+
+
+def _load(code_key: str) -> None:
+    try:
+        st.session_state["passport"] = passport.unpack(st.session_state[code_key])
+    except ValueError as error:
+        st.session_state["passport_error"] = str(error)
+        return
+    for key in [k for k in st.session_state if str(k).startswith("pp_")]:
+        del st.session_state[key]
+
+
+def _add_proof() -> None:
+    title, link = st.session_state["pp_title"].strip(), st.session_state["pp_link"].strip()
+    if not title or (link and not passport.safe_link(link)):
+        st.session_state["passport_error"] = "اكتب عنوانًا، والرابط يبدأ بـ https:// أو اتركه فارغًا."
+        return
+    book()["proofs"] = passport.clean({"proofs": [*book()["proofs"], {"title": title, "link": link}]})["proofs"]
+    st.session_state.update(pp_title="", pp_link="")
+
+
+def keep_skills(skills: list) -> None:
+    """يضيف مهارات صفحة «طريقي» إلى الملف المهني."""
+    mine = book()
+    mine["skills"] = passport.clean({"skills": [*mine["skills"], *skills]})["skills"]
+    st.session_state.pop("pp_skills", None)
+    views.go("passport")
+
+
+def my_passport() -> None:
+    mine = book()
+    views.title("ملفي المهني", "مهاراتك وتجاربك وأعمالك في مكان واحد. يبقى معك أنت: لا حساب، ولا نحفظ شيئًا عندنا.")
+    error = st.session_state.pop("passport_error", "")
+    if error:
+        st.error(error)
+    left, right = st.columns([3, 2], gap="large")
+    with left:
+        a, b = st.columns(2)
+        mine["name"] = a.text_input("الاسم (اختياري)", mine["name"], max_chars=80, key="pp_name")
+        mine["goal"] = b.text_input("المهنة التي أريدها", mine["goal"], max_chars=80, key="pp_goal")
+        known = sorted({s for p in paths.PATHS.values() for s in p["skills"]} | set(mine["skills"]))
+        mine["skills"] = st.multiselect("مهاراتي", known, default=mine["skills"], key="pp_skills", accept_new_options=True,
+                                        placeholder="اختر أو اكتب مهارة")
+        ui.section("ماذا فعلت حتى الآن؟", "cap")
+        done = []
+        for group, name in passport.GROUPS.items():
+            ui.html(f'<div class="job-label">{name}</div>')
+            done += [k for k, (g, text, _) in passport.STEPS.items()
+                     if g == group and st.checkbox(text, value=k in mine["done"], key=f"pp_{k}")]
+        mine["done"] = done
+        ui.section("أعمال تثبت مهاراتي", "file")
+        for n, proof in enumerate(mine["proofs"]):
+            text, button = st.columns([5, 1], vertical_alignment="center")
+            text.text(proof["title"] + (f"\n{proof['link']}" if proof["link"] else ""))
+            if button.button("احذف", key=f"pp_del_{n}"):
+                mine["proofs"].pop(n)
+                st.rerun()
+        with st.form("proof", border=False):
+            a, b = st.columns(2)
+            a.text_input("عنوان العمل", placeholder="مثال: تحليل مصروف شهر", max_chars=120, key="pp_title")
+            b.text_input("الرابط (اختياري)", placeholder="https://", max_chars=900, key="pp_link")
+            st.form_submit_button("أضف العمل", on_click=_add_proof)
+    with right:
+        ready = passport.readiness(mine)
+        ui.section("استعدادك المهني", "radar")
+        ui.html('<div class="bars">' + "".join(
+            f'<div><span>{passport.GROUPS[g]}</span><i><em style="width:{100 * a / b:.0f}%"></em></i><b dir="ltr">{a} / {b}</b></div>'
+            for g, (a, b) in ready.items()) + "</div>")
+        st.caption("مبني على عوامل وجدت أبحاث OECD أنها مرتبطة بفرص عمل أفضل في الكبر. الارتباط ليس ضمانًا.")
+        steps = passport.next_steps(mine)
+        if steps:
+            ui.html('<div class="card pad idea"><h3>خطواتك القادمة</h3><ol>' + "".join(
+                f"<li>{escape(passport.STEPS[k][2])}</li>" for k in steps) + "</ol></div>")
+        if mine["trials"]:
+            ui.html('<div class="card pad"><h3>مهن جربتها</h3>' + "".join(
+                f'<p>{escape(future.JOBS[k]["name"])}: {FEEL[v]}</p>' for k, v in mine["trials"].items() if k in future.JOBS) + "</div>")
+        st.button("جرّب مهنة", on_click=views.go, args=("trial",), width="stretch")
+        with st.expander("8 أسئلة لشخص يعمل في المجال"):
+            ui.html("<ol>" + "".join(f"<li>{escape(q)}</li>" for q in passport.QUESTIONS) + "</ol>")
+    ui.section("احفظ ملفك", "layers")
+    st.download_button("نزّل الملف للطباعة أو الإرسال", passport_html(mine), "nawa_passport.html", "text/html", type="primary",
+                       icon=":material/download:")
+    a, b = st.columns(2, gap="large")
+    with a:
+        st.caption("كود ملفك: انسخه واحتفظ به لتكمل لاحقًا من أي جهاز. من يملك الكود يرى ما فيه.")
+        st.code(passport.pack(mine), language=None, wrap_lines=True)
+    with b:
+        st.text_area("عندي كود سابق", key="pass_code", height=100, max_chars=12000)
+        st.button("افتح الملف", on_click=_load, args=("pass_code",))
+
+
+def passport_html(data: dict) -> str:
+    data = passport.clean(data)
+    listed = lambda items: "<ul>" + "".join(f"<li>{i}</li>" for i in items) + "</ul>" if items else "<p>—</p>"
+    proof = lambda p: f'<a href="{escape(p["link"])}">{escape(p["title"])}</a>' if p["link"] else escape(p["title"])
+    ready = passport.readiness(data)
+    body = (f"<p><b>الاسم:</b> {escape(data['name'] or '—')} — <b>المهنة المستهدفة:</b> {escape(data['goal'] or '—')}</p>"
+            f"<h2>المهارات</h2>{listed([escape(s) for s in data['skills']])}<h2>أعمال</h2>{listed([proof(p) for p in data['proofs']])}"
+            f"<h2>الاستعداد المهني</h2>{listed([f'{passport.GROUPS[g]}: {a} من {b}' for g, (a, b) in ready.items()])}"
+            f"<h2>خبرات</h2>{listed([escape(passport.STEPS[k][1]) for k in data['done']])}<h2>مهن جربها على نواة</h2>"
+            + listed([f"{escape(future.JOBS[k]['name'])}: {FEEL[v]}" for k, v in data["trials"].items() if k in future.JOBS])
+            + "<h2>تنبيه</h2><p>معلومات كتبها صاحب الملف بنفسه، ولم تتحقق منها نواة.</p>")
+    return curriculum_gap.html_document("الملف المهني", body, mode="evidence")

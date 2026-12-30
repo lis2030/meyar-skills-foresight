@@ -1,0 +1,428 @@
+code,ar,en,score,level
+1111,عضو مجلس تشريعي,Legislators,0.31,0
+1112,مسؤول حكومي كبير,Senior Government Officials,0.38,1
+1113,عمدة أو زعيم محلي,Traditional Chiefs and Heads of Villages,0.23,0
+1114,مسؤول كبير في نقابة أو جمعية,Senior Officials of Special-interest Organizations,0.37,1
+1120,مدير عام ورئيس تنفيذي,Managing Directors and Chief Executives,0.38,1
+1211,مدير مالي,Finance Managers,0.37,1
+1212,مدير موارد بشرية,Human Resource Managers,0.36,1
+1213,مدير تخطيط وسياسات,Policy and Planning Managers,0.36,0
+1219,مدير خدمات إدارية (تخصصات أخرى),Business Services and Administration Managers Not Elsewhere Classified,0.42,3
+1221,مدير مبيعات وتسويق,Sales and Marketing Managers,0.41,3
+1222,مدير إعلان وعلاقات عامة,Advertising and Public Relations Managers,0.39,1
+1223,مدير بحث وتطوير,Research and Development Managers,0.4,1
+1311,مدير إنتاج زراعي,Agricultural and Forestry Production Managers,0.27,1
+1312,مدير إنتاج سمكي,Aquaculture and Fisheries Production Managers,0.22,0
+1321,مدير مصنع,Manufacturing Managers,0.38,1
+1322,مدير منجم,Mining Managers,0.35,1
+1323,مدير مشروعات إنشاء,Construction Managers,0.34,1
+1324,مدير توريد وتوزيع,"Supply, Distribution and Related Managers",0.38,1
+1330,مدير خدمات تقنية المعلومات,Information and Communications Technology Service Managers,0.44,3
+1341,مدير حضانة,Child Care Service Managers,0.3,1
+1342,مدير خدمات صحية,Health Service Managers,0.36,1
+1343,مدير دار مسنين,Aged Care Service Managers,0.34,1
+1344,مدير خدمات اجتماعية,Social Welfare Managers,0.37,1
+1345,مدير مدرسة أو مؤسسة تعليمية,Education Managers,0.36,1
+1346,مدير فرع بنك أو تأمين,Financial and Insurance Services Branch managers,0.47,3
+1349,مدير خدمات مهنية (تخصصات أخرى),Professional Services Managers Not Elsewhere Classified,0.38,1
+1411,مدير فندق,Hotel Managers,0.37,2
+1412,مدير مطعم,Restaurant Managers,0.36,1
+1420,مدير متجر أو تجارة جملة,Retail and Wholesale Trade Managers,0.44,3
+1431,مدير مركز رياضي أو ثقافي,"Sports, Recreation and Cultural Centre Managers",0.32,1
+2111,فيزيائي وفلكي,Physicists and Astronomers,0.38,2
+2112,أخصائي أرصاد جوية,Meteorologists,0.54,4
+2113,كيميائي,Chemists,0.39,1
+2114,جيولوجي وجيوفيزيائي,Geologists and geophysicists,0.36,1
+2120,إحصائي ورياضي وخبير اكتواري,"Mathematicians, Actuaries and Statisticians",0.56,4
+2131,عالم أحياء ونبات وحيوان,"Biologists, Botanists, Zoologists and Related Professionals",0.4,3
+2132,مرشد زراعي وسمكي,"Farming, Forestry and Fisheries Advisers",0.29,0
+2133,أخصائي حماية البيئة,Environmental Protection Professionals,0.38,1
+2141,مهندس صناعي وإنتاج,Industrial and Production Engineers,0.37,1
+2142,مهندس مدني,Civil Engineers,0.3,0
+2143,مهندس بيئة,Environmental Engineers,0.38,1
+2144,مهندس ميكانيكا,Mechanical Engineers,0.32,0
+2145,مهندس كيميائي,Chemical Engineers,0.35,1
+2146,مهندس تعدين وفلزات,"Mining Engineers, Metallurgists and Related Professionals",0.29,0
+2149,مهندس (تخصصات أخرى),Engineering Professionals Not Elsewhere Classified,0.3,0
+2151,مهندس كهرباء,Electrical Engineers,0.31,0
+2152,مهندس إلكترونيات,Electronics Engineers,0.42,3
+2153,مهندس اتصالات,Telecommunications Engineers,0.48,3
+2161,مهندس معماري,Building Architects,0.37,1
+2162,مهندس تنسيق مواقع وحدائق,Landscape Architects,0.37,1
+2163,مصمم منتجات وأزياء,Product and Garment Designers,0.35,1
+2164,مخطط مدن ومرور,Town and Traffic Planners,0.41,1
+2165,مساح وراسم خرائط,Cartographers and Surveyors,0.44,3
+2166,مصمم جرافيك ووسائط متعددة,Graphic and Multimedia Designers,0.49,3
+2211,طبيب ممارس عام,Generalist Medical Practitioners,0.29,0
+2212,طبيب أخصائي,Specialist Medical Practitioners,0.27,0
+2221,أخصائي تمريض,Nursing Professionals,0.25,0
+2222,أخصائية توليد,Midwifery Professionals,0.3,1
+2230,أخصائي طب تقليدي وتكميلي,Traditional and Complementary Medicine Professionals,0.32,1
+2240,ممارس طبي مساعد,Paramedical Practitioners,0.23,0
+2250,طبيب بيطري,Veterinarians,0.14,0
+2261,طبيب أسنان,Dentists,0.15,0
+2262,صيدلي,Pharmacists,0.33,1
+2263,أخصائي صحة بيئية ومهنية,Environmental and Occupational Health and Hygiene Professionals,0.28,0
+2264,أخصائي علاج طبيعي,Physiotherapists,0.28,1
+2265,أخصائي تغذية,Dieticians and Nutritionists,0.41,1
+2266,أخصائي سمع وتخاطب,Audiologists and Speech Therapists,0.24,0
+2267,أخصائي بصريات,Optometrists and Ophthalmic Opticians,0.24,0
+2269,أخصائي صحي (تخصصات أخرى),Health Professionals Not Elsewhere Classified,0.2,0
+2310,أستاذ جامعي,University and Higher Education Teachers,0.37,1
+2320,معلم تعليم فني,Vocational Education Teachers,0.35,1
+2330,معلم ثانوي,Secondary Education Teachers,0.3,0
+2341,معلم ابتدائي,Primary School Teachers,0.26,0
+2342,معلمة رياض أطفال,Early Childhood Educators,0.21,0
+2351,أخصائي مناهج وطرق تدريس,Education Methods Specialists,0.39,2
+2352,معلم تربية خاصة,Special Needs Teachers,0.28,0
+2353,معلم لغات,Other Language Teachers,0.34,1
+2354,معلم موسيقى,Other Music Teachers,0.35,1
+2355,معلم فنون,Other Arts Teachers,0.35,1
+2356,مدرب تقنية معلومات,Information Technology Trainers,0.47,3
+2359,معلم ومدرس خصوصي (تخصصات أخرى),Teaching Professionals Not Elsewhere Classified,0.33,1
+2411,محاسب,Accountants,0.51,4
+2412,مستشار مالي واستثماري,Financial and Investment Advisers,0.57,4
+2413,محلل مالي,Financial Analysts,0.62,5
+2421,محلل إدارة وتنظيم,Management and Organization Analysts,0.46,3
+2422,أخصائي سياسات عامة,Policy Administration Professionals,0.42,1
+2423,أخصائي توظيف وإرشاد مهني,Personnel and Careers Professionals,0.45,3
+2424,أخصائي تدريب وتطوير,Training and Staff Development Professionals,0.41,3
+2431,أخصائي إعلان وتسويق,Advertising and Marketing Professionals,0.55,4
+2432,أخصائي علاقات عامة,Public Relations Professionals,0.43,3
+2433,مندوب مبيعات طبية وفنية,Technical and Medical Sales Professionals (excluding ICT),0.5,4
+2434,أخصائي مبيعات تقنية,Information and Communications Technology Sales Professionals,0.51,4
+2511,محلل نظم,Systems Analysts,0.49,3
+2512,مطور برمجيات,Software Developers,0.53,4
+2513,مطور ويب ووسائط متعددة,Web and Multimedia Developers,0.6,5
+2514,مبرمج تطبيقات,Applications Programmers,0.57,4
+2519,مطور ومختبر برمجيات (تخصصات أخرى),Software and Applications Developers and Analysts Not Elsewhere Classified,0.55,4
+2521,مصمم ومدير قواعد بيانات,Database Designers and Administrators,0.57,4
+2522,مدير أنظمة حاسب,Systems Aministrators,0.57,4
+2523,أخصائي شبكات,Computer Network Professionals,0.52,4
+2529,أخصائي أمن بيانات وشبكات (تخصصات أخرى),Database and Network Professionals Not Elsewhere Classified,0.49,3
+2611,محام,Lawyers,0.36,1
+2612,قاض,Judges,0.31,0
+2619,أخصائي قانوني (تخصصات أخرى),Legal Professionals Not Elsewhere Classified,0.37,1
+2621,أخصائي أرشيف وأمين متحف,Archivists and Curators,0.47,3
+2622,أخصائي مكتبات ومعلومات,Librarians and Related Information Professionals,0.55,4
+2631,اقتصادي,Economists,0.55,4
+2632,باحث اجتماع وأنثروبولوجيا,"Sociologists, Anthropologists and Related Professionals",0.48,3
+2633,مؤرخ وباحث فلسفة وسياسة,"Philosophers, Historians and Political Scientists",0.47,3
+2634,أخصائي نفسي,Psychologists,0.39,2
+2635,أخصائي اجتماعي وإرشاد,Social Work and Counselling Professionals,0.28,0
+2636,رجل دين,Religious Professionals,0.17,0
+2641,مؤلف وكاتب,Authors and Related Writers,0.55,4
+2642,صحفي,Journalists,0.54,4
+2643,مترجم ولغوي,"Translators, Interpreters and Other Linguists",0.59,4
+2651,فنان تشكيلي,Visual Artists,0.21,0
+2652,موسيقي ومغن وملحن,"Musicians, Singers and Composers",0.28,0
+2653,راقص ومصمم رقصات,Dancers and Choreographers,0.19,0
+2654,مخرج ومنتج أفلام ومسرح,"Film, Stage and Related Directors and Producers",0.37,1
+2655,ممثل,Actors,0.31,1
+2656,مذيع,"Announcers on Radio, Television and Other Media",0.47,3
+2659,فنان استعراضي (تخصصات أخرى),Creative and Performing Artists Not Elsewhere Classified,0.13,0
+3111,فني معامل كيمياء وفيزياء,Chemical and Physical Science Technicians,0.26,0
+3112,فني هندسة مدنية,Civil Engineering Technicians,0.28,0
+3113,فني هندسة كهربائية,Electrical Engineering Technicians,0.27,0
+3114,فني هندسة إلكترونية,Electronics Engineering Technicians,0.38,1
+3115,فني هندسة ميكانيكية,Mechanical Engineering Technicians,0.26,0
+3116,فني هندسة كيميائية,Chemical Engineering Technicians,0.32,0
+3117,فني تعدين وفلزات,Mining and metallurgical technicians,0.28,0
+3118,رسام هندسي,Draughtspersons,0.35,1
+3119,فني هندسة وعلوم (تخصصات أخرى),Physical and Engineering Science Technicians Not Elsewhere Classified,0.26,0
+3121,مشرف تعدين,Mining Supervisors,0.29,0
+3122,مشرف إنتاج صناعي,Manufacturing Supervisors,0.35,1
+3123,مشرف إنشاءات,Construction Supervisors,0.28,0
+3131,مشغل محطة كهرباء,Power Production Plant Operators,0.28,0
+3132,مشغل محطة مياه ومعالجة,Incinerator and Water Treatment Plant Operators,0.27,0
+3133,مراقب مصنع كيماويات,Chemical Processing Plant Controllers,0.29,0
+3134,مشغل مصفاة بترول وغاز,Petroleum and Natural Gas Refining Plant Operators,0.29,0
+3135,مراقب إنتاج معادن,Metal Production Process Controllers,0.31,1
+3141,فني علوم حياة,Life Science Technicians (excluding Medical),0.38,2
+3142,فني زراعي,Agricultural Technicians,0.26,0
+3143,فني غابات,Forestry Technicians,0.21,0
+3151,مهندس سفينة,Ships' Engineers,0.23,0
+3152,ضابط ملاحة ومرشد بحري,Ships' Deck Officers and Pilots,0.29,0
+3153,طيار,Aircraft Pilots and Related Associate Professionals,0.27,0
+3154,مراقب جوي,Air Traffic Controllers,0.31,1
+3155,فني سلامة ملاحة جوية,Air Traffic Safety Electronics Technicians,0.34,1
+3211,فني أشعة وأجهزة علاجية,Medical Imaging and Therapeutic Equipment Technicians,0.22,0
+3212,فني تحاليل طبية,Medical and Pathology Laboratory Technicians,0.31,1
+3213,فني صيدلة,Pharmaceutical Technicians and Assistants,0.3,1
+3214,فني أطراف وتركيبات أسنان,Medical and Dental Prosthetic Technicians,0.18,0
+3221,مساعد تمريض,Nursing Associate Professionals,0.22,1
+3222,مساعدة توليد,Midwifery Associate Professionals,0.2,0
+3230,مساعد طب تقليدي وتكميلي,Traditional and Complementary Medicine Associate Professionals,0.19,0
+3240,مساعد بيطري,Veterinary Technicians and Assistants,0.14,0
+3251,مساعد طبيب أسنان,Dental Assistants and Therapists,0.16,0
+3252,فني سجلات ومعلومات صحية,Medical Records and Health Information Technicians,0.52,4
+3253,عامل صحة مجتمعية,Community Health Workers,0.22,0
+3254,فني نظارات,Dispensing Opticians,0.24,0
+3255,فني علاج طبيعي,Physiotherapy Technicians and Assistants,0.17,0
+3256,مساعد طبي,Medical Assistants,0.35,2
+3257,مفتش صحة بيئية ومهنية,Environmental and Occupational Health Inspectors and Associates,0.24,0
+3258,مسعف,Ambulance Workers,0.22,0
+3259,فني صحي (تخصصات أخرى),Health Associate Professionals Not Elsewhere Classified,0.3,1
+3311,وسيط أوراق مالية,Securities and Finance Dealers and Brokers,0.63,5
+3312,مسؤول ائتمان وقروض,Credit and Loans Officers,0.6,5
+3313,مساعد محاسب,Accounting Associate Professionals,0.49,3
+3314,مساعد إحصائي ورياضي,"Statistical, Mathematical and Related Associate Professionals",0.57,4
+3315,مثمن ومقدر خسائر,Valuers and Loss Assessors,0.45,3
+3321,مندوب تأمين,Insurance Representatives,0.53,4
+3322,مندوب مبيعات تجارية,Commercial Sales Representatives,0.49,3
+3323,مسؤول مشتريات,Buyers,0.39,1
+3324,وسيط تجاري,Trade Brokers,0.44,3
+3331,مستخلص جمركي وشحن,Clearing and Forwarding Aents,0.57,4
+3332,منظم مؤتمرات وفعاليات,Conference and Event Planners,0.48,3
+3333,وكيل توظيف,Employment agents and contractors,0.39,1
+3334,وسيط ومدير عقارات,Real Estate Agents and Property Managers,0.35,1
+3339,وكيل خدمات أعمال (تخصصات أخرى),Business Services Agents Not Elsewhere Classified,0.44,3
+3341,مشرف مكتب,Office Supervisors,0.43,3
+3342,سكرتير قانوني,Legal Secretaries,0.55,4
+3343,سكرتير تنفيذي,Administrative and Executive Secretaries,0.54,4
+3344,سكرتير طبي,Medical Secretaries,0.53,4
+3351,مفتش جمارك وحدود,Customs and Border Inspectors,0.32,1
+3352,مأمور ضرائب,Government Tax and Excise Officials,0.49,3
+3353,موظف تأمينات ومعاشات,Government Social Benefits Officials,0.45,3
+3354,موظف تراخيص,Government Licensing Officials,0.43,3
+3355,ضابط مباحث,Police Inspectors and Detectives,0.23,0
+3359,مفتش حكومي (تخصصات أخرى),Government Regulatory AssociatePprofessionals Not Elsewhere Classified,0.36,1
+3411,مساعد قانوني,Legal and Related Associate Professionals,0.39,2
+3412,مساعد خدمة اجتماعية,Social Work Associate Professionals,0.33,1
+3413,مساعد شؤون دينية,Religious Associate Professionals,0.12,0
+3421,لاعب رياضي محترف,Athletes and Sports Players,0.23,0
+3422,مدرب وحكم رياضي,"Sports Coaches, Instructors and Officials",0.37,1
+3423,مدرب لياقة وترفيه,Fitness and Recreation Instructors and Programme Leaders,0.25,0
+3431,مصور فوتوغرافي,Photographers,0.39,2
+3432,مصمم ديكور داخلي,Interior Designers and Decorators,0.37,1
+3433,فني معارض ومتاحف ومكتبات,"Gallery, Museum and Library Technicians",0.37,2
+3434,رئيس طهاة,Chefs,0.25,0
+3511,فني تشغيل نظم معلومات,Information and Communications Technology Operations Technicians,0.43,3
+3512,فني دعم تقني,Information and Communications Technology User Support Technicians,0.47,3
+3513,فني شبكات وأنظمة,Computer Network and Systems Technicians,0.43,3
+3514,فني مواقع ويب,Web Technicians,0.53,4
+3521,فني بث وصوت وصورة,Broadcasting and Audio-visual Technicians,0.35,1
+3522,فني اتصالات,Telecommunications Engineering Technicians,0.45,1
+4110,كاتب إداري,General Office Clerks,0.6,5
+4120,سكرتير,Secretaries (general),0.58,4
+4131,كاتب على الحاسب,Typists and Word Processing Operators,0.65,5
+4132,مدخل بيانات,Data Entry Clerks,0.7,5
+4211,صراف بنك,Bank Tellers and Related Clerks,0.58,4
+4212,موظف ألعاب ومراهنات,"Bookmakers, Croupiers and Related Gaming Workers",0.45,3
+4213,موظف رهونات وإقراض,Pawnbrokers and Money-lenders,0.48,3
+4214,محصل ديون,Debt Collectors and Related Workers,0.43,3
+4221,موظف حجز وسفر,Travel Consultants and Clerks,0.56,4
+4222,موظف معلومات بمركز اتصال,Contact Centre Information Clerks,0.58,4
+4223,عامل سنترال,Telephone Switchboard Operators,0.54,4
+4224,موظف استقبال فندق,Hotel Receptionists,0.51,4
+4225,موظف استعلامات,Inquiry Clerks,0.57,4
+4226,موظف استقبال,Receptionists (general),0.57,4
+4227,باحث استطلاعات رأي,Survey and Market Research Interviewers,0.55,4
+4229,موظف خدمة عملاء (تخصصات أخرى),Client Information Workers Not Elsewhere Classified,0.42,3
+4311,كاتب حسابات,Accounting and Bookkeeping Clerks,0.64,5
+4312,كاتب إحصاء وتأمين,"Statistical, Finance and Insurance Clerks",0.64,5
+4313,كاتب مرتبات,Payroll Clerks,0.61,5
+4321,أمين مخزن,Stock Clerks,0.37,1
+4322,كاتب إنتاج,Production Clerks,0.44,3
+4323,كاتب نقل,Transport Clerks,0.5,4
+4411,كاتب مكتبة,Library Clerks,0.46,3
+4412,موظف بريد وساعي,Mail Carriers and Sorting Clerks,0.41,3
+4413,مصحح لغوي ومرمز بيانات,"Coding, Proofreading and Related Clerks",0.51,4
+4414,كاتب عمومي,Scribes and Related Workers,0.58,4
+4415,كاتب حفظ ونسخ,Filing and Copying Clerks,0.37,2
+4416,كاتب شؤون عاملين,Personnel Clerks,0.6,5
+4419,موظف دعم مكتبي (تخصصات أخرى),Clerical Support Workers Not Elsewhere Classified,0.63,5
+5111,مضيف سفر وطيران,Travel Attendants and Travel Stewards,0.22,0
+5112,محصل تذاكر نقل,Transport Conductors,0.25,1
+5113,مرشد سياحي,Travel Guides,0.32,1
+5120,طباخ,Cooks,0.18,0
+5131,نادل,Waiters,0.28,1
+5132,عامل بار,Bartenders,0.26,0
+5141,مصفف شعر,Hairdressers,0.17,0
+5142,أخصائي تجميل,Beauticians and Related Workers,0.18,0
+5151,مشرف نظافة وتدبير فندقي,"Cleaning and Housekeeping Supervisors in Offices, Hotels and Other Establishments",0.22,0
+5152,مدير منزل,Domestic Housekeepers,0.2,0
+5153,حارس عقار,Building Caretakers,0.27,1
+5161,عراف وقارئ طالع,"Astrologers, Fortune-tellers and Related Workers",0.3,1
+5162,مرافق شخصي,Companions and Valets,0.22,0
+5163,حانوتي,Undertakers and Embalmers,0.17,0
+5164,عامل رعاية حيوانات أليفة,Pet Groomers and Animal Care Workers,0.14,0
+5165,معلم قيادة,Driving Instructors,0.2,0
+5169,عامل خدمات شخصية (تخصصات أخرى),Personal Services Workers Not Elsewhere Classified,0.21,0
+5211,بائع في سوق,Stall and Market Salespersons,0.35,2
+5212,بائع طعام متجول,Street Food Salespersons,0.22,0
+5221,صاحب متجر,Shopkeepers,0.43,3
+5222,مشرف متجر,Shop Supervisors,0.36,1
+5223,بائع في متجر,Shop Sales Assistants,0.38,2
+5230,كاشير وبائع تذاكر,Cashiers and Ticket Clerks,0.39,2
+5241,عارض أزياء,Fashion and Other Models,0.25,0
+5242,مروج مبيعات,Sales Demonstrators,0.42,3
+5243,بائع من باب إلى باب,Door-to-door Salespersons,0.46,3
+5244,مندوب مبيعات بالهاتف,Contact Centre Salespersons,0.61,5
+5245,عامل محطة وقود,Service Station Attendants,0.24,1
+5246,عامل تقديم طعام,Food Service Counter Attendants,0.24,0
+5311,مربية أطفال,Child Care Workers,0.19,0
+5312,مساعد معلم,Teachers' Aides,0.24,0
+5321,مساعد رعاية صحية,Health Care Assistants,0.14,0
+5322,مقدم رعاية منزلية,Home-based Personal Care Workers,0.25,1
+5329,مقدم رعاية (تخصصات أخرى),Personal Care Workers in Health Services Not Elsewhere Classified,0.15,0
+5411,رجل إطفاء,Fire Fighters,0.18,0
+5412,شرطي,Police Officers,0.14,0
+5413,حارس سجن,Prison Guards,0.14,0
+5414,حارس أمن,Security Guards,0.2,0
+5419,عامل حماية وإنقاذ (تخصصات أخرى),Protective Services Workers Not Elsewhere Classified,0.2,0
+6111,مزارع محاصيل وخضر,Field Crop and Vegetable Growers,0.18,0
+6112,مزارع فاكهة وأشجار,Tree and Shrub Crop Growers,0.17,0
+6113,بستاني ومشاتل,"Gardeners, Horticultural and Nursery Growers",0.18,0
+6114,مزارع محاصيل متنوعة,Mixed Crop Growers,0.17,0
+6121,مربي ماشية وألبان,Livestock and Dairy Producers,0.17,0
+6122,مربي دواجن,Poultry Producers,0.19,0
+6123,مربي نحل ودود قز,Apiarists and Sericulturists,0.22,0
+6129,مربي حيوانات (أنواع أخرى),Animal Producers Not Elsewhere Classified,0.2,0
+6130,مزارع ومربي حيوانات,Mixed Crop and Animal Producers,0.19,0
+6210,عامل غابات,Forestry and Related Workers,0.12,0
+6221,عامل مزرعة سمكية,Aquaculture Workers,0.22,0
+6222,صياد سواحل ومياه داخلية,Inland and Coastal Waters Fishery Workers,0.17,0
+6223,صياد أعماق,Deep-sea Fishery Workers,0.18,0
+6224,صياد بري,Hunters and Trappers,0.09,0
+6310,مزارع لاستهلاك أسرته,Subsistence Crop Farmers,0.13,0
+6320,مربي ماشية لاستهلاك أسرته,Subsistence Livestock Farmers,0.13,0
+6330,مزارع ومرب لاستهلاك أسرته,Subsistence Mixed Crop and Livestock Farmers,0.12,0
+6340,صياد وجامع لاستهلاك أسرته,"Subsistence Fishers, Hunters, Trappers and Gatherers",0.12,0
+7111,بناء منازل,House Builders,0.14,0
+7112,عامل بناء بالطوب,Bricklayers and Related Workers,0.09,0
+7113,نحات وقاطع أحجار,"Stonemasons, Stone Cutters, Splitters and Carvers",0.11,0
+7114,عامل خرسانة,"Concrete Placers, Concrete Finishers and Related Workers",0.1,0
+7115,نجار,Carpenters and Joiners,0.13,0
+7119,عامل هياكل مبان (تخصصات أخرى),Building Frame and Related Trades Workers Not Elsewhere Classified,0.09,0
+7121,عامل أسقف,Roofers,0.13,0
+7122,مبلط أرضيات,Floor Layers and Tile Setters,0.1,0
+7123,مبيض محارة,Plasterers,0.11,0
+7124,عامل عزل,Insulation Workers,0.13,0
+7125,عامل تركيب زجاج,Glaziers,0.14,0
+7126,سباك,Plumbers and Pipe Fitters,0.18,0
+7127,فني تكييف وتبريد,Air Conditioning and Refrigeration Mechanics,0.21,0
+7131,نقاش,Painters and Related Workers,0.13,0
+7132,عامل دهان بالرش,Spray Painters and Varnishers,0.12,0
+7133,عامل تنظيف واجهات,Building Structure Cleaners,0.09,0
+7211,سباك معادن,Metal Moulders and Coremakers,0.13,0
+7212,لحام,Welders and Flame Cutters,0.13,0
+7213,عامل صاج,Sheet Metal Workers,0.21,0
+7214,عامل هياكل معدنية,Structural Metal Preparers and Erectors,0.11,0
+7215,عامل رفع وكابلات,Riggers and Cable Splicers,0.13,0
+7221,حداد,"Blacksmiths, Hammersmiths and Forging Press Workers",0.17,0
+7222,صانع عدد وقوالب,Toolmakers and Related Workers,0.2,0
+7223,مشغل ماكينات تشغيل معادن,Metal Working Machine Tool Setters and Operators,0.18,0
+7224,عامل جلخ وتلميع معادن,"Metal Polishers, Wheel Grinders and Tool Sharpeners",0.17,0
+7231,ميكانيكي سيارات,Motor Vehicle Mechanics and Repairers,0.18,0
+7232,ميكانيكي محركات طائرات,Aircraft Engine Mechanics and Repairers,0.19,0
+7233,ميكانيكي معدات صناعية وزراعية,Agricultural and Industrial Machinery Mechanics and Repairers,0.17,0
+7234,فني دراجات,Bicycle and Related Repairers,0.13,0
+7311,صانع أجهزة دقيقة,Precision-instrument Makers and Repairers,0.21,0
+7312,صانع وضابط آلات موسيقية,Musical Instrument Makers and Tuners,0.14,0
+7313,صائغ مجوهرات,Jewellery and Precious Metal Workers,0.18,0
+7314,خزاف,Potters and Related Workers,0.18,0
+7315,صانع زجاج,"Glass Makers, Cutters, Grinders and Finishers",0.19,0
+7316,خطاط ونقاش لافتات,"Sign Writers, Decorative Painters, Engravers and Etchers",0.18,0
+7317,حرفي خشب وخوص,"Handicraft Workers in Wood, Basketry and Related Materials",0.14,0
+7318,حرفي نسيج وجلود,"Handicraft Workers in Textile, Leather and Related Materials",0.13,0
+7321,فني تجهيزات ما قبل الطباعة,Pre-press Technicians,0.38,2
+7322,عامل طباعة,Printers,0.25,0
+7323,عامل تجليد وتشطيب مطبوعات,Print Finishing and Binding Workers,0.22,0
+7411,كهربائي مبان,Building and Related Electricians,0.19,0
+7412,فني تركيبات كهربائية,Electrical Mechanics and Fitters,0.17,0
+7413,فني خطوط كهرباء,Electrical Line Installers and Repairers,0.15,0
+7421,فني صيانة إلكترونيات,Electronics Mechanics and Servicers,0.25,0
+7422,فني تركيب شبكات واتصالات,Information and Communications Technology Installers and Servicers,0.24,0
+7511,جزار وسماك,"Butchers, Fishmongers and Related Food Preparers",0.13,0
+7512,خباز وحلواني,"Bakers, Pastry-cooks and Confectionery Makers",0.17,0
+7513,صانع ألبان,Dairy Products Makers,0.22,0
+7514,عامل حفظ خضر وفاكهة,"Fruit, Vegetable and Related Preservers",0.15,0
+7515,متذوق ومصنف أغذية,Food and Beverage Tasters and Graders,0.31,1
+7516,عامل تجهيز تبغ,Tobacco Preparers and Tobacco Products Makers,0.14,0
+7521,عامل معالجة أخشاب,Wood Treaters,0.22,0
+7522,صانع أثاث,Cabinet-makers and Related Workers,0.16,0
+7523,مشغل ماكينات نجارة,Woodworking Machine Tool Setters and Operators,0.22,0
+7531,خياط,"Tailors, Dressmakers, Furriers and Hatters",0.15,0
+7532,رسام وقاطع باترون,Garment and Related Patternmakers and Cutters,0.17,0
+7533,عامل حياكة وتطريز,"Sewing, Embroidery and Related Workers",0.12,0
+7534,منجد,Upholsterers and Related Workers,0.18,0
+7535,دباغ جلود,"Pelt Dressers, Tanners and Fellmongers",0.11,0
+7536,صانع أحذية,Shoemakers and Related Workers,0.17,0
+7541,غواص,Underwater Divers,0.16,0
+7542,عامل تفجير محاجر,Shotfirers and Blasters,0.12,0
+7543,مراقب جودة منتجات,Product Graders and Testers (except Foods and Beverages),0.31,1
+7544,عامل مكافحة آفات,Fumigators and Other Pest and Weed Controllers,0.13,0
+7549,حرفي (تخصصات أخرى),Craft and Related Workers not Elsewhere Classified,0.14,0
+8111,عامل مناجم ومحاجر,Miners and Quarriers,0.17,0
+8112,مشغل معالجة معادن وأحجار,Mineral and Stone Processing Plant Operators,0.21,0
+8113,عامل حفر آبار,Well Drillers and Borers and Related Workers,0.19,0
+8114,مشغل ماكينات أسمنت,"Cement, Stone and Other Mineral Products Machine Operators",0.23,0
+8121,مشغل مصنع معادن,Metal Processing Plant Operators,0.26,0
+8122,مشغل طلاء معادن,"Metal Finishing, Plating and Coating Machine Operators",0.2,0
+8131,مشغل ماكينات كيماويات,Chemical Products Plant and Machine Operators,0.24,0
+8132,مشغل ماكينات تصوير,Photographic Products Machine Operators,0.27,0
+8141,مشغل ماكينات مطاط,Rubber Products Machine Operators,0.18,0
+8142,مشغل ماكينات بلاستيك,Plastic Products Machine Operators,0.17,0
+8143,مشغل ماكينات منتجات ورق,Paper Products Machine Operators,0.18,0
+8151,مشغل ماكينات غزل,"Fibre Preparing, Spinning and Winding Machine Operators",0.15,0
+8152,مشغل ماكينات نسيج وتريكو,Weaving and Knitting Machine Operators,0.16,0
+8153,مشغل ماكينة خياطة,Sewing Machine Operators,0.15,0
+8154,مشغل ماكينات صباغة وتبييض,"Bleaching, Dyeing and Fabric Cleaning Machine Operators",0.21,0
+8155,مشغل ماكينات جلود وفراء,Fur and Leather Preparing Machine Operators,0.15,0
+8156,مشغل ماكينات أحذية,Shoemaking and Related Machine Operators,0.16,0
+8157,مشغل ماكينات غسيل,Laundry Machine Operators,0.16,0
+8159,مشغل ماكينات نسيج (أنواع أخرى),"Textile, Fur and Leather Products Machine Operators Not Elsewhere Classified",0.16,0
+8160,مشغل ماكينات أغذية,Food and Related Products Machine Operators,0.15,0
+8171,مشغل مصنع ورق,Pulp and Papermaking Plant Operators,0.28,1
+8172,مشغل مصنع أخشاب,Wood Processing Plant Operators,0.14,0
+8181,مشغل مصنع زجاج وسيراميك,Glass and Ceramics Plant Operators,0.17,0
+8182,مشغل غلايات,Steam Engine and Boiler Operators,0.2,0
+8183,مشغل ماكينات تعبئة وتغليف,"Packing, Bottling and Labelling Machine Operators",0.22,0
+8211,عامل تجميع آلات,Mechanical Machinery Assemblers,0.27,1
+8212,عامل تجميع أجهزة كهربائية,Electrical and Electronic Equipment Assemblers,0.28,1
+8219,عامل تجميع (منتجات أخرى),Assemblers Not Elsewhere Classified,0.32,1
+8311,سائق قطار,Locomotive Engine Drivers,0.2,0
+8312,عامل إشارات سكة حديد,"Railway Brake, Signal and Switch Operators",0.17,0
+8321,سائق دراجة نارية,Motorcycle Drivers,0.25,1
+8322,سائق سيارة وتاكسي,"Car, Taxi and Van Drivers",0.28,2
+8331,سائق أتوبيس وترام,Bus and Tram Drivers,0.18,0
+8332,سائق نقل ثقيل,Heavy Truck and Lorry Drivers,0.24,1
+8341,سائق معدات زراعية,Mobile Farm and Forestry Plant Operators,0.12,0
+8342,سائق لودر وحفار,Earthmoving and Related Plant Operators,0.13,0
+8343,مشغل ونش,"Crane, hoist and related plant operators",0.18,0
+8344,سائق رافعة شوكية,Lifting Truck Operators,0.2,0
+8350,بحار على سطح سفينة,Ships' Deck Crews and Related Workers,0.14,0
+9111,عامل نظافة منازل,Domestic Cleaners and Helpers,0.14,0
+9112,عامل نظافة مكاتب وفنادق,"Cleaners and Helpers in Offices, Hotels and Other Establishments",0.12,0
+9121,عامل غسيل وكي يدوي,Hand Launderers and Pressers,0.14,0
+9122,عامل غسيل سيارات,Vehicle Cleaners,0.09,0
+9123,عامل تنظيف نوافذ,Window Cleaners,0.11,0
+9129,عامل نظافة (أنواع أخرى),Other Cleaning Workers,0.1,0
+9211,عامل زراعي,Crop Farm Labourers,0.09,0
+9212,عامل مزرعة ماشية,Livestock Farm Labourers,0.12,0
+9213,عامل مزرعة متنوعة,Mixed Crop and Livestock Farm Labourers,0.11,0
+9214,عامل حدائق,Garden and Horticultural Labourers,0.12,0
+9215,عامل تشجير,Forestry Labourers,0.09,0
+9216,عامل صيد ومزارع سمكية,Fishery and Aquaculture Labourers,0.11,0
+9311,عامل عادي في المناجم,Mining and Quarrying Labourers,0.11,0
+9312,عامل طرق وأشغال عامة,Civil Engineering Labourers,0.09,0
+9313,عامل بناء,Building Construction Labourers,0.09,0
+9321,عامل تعبئة يدوية,Hand Packers,0.2,0
+9329,عامل مصنع (أعمال أخرى),Manufacturing Labourers Not Elsewhere Classified,0.12,0
+9331,سائق عربة يدوية,Hand and Pedal Vehicle Drivers,0.21,0
+9332,سائق عربة تجرها حيوانات,Drivers of Animal-drawn Vehicles and Machinery,0.13,0
+9333,عامل شحن وتفريغ,Freight Handlers,0.14,0
+9334,عامل ترتيب بضائع,Shelf Fillers,0.2,0
+9411,معد وجبات سريعة,Fast Food Preparers,0.18,0
+9412,مساعد مطبخ,Kitchen Helpers,0.13,0
+9510,عامل خدمات شارع,Street and Related Service Workers,0.18,0
+9520,بائع متجول,Street Vendors (excluding Food),0.2,0
+9611,جامع قمامة ومخلفات,Garbage and Recycling Collectors,0.09,0
+9612,فراز مخلفات,Refuse Sorters,0.18,0
+9613,كناس شوارع,Sweepers and Related Labourers,0.09,0
+9621,عامل توصيل وحمال,"Messengers, Package Deliverers and Luggage Porters",0.37,2
+9622,عامل أعمال متفرقة,Odd Job Persons,0.11,0
+9623,قارئ عدادات,Meter Readers and Vending-machine Collectors,0.38,2
+9624,جامع مياه وحطب,Water and Firewood Collectors,0.09,0
+9629,عامل بسيط (أعمال أخرى),Elementary Workers Not Elsewhere Classified,0.29,1

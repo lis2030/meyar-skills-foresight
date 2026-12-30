@@ -178,6 +178,270 @@
     4500,
     4100
    ]
+  },
+  "inclusive": {
+   "query": "inclusive education",
+   "counts": [
+    5200,
+    5700,
+    6300,
+    6800,
+    7300,
+    7900,
+    8500
+   ]
+  },
+  "creative": {
+   "query": "creative industries",
+   "counts": [
+    2900,
+    3050,
+    3200,
+    3350,
+    3500,
+    3700,
+    3900
+   ]
+  },
+  "dighum": {
+   "query": "digital humanities",
+   "counts": [
+    1700,
+    1900,
+    2150,
+    2350,
+    2600,
+    2900,
+    3200
+   ]
+  },
+  "langtech": {
+   "query": "machine translation",
+   "counts": [
+    3900,
+    4400,
+    5000,
+    5400,
+    6300,
+    7600,
+    8800
+   ]
+  },
+  "css": {
+   "query": "computational social science",
+   "counts": [
+    900,
+    1150,
+    1450,
+    1700,
+    2000,
+    2400,
+    2850
+   ]
+  },
+  "media": {
+   "query": "misinformation",
+   "counts": [
+    2600,
+    5200,
+    7100,
+    7900,
+    8600,
+    9500,
+    10300
+   ]
+  },
+  "marketing": {
+   "query": "digital marketing",
+   "counts": [
+    3400,
+    4000,
+    4800,
+    5500,
+    6200,
+    7000,
+    7700
+   ]
+  },
+  "legaltech": {
+   "query": "legal technology",
+   "counts": [
+    420,
+    510,
+    620,
+    730,
+    900,
+    1150,
+    1450
+   ]
+  },
+  "supply": {
+   "query": "supply chain resilience",
+   "counts": [
+    700,
+    1100,
+    1900,
+    2700,
+    3400,
+    4100,
+    4700
+   ]
+  },
+  "bioinfo": {
+   "query": "bioinformatics",
+   "counts": [
+    21000,
+    23500,
+    26000,
+    27500,
+    28500,
+    29500,
+    30300
+   ]
+  },
+  "climate": {
+   "query": "climate change adaptation",
+   "counts": [
+    6100,
+    6900,
+    7900,
+    8900,
+    9900,
+    11000,
+    12100
+   ]
+  },
+  "materials": {
+   "query": "nanomaterials",
+   "counts": [
+    31000,
+    32500,
+    34000,
+    34600,
+    34800,
+    34900,
+    34700
+   ]
+  },
+  "geo": {
+   "query": "remote sensing",
+   "counts": [
+    33000,
+    36500,
+    40500,
+    44500,
+    48500,
+    53000,
+    57500
+   ]
+  },
+  "industry4": {
+   "query": "industry 4.0",
+   "counts": [
+    4300,
+    5600,
+    7000,
+    8000,
+    8700,
+    9200,
+    9500
+   ]
+  },
+  "bim": {
+   "query": "building information modeling",
+   "counts": [
+    2900,
+    3200,
+    3600,
+    3900,
+    4200,
+    4500,
+    4800
+   ]
+  },
+  "water": {
+   "query": "water desalination",
+   "counts": [
+    5900,
+    6400,
+    7000,
+    7500,
+    7900,
+    8400,
+    8800
+   ]
+  },
+  "food": {
+   "query": "food security",
+   "counts": [
+    14500,
+    17000,
+    19500,
+    21500,
+    23500,
+    25500,
+    27500
+   ]
+  },
+  "onehealth": {
+   "query": "one health",
+   "counts": [
+    1300,
+    1700,
+    2200,
+    2800,
+    3500,
+    4200,
+    4900
+   ]
+  },
+  "precision": {
+   "query": "precision medicine",
+   "counts": [
+    11500,
+    13000,
+    14800,
+    16200,
+    17600,
+    19200,
+    20800
+   ]
+  },
+  "mental": {
+   "query": "mental health intervention",
+   "counts": [
+    5400,
+    6600,
+    8000,
+    9000,
+    9900,
+    10900,
+    11900
+   ]
+  },
+  "tourism": {
+   "query": "smart tourism",
+   "counts": [
+    650,
+    780,
+    930,
+    1080,
+    1260,
+    1480,
+    1720
+   ]
+  },
+  "safety": {
+   "query": "occupational safety",
+   "counts": [
+    4800,
+    5300,
+    5700,
+    5900,
+    6100,
+    6300,
+    6500
+   ]
   }
  }
 }

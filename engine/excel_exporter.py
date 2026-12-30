@@ -6,6 +6,7 @@ from openpyxl.cell import WriteOnlyCell
 from openpyxl.styles import Alignment, Font, PatternFill
 
 import config
+from engine import isced
 from engine.common import split_labels
 from engine.thesaurus_search import FACETS
 
@@ -15,7 +16,12 @@ ISCO_MAJOR = {"0": "القوات المسلحة", "1": "المديرون", "2": 
 RELATION_AR = {"essential": "أساسية", "optional": "اختيارية"}
 
 
-def _safe(value):
+def _fields(tags) -> str:
+    return " | ".join("أفقية" if t == isced.ALL else isced.label(t) for t in isced.split_tags(tags)
+                      if t == isced.ALL or isced.is_code(t))
+
+
+def safe_cell(value):
     # منع تنفيذ الخلايا كمعادلات
     if isinstance(value, str) and value.startswith(("=", "+", "-", "@")):
         return "'" + value
@@ -37,7 +43,7 @@ def _sheet(book, title, headers, rows, width=34):
         header.append(cell)
     sheet.append(header)
     for row in rows:
-        sheet.append([_safe(v) for v in row])
+        sheet.append([safe_cell(v) for v in row])
 
 
 def export_thesaurus(thesaurus, mode: str = "demo") -> bytes:
@@ -52,23 +58,27 @@ def export_thesaurus(thesaurus, mode: str = "demo") -> bytes:
     _sheet(book, "بيانات وصفية وإسناد", ["البند", "القيمة"], [
         ["المنتج", config.BRAND_NAME],
         *source,
+        ["تصنيف المجالات", config.ISCED_NOTICE],
         ["عدد الوظائف", len(occ)], ["عدد المهارات", len(skills)], ["عدد العلاقات", len(rel)],
     ], width=60)
-    _sheet(book, "الهيكل الهرمي", ["المجموعة الرئيسية ISCO-08", "رمز المجموعة", "المسمى الموحد", "URI"], (
-        [ISCO_MAJOR.get(r.isco_group[:1], "غير محدد"), r.isco_group, r.prefLabel_ar, r.occupation_uri]
+    _sheet(book, "الهيكل الهرمي", ["المجموعة الرئيسية ISCO-08", "رمز المجموعة", "المسمى الموحد", "URI",
+                                     "مجالات ISCED-F 2013 (ربط تقريبي)"], (
+        [ISCO_MAJOR.get(r.isco_group[:1], "غير محدد"), r.isco_group, r.prefLabel_ar, r.occupation_uri,
+         _fields(r.isced_f)]
         for r in occ.sort_values("isco_group").itertuples()
     ))
 
     def concepts():
         for r in occ.itertuples():
             yield [r.occupation_uri, "وظيفة", r.prefLabel_ar, " | ".join(split_labels(r.altLabels_ar)), "",
-                   r.prefLabel_en, r.source]
+                   r.prefLabel_en, r.source, _fields(r.isced_f)]
         for r in skills.itertuples():
             yield [r.skill_uri, "مهارة", r.prefLabel_ar, " | ".join(split_labels(r.altLabels_ar)),
-                   " | ".join(split_labels(r.hiddenLabels_ar)), r.prefLabel_en, r.source]
+                   " | ".join(split_labels(r.hiddenLabels_ar)), r.prefLabel_en, r.source, _fields(r.isced_f)]
 
     _sheet(book, "المكنز متعدد اللغات",
-           ["URI", "النوع", "prefLabel (ar)", "altLabel (ar)", "hiddenLabel (ar)", "prefLabel (en)", "المصدر"],
+           ["URI", "النوع", "prefLabel (ar)", "altLabel (ar)", "hiddenLabel (ar)", "prefLabel (en)", "المصدر",
+            "مجالات ISCED-F 2013"],
            concepts())
     merged = (rel.merge(occ[["occupation_uri", "prefLabel_ar"]], on="occupation_uri")
               .merge(skills[["skill_uri", "prefLabel_ar"]], on="skill_uri", suffixes=("_occ", "_skill")))

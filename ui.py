@@ -7,14 +7,14 @@ import plotly.graph_objects as go
 import streamlit as st
 
 import config
-from engine.catalog import FACULTIES
-from engine.common import contains_term, match_key
+from engine import brand
+from engine.common import contains_term, isolate_numbers, match_key
 
 C = config.COLORS
 FONT = "Cairo, Segoe UI, Tahoma, Arial, sans-serif"
 CATEGORY_TONE = {"صاعدة بقوة": "up", "نمو مستقر": "warn", "معرضة للتشبع": "", "منحسرة": "down"}
 CATEGORY_COLOR = {"صاعدة بقوة": C["green"], "نمو مستقر": C["amber"], "معرضة للتشبع": C["slate"], "منحسرة": C["red"]}
-PRIORITY_TONE = {"عالية": "down", "متوسطة": "warn", "عادية": "info"}
+PRIORITY_TONE = {"عالية": "down", "متوسطة": "warn", "عادية": "info", "غير مقيسة": ""}
 
 _ICONS = {
     "radar": '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12l6-6"/>',
@@ -22,6 +22,10 @@ _ICONS = {
     "file": '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
     "route": '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 000-6H9a3 3 0 010-6h7"/>',
     "layers": '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+    "spark": '<path d="M12 3l2.2 6.3L21 12l-6.8 2.7L12 21l-2.2-6.3L3 12l6.8-2.7z"/>',
+    "cap": '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 3 9 3 12 0v-5M22 9v6"/>',
+    "bag": '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V5h8v3M3 13h18"/>',
+    "building": '<path d="M3 21h18M5 21V10M19 21V10M9 21V10M15 21V10M2 10l10-7 10 7z"/>',
     "alert": '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
 }
 
@@ -38,14 +42,19 @@ def icon(name: str, size: int = 19) -> str:
 
 
 def logo(size: int = 46) -> str:
-    return _svg_img('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">'
-            '<path d="M24 2l19 11v22L24 46 5 35V13z" fill="#0D9488" fill-opacity=".18" stroke="#2DD4BF" stroke-width="2"/>'
-            '<path d="M13 32l8-9 6 5 9-13" fill="none" stroke="#38BDF8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>'
-            '<circle cx="36" cy="15" r="3.6" fill="#2DD4BF"/></svg>', size)
+    """الشعار والاسم. يدور الرمز ببطء من ملف CSS، ويتوقف عند من فعّل تقليل الحركة."""
+    name = _svg_img(brand.word(), size).replace(f'width="{size}"', f'width="{size * 68 // 64}"')
+    return (f'<span class="logo">{_svg_img(brand.mark(), size).replace('class="ico"', 'class="turn"')}'
+            + name.replace('class="ico" ', "").replace('alt=""', f'alt="{config.BRAND_NAME}"') + "</span>")
+
+
+def orbit() -> str:
+    """رمز نواة كبيرًا داخل البانر الداكن."""
+    return _svg_img(brand.mark(dark=True), 132).replace('class="ico"', 'class="orbit"')
 
 
 def html(markup: str) -> None:
-    st.html(markup)
+    st.html(isolate_numbers(markup))
 
 
 def pill(text, tone: str = "") -> str:
@@ -58,6 +67,7 @@ def ltr(text) -> str:
 
 _UNITS = {  # مفرد، مثنى، جمع (3-10)، تمييز منصوب (11-99)
     "hour": ("ساعة", "ساعتان", "ساعات", "ساعة"),
+    "skill": ("مهارة", "مهارتان", "مهارات", "مهارة"),
     "month": ("شهر", "شهران", "أشهر", "شهرًا"),
 }
 
@@ -66,7 +76,7 @@ def counted(number, unit: str) -> str:
     """العدد مع المعدود حسب قاعدة التمييز العربي."""
     one, two, few, many = _UNITS[unit]
     if number == 1:
-        return f"{one} {'واحدة' if unit == 'hour' else 'واحد'}"
+        return f"{one} {'واحد' if unit == 'month' else 'واحدة'}"
     if number == 2:
         return two
     last = int(number) % 100
@@ -149,6 +159,11 @@ def baskets(groups: list) -> None:
     html(f'<div class="kpi-grid baskets">{cards}</div>')
 
 
+def score(value) -> str:
+    """مؤشر الزخم، أو شرطة عند غياب بيانات المجال."""
+    return "—" if value is None else f"{value:.1f}"
+
+
 def first_90_days(phases: list, weekly_hours: int) -> None:
     """أول 13 أسبوعًا من الخطة نفسها، بترتيب مراحلها وساعاتها."""
     left, chips = weekly_hours * 13, ""
@@ -162,14 +177,6 @@ def first_90_days(phases: list, weekly_hours: int) -> None:
     if chips:
         html(f'<div class="kpi up"><div class="kpi-title">هدف أول 90 يومًا: {counted(weekly_hours * 13, "hour")}</div>'
              f'<div class="chips">{chips}</div><div class="kpi-sub">ساعات المهارات تقديرات تصميمية أولية.</div></div>')
-
-
-def hero(brand: str, pills: list) -> None:
-    glass = "".join(f"<div><b>{escape(str(v))}</b>{escape(k)}</div>" for v, k in pills)
-    html(f'<div class="hero"><span class="badge">استشراف مهارات {ltr("2029–2031")} • {ltr("TRL 4–5")} (نموذج أولي)</span>'
-         f'<div class="hero-title">{logo()}<span>{escape(brand)}</span></div>'
-         f'<p>من رصد وظائف اليوم إلى استشراف مهارات الغد: مواءمة المناهج ومسارات التعلم لـ {len(FACULTIES)} كليات '
-         f'مشمولة في النموذج الأولي.</p><div class="glass">{glass}</div></div>')
 
 
 def _style(figure: go.Figure, height: int) -> go.Figure:
@@ -198,7 +205,7 @@ def momentum_chart(data) -> go.Figure:
     figure.update_layout(bargap=0.3, barcornerradius=5)
     figure.update_xaxes(range=[110, 0])
     figure.update_traces(textfont=dict(size=15, color=C["navy"], family=FONT))
-    return _style(figure, 580)
+    return _style(figure, 130 + 32 * max(len(data), 3))
 
 
 def trend_chart(years: list, counts: list, future: dict, observed: str = "مرصود") -> go.Figure:
@@ -213,6 +220,24 @@ def trend_chart(years: list, counts: list, future: dict, observed: str = "مرص
     figure.update_xaxes(dtick=1)
     figure.update_yaxes(tickformat=",")
     return _style(figure, 360)
+
+
+def forecast_chart(share, points: dict) -> go.Figure:
+    """نسبة الوظيفة المرصودة ثم المتوقعة، مع المدى المعقول."""
+    figure = go.Figure()
+    years, last = list(points), int(share.index[-1])
+    joined = [last, *years]
+    low, high = ([float(share.iloc[-1]), *(p[i] for p in points.values())] for i in (1, 2))
+    figure.add_scatter(x=joined + joined[::-1], y=high + low[::-1], fill="toself", fillcolor="rgba(2,132,199,.12)", mode="lines",
+                       line=dict(width=0), name="المدى المعقول", hoverinfo="skip")
+    figure.add_scatter(x=[int(y) for y in share.index], y=list(share), name="ملفك", mode="lines+markers",
+                       line=dict(color=C["teal"], width=3), hovertemplate="%{x}: %{y:.1f}%<extra></extra>")
+    figure.add_scatter(x=joined, y=[float(share.iloc[-1]), *(p[0] for p in points.values())], name="التوقع",
+                       mode="lines+markers", line=dict(color=C["sky"], width=3, dash="dash"),
+                       hovertemplate="%{x}: %{y:.1f}%<extra></extra>")
+    figure.update_xaxes(dtick=1)
+    figure.update_yaxes(ticksuffix="%", rangemode="tozero")
+    return _style(figure, 340)
 
 
 def coverage_donut(coverage: float) -> go.Figure:

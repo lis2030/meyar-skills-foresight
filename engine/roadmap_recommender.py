@@ -3,12 +3,14 @@ import ast
 from datetime import date
 from difflib import get_close_matches
 from html import escape
+from itertools import chain, zip_longest
 from pathlib import Path
 from urllib.parse import quote_plus
 
 import pandas as pd
 
 import config
+from engine import isced
 from engine.catalog import FUTURE_SKILLS
 from engine.common import normalize_ar
 from engine.curriculum_gap import html_document
@@ -76,7 +78,16 @@ def months_until(graduation_year: int, today: date | None = None) -> int:
     return max((graduation_year - today.year) * 12 + (6 - today.month), 0)
 
 
-def build_roadmap(thesaurus, occupation_uri: str, faculty: str, graduation_year: int, current_skills: list,
+def future_skills(field: str, momentum: dict) -> list:
+    """مهارات المجال حسب الزخم، بالتناوب بين التخصصية والأفقية حتى لا تتطابق خطط كل التخصصات."""
+    suited = sorted((s for s in FUTURE_SKILLS if isced.matches(s["fields"], field)),
+                    key=lambda s: -(momentum.get(s["domain"]) or 0))
+    special = [s for s in suited if not isced.is_transversal(s["fields"])]
+    shared = [s for s in suited if isced.is_transversal(s["fields"])]
+    return [s for s in chain.from_iterable(zip_longest(special, shared)) if s]
+
+
+def build_roadmap(thesaurus, occupation_uri: str, field: str, graduation_year: int, current_skills: list,
                   weekly_hours: int, momentum: dict, courses: pd.DataFrame | None = None,
                   today: date | None = None) -> dict:
     if weekly_hours <= 0:
@@ -90,12 +101,11 @@ def build_roadmap(thesaurus, occupation_uri: str, faculty: str, graduation_year:
             seen.add(name)
             if not has_skill(name, current_skills):
                 needed.append({"skill": name, "phase": phase, "hours": HOURS[kind],
-                               "momentum": momentum.get(catalog.get(name, {}).get("domain"), 0.0)})
+                               "momentum": momentum.get(catalog.get(name, {}).get("domain"))})
 
     for row in role[role["relation_type"] == "essential"].head(10).itertuples():
         add(row.prefLabel_ar, 1, "essential")
-    future = sorted((s for s in FUTURE_SKILLS if faculty in s["faculties"]),
-                    key=lambda s: -momentum.get(s["domain"], 0))
+    future = future_skills(isced.resolve(field), momentum)
     # كلما بعد التخرج زاد وزن المهارات الصاعدة
     for skill in future[:2 + max(graduation_year - 2027, 0) // 2]:
         add(skill["name"], 2, "future")
@@ -119,7 +129,7 @@ def build_roadmap(thesaurus, occupation_uri: str, faculty: str, graduation_year:
             "graduation_year": graduation_year}
 
 
-def roadmap_html(roadmap: dict, occupation: str, note: str = "", mode: str = "demo") -> str:
+def roadmap_html(roadmap: dict, occupation: str, note: str = "", mode: str = "demo", institution: str = "") -> str:
     body = (f"<p><b>المهنة المستهدفة:</b> {escape(occupation)} — <b>سنة التخرج:</b> {roadmap['graduation_year']}</p>"
             f"<p>إجمالي الساعات: {roadmap['total_hours']:,} — المدة: {roadmap['needed_months']} شهرًا من "
             f"{roadmap['available_months']} متاحة.</p>")
@@ -131,4 +141,4 @@ def roadmap_html(roadmap: dict, occupation: str, note: str = "", mode: str = "de
         if phase["title"] == PHASES[3]:
             body += f"<li>مشروع تطبيقي وملف أعمال ({PROJECT_HOURS} ساعة)</li>"
         body += "</ul>"
-    return html_document("خريطة التعلم الشخصية", body, note, mode)
+    return html_document("خريطة التعلم الشخصية", body, note, mode, institution)

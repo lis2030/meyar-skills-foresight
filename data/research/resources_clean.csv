@@ -1,0 +1,254 @@
+path_id,resource,status
+business_admin,"Wheelen, T. L., & Hunger, J. D. (2017). Strategic Management and Business Policy: Globalization, Innovation, and Sustainability (15th ed.). Pearson.",ok
+business_admin,"Johnson, G., Scholes, K., & Whittington, R. (2017). Exploring Strategy: Text and Cases (11th ed.). Pearson.",ok
+business_admin,"Mintzberg, H. (1994). The Rise and Fall of Strategic Planning. Free Press.",ok
+business_admin,"Porter, M. E. (1996). What is strategy? Harvard Business Review, 74(6), 61–78.",ok
+creative_writing,"Burroway, J. (2019). Writing Fiction: A Guide to Narrative Craft (10th ed.). University of Chicago Press.",ok
+creative_writing,"Lamott, A. (1994). Bird by Bird: Some Instructions on Writing and Life. Anchor Books.",ok
+creative_writing,"Gardner, J. (1991). The Art of Fiction: Notes on Craft for Young Writers. Vintage.",ok
+creative_writing,"May, C. E. (2013). Creative writing pedagogy: A history and theoretical justification. College English, 75(3), 209–228.",ok
+biology,"Campbell, N. A., & Reece, J. B. (2014). Biology (10th ed.). Pearson.",ok
+biology,"Purves, W. K., Sadava, D., Orians, G. H., & Heller, H. C. (2004). Life: The Science of Biology (7th ed.). Sinauer Associates.",ok
+biology,"Alberts, B., Johnson, A., Lewis, J., Raff, M., Roberts, K., & Walter, P. (2015). Molecular Biology of the Cell (6th ed.). Garland Science.",ok
+biology,"Lewin, B. (2008). Genes IX. Jones & Bartlett Learning.",ok
+game_dev,"Schell, J. (2019). The Art of Game Design: A Book of Lenses (3rd ed.). CRC Press.",ok
+game_dev,"Salen, K., & Zimmerman, E. (2004). Rules of Play: Game Design Fundamentals. MIT Press.",ok
+game_dev,"Fullerton, T. (2018). Game Design Workshop: A Playcentric Approach to Creating Innovative Games (4th ed.). CRC Press.",ok
+game_dev,"Sicart, M. (2014). Play Matters. MIT Press.",ok
+digital_media,"Manovich, L. (2001). The Language of New Media. MIT Press.",ok
+digital_media,"Lister, M., Dovey, J., Giddings, S., Grant, I., & Kelly, K. (2008). New Media: A Critical Introduction (2nd ed.). Routledge.",ok
+digital_media,"Jenkins, H. (2006). Convergence Culture: Where Old and New Media Collide. NYU Press.",ok
+digital_media,"Rettberg, J. W. (2018). Seeing Ourselves Through Technology: How We Use Selfies, Blogs and Wearable Devices to See and Shape Ourselves. Palgrave Macmillan.",ok
+advertising_pr,"Belch, G. E., & Belch, M. A. (2020). Advertising and Promotion: An Integrated Marketing Communications Perspective (12th ed.). McGraw-Hill Education.",ok
+advertising_pr,"Grunig, J. E., Grunig, L. A., & Dozier, D. M. (2002). Excellent Public Relations and Effective Organizations: A Study of Communication Management in Three Countries. Routledge.",ok
+advertising_pr,"Cutlip, S. M., Center, A. H., & Broom, G. M. (2006). Effective Public Relations (9th ed.). Pearson.",ok
+advertising_pr,"Tuten, T. L., & Solomon, M. R. (2017). Social Media Marketing (3rd ed.). Sage.",ok
+film_tv,"Bordwell, D., & Thompson, K. (2019). Film Art: An Introduction (12th ed.). McGraw-Hill.",ok
+film_tv,"Monaco, J. (2009). How to Read a Film: Movies, Media, and Beyond (4th ed.). Oxford University Press.",ok
+film_tv,"Kellison, C. (2013). Producing for TV and New Media (3rd ed.). Focal Press.",ok
+film_tv,حمودة، ع. (2014). ثقافة التلفزيون: دراسة في التلفزيون العربي. القاهرة: دار الشروق.,needs_review
+film_tv,أبو زيد، م. (2018). أساسيات الإنتاج التلفزيوني. القاهرة: دار الفكر العربي.,needs_review
+statistics,"Field, A. (2018). Discovering Statistics Using IBM SPSS Statistics (5th ed.). Sage.",ok
+statistics,"Agresti, A. (2018). Statistical Methods for the Social Sciences (5th ed.). Pearson.",ok
+statistics,"Moore, D. S., McCabe, G. P., & Craig, B. A. (2017). Introduction to the Practice of Statistics (9th ed.). W. H. Freeman.",ok
+statistics,السيد، م. (2019). الإحصاء التطبيقي باستخدام SPSS. القاهرة: مكتبة الأنجلو المصرية.,needs_review
+statistics,عبد الحميد، أ. (2018). مبادئ الإحصاء وتحليل البيانات. القاهرة: دار الفكر العربي.,needs_review
+cybersecurity,"Stallings, W. (2020). Network Security Essentials: Applications and Standards (6th ed.). Pearson.",ok
+cybersecurity,"Goodrich, M. T., & Tamassia, R. (2018). Introduction to Computer Security (2nd ed.). Pearson.",ok
+cybersecurity,"Grimes, R. A. (2017). Hacking the Hacker: Learn From the Experts Who Take Down Hackers. Wiley.",ok
+cybersecurity,النجار، ع. (2021). مقدمة في الأمن السيبراني. الرياض: دار الخليج.,needs_review
+cybersecurity,سعد، م. (2020). الأمن السيبراني وحماية البيانات. القاهرة: مكتبة الأنجلو المصرية.,needs_review
+economics,"Mankiw, N. G. (2020). Principles of Economics (9th ed.). Cengage Learning.",ok
+economics,"Krugman, P., & Wells, R. (2018). Macroeconomics (5th ed.). Worth Publishers.",ok
+economics,"Case, K. E., Fair, R. C., & Oster, S. M. (2016). Principles of Economics (12th ed.). Pearson.",ok
+economics,النحاس، ع. (2018). مبادئ الاقتصاد. القاهرة: مكتبة الأنجلو المصرية.,needs_review
+economics,عبد الفتاح، أ. (2020). اقتصاديات التنمية. القاهرة: دار الفكر العربي.,needs_review
+digital_heritage,"Jeffrey, S. (2015). Challenging heritage visualisation: Beauty, aura and democratisation. Open Archaeology, 1(1), 144–152. https://doi.org/10.1515/opar-2015-0008",ok
+digital_heritage,"Kalay, Y. E., Kvan, T., & Affleck, J. (2007). New Heritage: New Media and Cultural Heritage. Routledge.",ok
+digital_heritage,"Perry, S., & Beale, N. (2015). The social web and archaeology’s restructuring: Impact, exploitation, disciplinary change. Open Archaeology, 1(1), 153–165.",ok
+digital_heritage,عبد الحميد، س. (2020). التراث الرقمي وحفظ الهوية الثقافية. القاهرة: دار الكتب والوثائق القومية.,needs_review
+digital_heritage,البربري، م. (2019). رقمنة التراث الثقافي. القاهرة: دار الفكر العربي,needs_review
+marketing,"Kotler, P., & Keller, K. L. (2016). Marketing Management (15th ed.). Pearson.",ok
+marketing,"Armstrong, G., & Kotler, P. (2017). Marketing: An Introduction (13th ed.). Pearson.",ok
+marketing,"Solomon, M. R. (2017). Consumer Behavior: Buying, Having, and Being (12th ed.). Pearson.",ok
+marketing,عمر، ز. (2021). إدارة التسويق. عمان: دار المسيرة.,needs_review
+marketing,الحربي، ع. (2020). التسويق المعاصر. الرياض: مكتبة الرشد.,needs_review
+creative_marketing,"Sutherland, R., & Gosling, J. (2020). Alchemy: The Dark Art and Curious Science of Creating Magic in Brands, Business, and Life. Harper Business.",needs_review
+creative_marketing,"Ryan, D. (2016). Understanding Digital Marketing: Marketing Strategies for Engaging the Digital Generation (4th ed.). Kogan Page.",ok
+creative_marketing,"Clifton, R. (2010). Brands and Branding. Bloomberg Press.",ok
+creative_marketing,محمد، إ. (2019). التسويق الإبداعي في المؤسسات. القاهرة: دار الفكر العربي.,needs_review
+creative_marketing,صالح، ن. (2020). الإبداع في التسويق الرقمي. القاهرة: دار الكتاب الحديث.,needs_review
+interior_design,"Kilmer, R., & Kilmer, W. O. (2014). Construction Drawings and Details for Interiors (2nd ed.). Wiley.",ok
+interior_design,"Ballast, D. K. (2014). Interior Design Reference Manual: Everything You Need to Know to Pass the NCIDQ Exam (6th ed.). Professional Publications, Inc.",ok
+interior_design,"Pile, J. F. (2007). Interior Design. Pearson Prentice Hall.",ok
+interior_design,خالد، ش. (2020). أساسيات التصميم الداخلي. القاهرة: دار الفنون.,needs_review
+interior_design,مرسي، ل. (2019). مبادئ الديكور والتصميم الداخلي. القاهرة: مكتبة الأنجلو المصرية.,needs_review
+industrial_design,"Heskett, J. (2005). Industrial Design. Thames & Hudson.",ok
+industrial_design,"Ulrich, K. T., & Eppinger, S. D. (2015). Product Design and Development (6th ed.). McGraw-Hill.",ok
+industrial_design,"Cross, N. (2000). Engineering Design Methods: Strategies for Product Design (3rd ed.). Wiley.",ok
+industrial_design,البنا، ي. (2018). التصميم الصناعي وتطبيقاته. القاهرة: الهيئة المصرية العامة للكتاب.,needs_review
+industrial_design,الصاوي، أ. (2019). أساسيات التصميم الصناعي. القاهرة: دار الفكر العربي.,needs_review
+graphic_design,"Lupton, E. (2014). Graphic Design: The New Basics (2nd ed.). Princeton Architectural Press.",ok
+graphic_design,"Meggs, P. B., & Purvis, A. W. (2016). Meggs' History of Graphic Design (6th ed.). Wiley.",ok
+graphic_design,"Samara, T. (2007). Design Elements: A Graphic Style Manual. Rockport Publishers.",ok
+graphic_design,السيد، ف. (2019). أساسيات التصميم الجرافيكي. القاهرة: دار الكتب العلمية.,needs_review
+graphic_design,شحاتة، ع. (2020). مبادئ التصميم الجرافيكي. القاهرة: مكتبة الأنجلو المصرية.,needs_review
+photography,"Freeman, M. (2010). The Photographer's Eye. Focal Press.",ok
+photography,"Ang, T. (2015). Digital Photography Masterclass (2nd ed.). DK Publishing.",ok
+photography,"Kelby, S. (2017). The Digital Photography Book (5th ed.). Peachpit Press.",ok
+photography,صبري، ع. (2020). فن التصوير الفوتوغرافي الرقمي. القاهرة: دار الفاروق.,needs_review
+photography,حسين، أ. (2019). أساسيات التصوير الفوتوغرافي. القاهرة: دار الفكر العربي,needs_review
+education,"Biggs, J., & Tang, C. (2011). Teaching for Quality Learning at University (4th ed.). Open University Press.",ok
+education,"Ormrod, J. E. (2016). Educational Psychology: Developing Learners (9th ed.). Pearson.",ok
+education,"Brookfield, S. D. (2015). The Skillful Teacher: On Technique, Trust, and Responsiveness in the Classroom (3rd ed.). Jossey-Bass.",ok
+education,عطية، ع. (2021). أساليب التعليم الحديثة. القاهرة: دار الفكر.,needs_review
+education,المرسي، م. (2020). تكنولوجيا التعليم وتطبيقاتها. القاهرة: دار الكتاب الحديث.,needs_review
+creative_journalism,عبد العال، ر. (2020). الإبداع الصحفي وصناعة المحتوى. القاهرة: دار الكتاب الحديث.,needs_review
+creative_journalism,"Kovach, B., & Rosenstiel, T. (2014). The Elements of Journalism: What Newspeople Should Know and the Public Should Expect (3rd ed.). Three Rivers Press.",ok
+creative_journalism,"Deuze, M. (2005). What is journalism? Professional identity and ideology of journalists reconsidered. Journalism, 6(4), 442–464.",ok
+creative_journalism,"Harcup, T. (2015). Journalism: Principles and Practice (3rd ed.). Sage.",ok
+creative_journalism,نصار، ع. (2019). فن التحرير الصحفي. القاهرة: دار المعارف.,needs_review
+medical_sciences,"Kumar, V., Abbas, A. K., & Aster, J. C. (2020). Robbins and Cotran Pathologic Basis of Disease (10th ed.). Elsevier.",ok
+medical_sciences,"Guyton, A. C., & Hall, J. E. (2016). Guyton and Hall Textbook of Medical Physiology (13th ed.). Elsevier.",ok
+medical_sciences,"Murray, R. K. (2018). Harper's Illustrated Biochemistry (31st ed.). McGraw-Hill Education.",ok
+medical_sciences,السيد، ش. (2019). أساسيات علم التشريح ووظائف الأعضاء. القاهرة: مكتبة الأنجلو المصرية.,needs_review
+medical_sciences,يوسف، ن. (2020). المختصر في علوم الطب. القاهرة: دار الفكر العربي.,needs_review
+physics,"Halliday, D., Resnick, R., & Walker, J. (2014). Fundamentals of Physics (10th ed.). Wiley.",ok
+physics,"Tipler, P. A., & Mosca, G. (2007). Physics for Scientists and Engineers (6th ed.). W. H. Freeman.",ok
+physics,"Feynman, R. P., Leighton, R. B., & Sands, M. (2011). The Feynman Lectures on Physics. Basic Books.",ok
+physics,صالح، ع. (2018). أساسيات الفيزياء العامة. القاهرة: دار الكتب العلمية.,needs_review
+physics,عبد الله، م. (2019). مدخل إلى الفيزياء الحديثة. عمان: دار المسيرة.,needs_review
+law,"Cheeseman, H. R. (2015). Business Law (9th ed.). Pearson.",ok
+law,"Beatty, J. F., Samuelson, S. S., & Bredeson, D. (2018). Business Law and the Regulation of Business (12th ed.). Cengage Learning.",ok
+law,"Twining, W., & Miers, D. (2010). How to Do Things with Rules (5th ed.). Cambridge University Press.",ok
+law,السعدي، م. (2018). مبادئ القانون. القاهرة: دار الفكر العربي.,needs_review
+law,النجار، ر. (2020). القانون التجاري وتطبيقاته. عمان: دار الثقافة للنشر.,needs_review
+chemistry,"Brown, T. L., LeMay, H. E., Bursten, B. E., Murphy, C., & Woodward, P. (2017). Chemistry: The Central Science (14th ed.). Pearson.",ok
+chemistry,"Zumdahl, S. S., & Zumdahl, S. A. (2013). Chemistry (9th ed.). Cengage Learning.",ok
+chemistry,"Atkins, P., & Jones, L. (2016). Chemical Principles: The Quest for Insight (7th ed.). W. H. Freeman.",ok
+chemistry,الصباغ، ح. (2019). الكيمياء العامة والأساسية. القاهرة: دار الكتب العلمية.,needs_review
+chemistry,الحسيني، م. (2020). أساسيات الكيمياء العضوية. القاهرة: مكتبة الأنجلو المصرية.,needs_review
+interactive_writing,"Murray, D. M. (2004). The Craft of Revision (5th ed.). Cengage Learning.",ok
+interactive_writing,"Elbow, P. (1998). Writing Without Teachers (2nd ed.). Oxford University Press.",ok
+interactive_writing,"Flower, L., & Hayes, J. R. (1981). A cognitive process theory of writing. College Composition and Communication, 32(4), 365–387.",ok
+interactive_writing,السيد، أ. (2020). فن الكتابة التفاعلية. القاهرة: دار الفكر العربي.,needs_review
+interactive_writing,جمعة، م. (2019). الكتابة التفاعلية ومهارات التواصل الرقمي. القاهرة: مكتبة الأنجلو المصرية.,needs_review
+mathematics,"Stewart, J. (2015). Calculus: Early Transcendentals (8th ed.). Cengage Learning.",ok
+mathematics,"Anton, H., Bivens, I., & Davis, S. (2016). Calculus (11th ed.). Wiley.",ok
+mathematics,"Strang, G. (2016). Introduction to Linear Algebra (5th ed.). Wellesley-Cambridge Press.",ok
+mathematics,السعدي، ي. (2020). أساسيات الرياضيات العامة. القاهرة: دار الفكر.,needs_review
+mathematics,سالم، ن. (2018). الرياضيات وتطبيقاتها. عمان: دار المسيرة.,needs_review
+animation,"Williams, R. (2009). The Animator's Survival Kit (Expanded ed.). Faber & Faber.",ok
+animation,"Thomas, F., & Johnston, O. (1995). The Illusion of Life: Disney Animation. Disney Editions.",ok
+animation,"Whitaker, H., & Halas, J. (2009). Timing for Animation (2nd ed.). Focal Press.",ok
+animation,سامي، أ. (2019). أساسيات الرسوم المتحركة الرقمية. القاهرة: دار الفنون.,needs_review
+animation,خليل، م. (2020). فن التحريك الرقمي. القاهرة: مكتبة الأنجلو المصرية.,needs_review
+ai,"Hunt, E. B. (2014). Artificial intelligence. Academic Press.",ok
+ai,"Fetzer, J. H. (1990). What is artificial intelligence?. In Artificial intelligence: Its scope and limits (pp. 3-27). Dordrecht: Springer Netherlands.",ok
+ai,"Varghese, C., Harrison, E. M., O’Grady, G., & Topol, E. J. (2024). Artificial intelligence in surgery. Nature medicine, 30(5), 1257-1268.",ok
+ai,"Neisser, U. (2024). General, academic, and artificial intelligence. In The nature of intelligence (pp. 135-144). Routledge.",ok
+ai,"Ertel, W. (2024). Introduction to artificial intelligence. Springer Nature.",ok
+ai,"نصير, & آن تيسير. (2024). تقرير مؤشر الذكاء الاصطناعي 2023.",needs_review
+ai,"أزيبي, & يحيى. (2024). الذكاء الاصطناعى. مجلة المعهد العالي للدراسات النوعية, 4(8), 2967-3140.",needs_review
+ai,"الشبراوي, عبير, الخولي, أيمن, الكلاف, & ثناء. (2025). دور الذكاء الإصطناعي في تطبيق حوكمة المؤسسات. المجلة الدولية للتنمية المستدامة والعلوم, 8(1), 41-51.",needs_review
+digital_art,"Paul, C. (2015). Digital Art (3rd ed.). Thames & Hudson.",ok
+digital_art,"Tribe, M., & Jana, R. (2009). New Media Art. Taschen.",ok
+digital_art,"Shanken, E. A. (2014). Art and Electronic Media. Phaidon Press.",ok
+digital_art,العطار، س. (2020). الفن الرقمي: أسس وتقنيات. القاهرة: دار الفكر العربي.,needs_review
+digital_art,حسن، ر. (2019). مدخل إلى الفنون الرقمية. عمان: دار المسيرة.,needs_review
+generative_art,"McCormack, J., & d'Inverno, M. (Eds.). (2012). Computers and Creativity. Springer.",ok
+generative_art,"Galanter, P. (2003). What is generative art? Complexity theory as a context for art theory. GA2003 - 6th Generative Art Conference. Retrieved from http://www.generativeart.com/",ok
+generative_art,"Dorin, A., McCabe, J., McCormack, J., Monro, G., & Whitelaw, M. (2012). A survey of generative systems in the arts. Genetic Programming and Evolvable Machines, 13(3), 261–284.",ok
+generative_art,محمود، أ. (2021). الفن التوليدي وتقنيات الإبداع الحاسوبي. القاهرة: دار الكتاب الحديث.,needs_review
+generative_art,إبراهيم، ك. (2020). الفنون التوليدية الرقمية. القاهرة: مكتبة الأنجلو المصرية.,needs_review
+visual_arts,فتحي، ن. (2019). الفن البصري: النظرية والتطبيق. عمان: دار المسيرة.,needs_review
+visual_arts,"Arnheim, R. (2004). Art and Visual Perception: A Psychology of the Creative Eye (New Version). University of California Press.",ok
+visual_arts,"Elkins, J. (2003). Visual Studies: A Skeptical Introduction. Routledge.",ok
+visual_arts,"Sayre, H. M. (2012). A World of Art (7th ed.). Pearson.",ok
+visual_arts,عبد الغني، م. (2018). مدخل إلى الفنون البصرية. القاهرة: دار الفكر العربي.,needs_review
+performing_arts,"Schechner, R. (2013). Performance Studies: An Introduction (3rd ed.). Routledge.",ok
+performing_arts,"Goldberg, R. (2011). Performance Art: From Futurism to the Present (3rd ed.). Thames & Hudson.",ok
+performing_arts,"Auslander, P. (2008). Liveness: Performance in a Mediatized Culture (2nd ed.). Routledge.",ok
+performing_arts,محسن، ك. (2020). فن الأداء: مدخل نظري وتطبيقي. القاهرة: دار الكتاب الحديث.,needs_review
+performing_arts,الديب، م. (2019). فن المسرح وفنون الأداء. القاهرة: مكتبة الأنجلو المصرية.,needs_review
+accounting,"Weygandt, J. J., Kimmel, P. D., & Kieso, D. E. (2018). Financial Accounting (10th ed.). Wiley.",ok
+accounting,"Horngren, C. T., Sundem, G. L., & Elliott, J. A. (2013). Introduction to Financial Accounting (11th ed.). Pearson.",ok
+accounting,"Warren, C. S., Reeve, J. M., & Duchac, J. (2017). Financial & Managerial Accounting (14th ed.). Cengage Learning.",ok
+accounting,عبد الغفار، م. (2020). مبادئ المحاسبة المالية. القاهرة: دار الفكر العربي.,needs_review
+accounting,شوقي، ع. (2019). أساسيات المحاسبة وإعداد القوائم المالية. القاهرة: مكتبة الأنجلو المصرية.,needs_review
+music_audio,"Campbell, P. S., & Scott-Kassner, C. (2018). Music in Childhood: From Preschool through the Elementary Grades (4th ed.). Cengage Learning.",ok
+music_audio,"Hoskyns, B. (2016). Small Town Talk: Bob Dylan, The Band, Van Morrison, Janis Joplin, Jimi Hendrix and Friends in the Wild Years of Woodstock. Da Capo Press.",ok
+music_audio,"Levitin, D. J. (2006). This Is Your Brain on Music: The Science of a Human Obsession. Dutton.",ok
+music_audio,حمزة، م. (2019). مدخل إلى الموسيقى وتاريخها. القاهرة: دار الفكر العربي.,needs_review
+music_audio,علي، ي. (2020). أساسيات الصوت والموسيقى الرقمية. القاهرة: مكتبة الأنجلو المصرية.,needs_review
+digital_publishing,"Pinter, F. (2010). Digital publishing: The future. Information Services & Use, 30(3-4), 201–208.",ok
+digital_publishing,"Cope, B., & Phillips, A. (Eds.). (2014). The Future of the Academic Journal (2nd ed.). Chandos Publishing.",ok
+digital_publishing,"Esposito, J. (2011). The process of digital publishing. Journal of Electronic Publishing, 14(2). https://doi.org/10.3998/3336451.0014.201",ok
+digital_publishing,جمال، س. (2020). النشر الرقمي وإدارة المحتوى الإلكتروني. القاهرة: دار الفكر العربي.,needs_review
+digital_publishing,المحمدي، م. (2019). أساسيات النشر الإلكتروني. القاهرة: مكتبة الأنجلو المصرية.,needs_review
+fashion_design,"Quinn, B. (2010). Textile Designers at the Cutting Edge. Laurence King Publishing.",ok
+fashion_design,"Steele, V. (2019). Fashion: The Definitive History of Costume and Style. DK Publishing.",ok
+fashion_design,"Black, S. (2012). The Sustainable Fashion Handbook. Thames & Hudson.",ok
+fashion_design,حسن، ل. (2020). تصميم الأزياء: الأسس والتطبيقات. القاهرة: دار الفكر العربي.,needs_review
+fashion_design,شوقي، س. (2019). مدخل إلى تصميم الأزياء. القاهرة: مكتبة الأنجلو المصرية.,needs_review
+edu_game_design,"Gee, J. P. (2007). What Video Games Have to Teach Us About Learning and Literacy (2nd ed.). Palgrave Macmillan.",ok
+edu_game_design,"Salen, K., & Zimmerman, E. (2004). Rules of Play: Game Design Fundamentals. MIT Press.",ok
+edu_game_design,"Plass, J. L., Homer, B. D., & Kinzer, C. K. (2015). Foundations of game-based learning. Educational Psychologist, 50(4), 258–283.",ok
+edu_game_design,عبد اللطيف، ر. (2020). تصميم الألعاب التعليمية الرقمية. القاهرة: دار الكتاب الحديث.,needs_review
+edu_game_design,علي، م. (2021). الألعاب التعليمية وتطبيقاتها في التعليم الإلكتروني. عمان: دار المسيرة.,needs_review
+digital_storytelling,"Lambert, J. (2013). Digital Storytelling: Capturing Lives, Creating Community (4th ed.). Routledge.",ok
+digital_storytelling,"Ohler, J. (2013). Digital Storytelling in the Classroom: New Media Pathways to Literacy, Learning, and Creativity (2nd ed.). Corwin.",ok
+digital_storytelling,"Robin, B. R. (2008). Digital storytelling: A powerful technology tool for the 21st century classroom. Theory Into Practice, 47(3), 220–228.",ok
+digital_storytelling,عبد الكريم، ن. (2020). القصة الرقمية: إنتاجها وتوظيفها في التعليم. القاهرة: دار الفكر العربي.,needs_review
+digital_storytelling,حسن، ع. (2019). القصة الرقمية وأساليب عرض المحتوى الرقمي. القاهرة: مكتبة الأنجلو المصرية.,needs_review
+sociology,الزيادي، م. (2019). مدخل إلى علم الاجتماع. عمان: دار المسيرة.,needs_review
+sociology,"Giddens, A., Duneier, M., Appelbaum, R. P., & Carr, D. (2019). Introduction to Sociology (10th ed.). W. W. Norton & Company.",ok
+sociology,"Macionis, J. J. (2017). Sociology (16th ed.). Pearson.",ok
+sociology,"Haralambos, M., & Holborn, M. (2013). Sociology: Themes and Perspectives (8th ed.). Collins Educational.",ok
+sociology,حسن، ف. (2018). مبادئ علم الاجتماع. القاهرة: دار الفكر العربي.,needs_review
+psychology,"Myers, D. G., & DeWall, C. N. (2018). Psychology (12th ed.). Worth Publishers.",ok
+psychology,"Feist, G. J., & Rosenberg, E. L. (2017). Psychology: Perspectives and Connections (4th ed.). McGraw-Hill Education.",ok
+psychology,"Schacter, D. L., Gilbert, D. T., & Wegner, D. M. (2017). Psychology (4th ed.). Worth Publishers.",ok
+psychology,عبد الستار، إ. (2020). علم النفس العام. القاهرة: مكتبة الأنجلو المصرية.,needs_review
+psychology,فوزي، ر. (2019). مقدمة في علم النفس. القاهرة: دار الفكر العربي.,needs_review
+data_science,"Igual, L., & Seguí, S. (2024). Introduction to data science. In Introduction to Data Science: A Python Approach to Concepts, Techniques and Applications (pp. 1-4). Cham: Springer International Publishing.",ok
+data_science,"Zherlitsyn, D. (2024). Financial Data Analysis Using Python. Walter de Gruyter GmbH & Co KG.",ok
+data_science,"Larose, C. D., & Larose, D. T. (2019). Data science using Python and R. John Wiley & Sons.",ok
+data_science,"Sbampato, K., Arruda, H., & Silva, É. R. (2025). ChatGPT, Python, and Microsoft Excel. Journal of the Medical Library Association: JMLA, 113(1), 110.",ok
+data_science,"Ellis, M. E., Casey, K. M., & Hill, G. (2024). ChatGPT and Python programming homework. Decision Sciences Journal of Innovative Education, 22(2), 74-87.",ok
+computer_science,"Brookshear, J. G., & Brylow, D. (2019). Computer Science: An Overview (13th ed.). Pearson.",ok
+computer_science,"Patterson, D. A., & Hennessy, J. L. (2017). Computer Organization and Design (5th ed.). Morgan Kaufmann.",ok
+computer_science,"Cormen, T. H., Leiserson, C. E., Rivest, R. L., & Stein, C. (2009). Introduction to Algorithms (3rd ed.). MIT Press.",ok
+computer_science,عبد الحميد، أ. (2019). مبادئ علوم الحاسب. القاهرة: مكتبة الأنجلو المصرية.,needs_review
+computer_science,المرسي، س. (2020). أساسيات الحاسب الآلي. القاهرة: دار الفكر العربي.,needs_review
+computer_networks,"Kurose, J. F., & Ross, K. W. (2017). Computer Networking: A Top-Down Approach (7th ed.). Pearson.",ok
+computer_networks,"Stallings, W. (2020). Data and Computer Communications (11th ed.). Pearson.",ok
+computer_networks,"Tanenbaum, A. S., & Wetherall, D. J. (2011). Computer Networks (5th ed.). Pearson.",ok
+computer_networks,عبد المنعم، ح. (2018). الشبكات الحاسوبية: الأسس والتطبيقات. القاهرة: دار الكتب العلمية.,needs_review
+computer_networks,خليل، م. (2019). شبكات الحاسوب والاتصالات. عمان: دار المسيرة.,needs_review
+computer_engineering,"Mano, M. M., & Ciletti, M. D. (2017). Digital Design (6th ed.). Pearson.",ok
+computer_engineering,"Harris, D. M., & Harris, S. L. (2012). Digital Design and Computer Architecture (2nd ed.). Morgan Kaufmann.",ok
+computer_engineering,"Patterson, D. A., & Hennessy, J. L. (2013). Computer Organization and Design (5th ed.). Morgan Kaufmann.",ok
+computer_engineering,سالم، ر. (2020). هندسة الحاسبات الرقمية. القاهرة: دار الفكر العربي.,needs_review
+computer_engineering,خالد، و. (2019). أساسيات هندسة الحاسبات. القاهرة: مكتبة الأنجلو المصرية.,needs_review
+electrical_eng,"Hayt, W. H., Kemmerly, J. E., & Durbin, S. M. (2019). Engineering Circuit Analysis (9th ed.). McGraw-Hill.",ok
+electrical_eng,"Alexander, C. K., & Sadiku, M. N. O. (2017). Fundamentals of Electric Circuits (6th ed.). McGraw-Hill.",ok
+electrical_eng,"Ogata, K. (2010). Modern Control Engineering (5th ed.). Prentice Hall.",ok
+electrical_eng,شوقي، م. (2018). مبادئ الهندسة الكهربائية. القاهرة: دار الفكر العربي.,needs_review
+electrical_eng,علي، ن. (2019). الدوائر الكهربائية وتحليلها. عمان: دار المسيرة.,needs_review
+civil_eng,"Mamlouk, M. S., & Zaniewski, J. P. (2016). Materials for Civil and Construction Engineers (4th ed.). Pearson.",ok
+civil_eng,"Nilson, A. H., Darwin, D., & Dolan, C. W. (2010). Design of Concrete Structures (14th ed.). McGraw-Hill.",ok
+civil_eng,"Das, B. M. (2010). Principles of Foundation Engineering (7th ed.). Cengage Learning.",ok
+civil_eng,فتحي، س. (2019). أساسيات الهندسة المدنية. القاهرة: دار الفكر العربي.,needs_review
+civil_eng,حسن، ع. (2020). مواد البناء والهندسة الإنشائية. القاهرة: مكتبة الأنجلو المصرية.,needs_review
+mechanical_eng,"Shigley, J. E., & Mischke, C. R. (2011). Mechanical Engineering Design (9th ed.). McGraw-Hill.",ok
+mechanical_eng,"Çengel, Y. A., & Boles, M. A. (2015). Thermodynamics: An Engineering Approach (8th ed.). McGraw-Hill.",ok
+mechanical_eng,"Beer, F. P., Johnston, E. R., & DeWolf, J. T. (2014). Mechanics of Materials (7th ed.). McGraw-Hill.",ok
+mechanical_eng,سليم، م. (2018). مبادئ الهندسة الميكانيكية. القاهرة: دار الكتب العلمية.,needs_review
+mechanical_eng,عبد الله، ي. (2019). أساسيات الديناميكا الحرارية. عمان: دار المسيرة.,needs_review
+chemical_eng,"Felder, R. M., & Rousseau, R. W. (2015). Elementary Principles of Chemical Processes (4th ed.). Wiley.",ok
+chemical_eng,"Smith, J. M., Van Ness, H. C., & Abbott, M. M. (2005). Introduction to Chemical Engineering Thermodynamics (7th ed.). McGraw-Hill.",ok
+chemical_eng,"Fogler, H. S. (2016). Elements of Chemical Reaction Engineering (5th ed.). Prentice Hall.",ok
+chemical_eng,جمال، م. (2019). أساسيات الهندسة الكيميائية. القاهرة: دار الفكر العربي.,needs_review
+chemical_eng,صالح، أ. (2020). الهندسة الكيميائية وتطبيقاتها. القاهرة: مكتبة الأنجلو المصرية.,needs_review
+software_eng,"Sommerville, I. (2016). Software Engineering (10th ed.). Pearson.",ok
+software_eng,"Pressman, R. S., & Maxim, B. R. (2014). Software Engineering: A Practitioner's Approach (8th ed.). McGraw-Hill.",ok
+software_eng,"Van Vliet, H. (2008). Software Engineering: Principles and Practice (3rd ed.). Wiley.",ok
+software_eng,الدريني، أ. (2020). هندسة البرمجيات: الأسس والتطبيقات. القاهرة: دار الفكر العربي.,needs_review
+software_eng,عبد الرحمن، ع. (2019). مبادئ هندسة البرمجيات. القاهرة: مكتبة الأنجلو المصرية.,needs_review
+multimedia,"Vaughan, T. (2010). Multimedia: Making It Work (8th ed.). McGraw-Hill.",ok
+multimedia,"Li, Z., Drew, M. S., & Liu, J. (2014). Fundamentals of Multimedia (2nd ed.). Springer.",ok
+multimedia,"Steinmetz, R., & Nahrstedt, K. (2004). Multimedia Systems (2nd ed.). Springer.",ok
+multimedia,إبراهيم، م. (2019). إنتاج الوسائط المتعددة. القاهرة: دار الفكر العربي.,needs_review
+multimedia,جمعة، خ. (2020). أساسيات الملتيميديا وتطبيقاتها. عمان: دار المسيرة.,needs_review
+vr_ar,"Sherman, W. R., & Craig, A. B. (2018). Understanding Virtual Reality: Interface, Application, and Design (2nd ed.). Morgan Kaufmann.",ok
+vr_ar,"Jerald, J. (2015). The VR Book: Human-Centered Design for Virtual Reality. Morgan & Claypool.",ok
+vr_ar,"Billinghurst, M., Clark, A., & Lee, G. (2015). A survey of augmented reality. Foundations and Trends in Human-Computer Interaction, 8(2–3), 73–272.",ok
+vr_ar,سامي، أ. (2020). الواقع الافتراضي والواقع المعزز في التعليم. القاهرة: دار الفكر العربي.,needs_review
+vr_ar,الديب، م. (2019). مدخل إلى تقنيات الواقع الافتراضي والمعزز. القاهرة: مكتبة الأنجلو المصرية.,needs_review
+web_development,"Hoffman, A. (2024). Web application security. "" O'Reilly Media, Inc."".",ok
+web_development,"Mitchell, R. (2024). Web scraping with python. "" O'Reilly Media, Inc."".",ok
+web_development,"Larsen, R. (2013). Beginning HTML and CSS. John Wiley & Sons.",ok
+web_development,"Duckett, J., & Schlüter, J. (2011). Html & Css. Wiley.",ok
+web_development,"Simon, M. An Introduction to PHP",ok
+web_development,"Corcuera, P. Introducción a HTML y CSS.",ok
