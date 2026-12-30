@@ -25,7 +25,7 @@ REQUIRED_COLUMNS = {
 TOP_CHART = 15
 
 def secret(name: str) -> str:
-    """من أسرار Streamlit ثم متغيرات البيئة. لا يُستدعى إلا في مسارات المشرف."""
+    """من أسرار Streamlit ثم متغيرات البيئة. لا تُعرض القيمة لزائر أبدًا."""
     try:
         value = st.secrets.get(name)
     except Exception:  # ملف الأسرار غائب أو تالف
