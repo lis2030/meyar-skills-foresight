@@ -3,6 +3,7 @@ from html import escape
 
 import streamlit as st
 
+import advanced
 import auth
 import careers
 import config
@@ -12,6 +13,7 @@ import views
 from engine import brand, store
 
 IS_ADMIN = auth.is_admin()
+store.use(advanced.secret("DATABASE_URL"))  # بلا رابط تعمل المنصة بملف محلي
 BRAND = config.BRAND_NAME
 
 st.set_page_config(page_title=f"{BRAND} | {config.BRAND_TAGLINE}", page_icon=brand.mark(), layout="wide", initial_sidebar_state="collapsed")

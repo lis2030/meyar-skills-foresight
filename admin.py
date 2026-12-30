@@ -17,6 +17,12 @@ def render() -> None:
     if not auth.is_admin():  # حماية ثانية لو استُدعيت الصفحة من مكان آخر
         st.stop()
     views.title("لوحة الإدارة", "من هنا تغذي المنصة: إعلانات، واشتراكات، وبريد، ونسخ احتياطية.")
+    try:
+        store.check()
+    except store.Error:
+        st.error("تعذر الوصول إلى قاعدة البيانات، فأوقفنا لوحة الإدارة حتى لا تضيع تعديلاتك. راجع DATABASE_URL في أسرار Streamlit، "
+                 "ثم أعد تحميل الصفحة بعد نصف دقيقة. صفحات الزوار تعمل، عدا الإعلانات والاشتراكات.")
+        st.stop()
     message = st.session_state.pop("admin_message", "")
     if message:
         st.success(message)
@@ -210,8 +216,13 @@ def system() -> None:
     else:
         st.info("لإظهار «شاركنا رأيك» أضف إلى الأسرار FEEDBACK_FORM_URL برابط Google Form. أسئلة جاهزة في docs/field_trial.md.")
     ui.section("نسخة احتياطية", "layers")
-    st.warning("على Streamlit Cloud تُمسح الإعلانات والاشتراكات عند إعادة تشغيل التطبيق أو نشره. نزّل نسخة بعد كل تعديل مهم. "
-               "النسخة تحتوي على بيانات من طلبوا الاشتراك، فاحفظها في مكان آمن.")
+    if store.permanent():
+        st.success("التخزين دائم: الإعلانات والاشتراكات تبقى بعد إعادة التشغيل. نزّل نسخة كل فترة، واحفظها في مكان آمن لأن فيها "
+                   "بيانات من طلبوا الاشتراك.")
+    else:
+        st.warning("التخزين مؤقت: على Streamlit Cloud تُمسح الإعلانات والاشتراكات عند إعادة تشغيل التطبيق أو نشره. نزّل نسخة بعد كل "
+                   "تعديل مهم، أو أضف DATABASE_URL إلى الأسرار ليصبح دائمًا (الخطوات في docs/database.md). "
+                   "النسخة تحتوي على بيانات من طلبوا الاشتراك، فاحفظها في مكان آمن.")
     st.download_button("نزّل نسخة احتياطية", store.backup(), f"nawa_backup_{date.today().isoformat()}.db", "application/octet-stream")
     if st.checkbox("أريد استرجاع نسخة (تستبدل كل البيانات الحالية)"):
         upload = st.file_uploader("ملف النسخة", type="db", max_upload_size=config.MAX_UPLOAD_MB, key="restore")
@@ -219,7 +230,7 @@ def system() -> None:
             try:
                 store.restore(upload.getvalue())
                 _done("استُرجعت النسخة.")
-            except ValueError as error:
+            except (ValueError, store.StoreDown) as error:
                 st.error(str(error))
 
 
