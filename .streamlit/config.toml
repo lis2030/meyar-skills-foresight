@@ -1,8 +1,8 @@
 [theme]
 base = "light"
-primaryColor = "#0D9488"
-backgroundColor = "#F4F7FA"
-secondaryBackgroundColor = "#FFFFFF"
+primaryColor = "#0F766E"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F3F6F8"
 textColor = "#0B1F3A"
 
 # الحد على الخادم نفسه؛ حد عنصر الرفع وحده لا يقيّد مسار الرفع

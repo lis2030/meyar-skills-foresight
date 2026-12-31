@@ -1,0 +1,261 @@
+"""يبني دليل المهن في data/atlas/ من ثلاثة مصادر رسمية توضع ملفاتها في data/raw/atlas/ (خارج المستودع).
+
+    python prep_atlas.py
+
+- ESCO v1.2.1 (المفوضية الأوروبية): المهن والمهارات وعلاقتهما، بالعربية والإنجليزية.
+- O*NET 31.1 Database (وزارة العمل الأمريكية، CC BY 4.0): البرامج المستخدمة في كل مهنة، عبر جدول الربط الرسمي مع ESCO.
+- آفاق المهن والتوظيف (وزارة التخطيط، مصر): الطلب والأجر حسب كود المهنة من أربعة أرقام.
+"""
+import json
+import re
+from collections import Counter, defaultdict
+
+import pandas as pd
+
+import config
+from engine.common import normalize_ar, split_labels
+from prep_esco import clean_spaces, knowledge_fields, split_gender
+
+RAW = config.ROOT / "data" / "raw" / "atlas"
+OUT = config.ROOT / "data" / "atlas"
+
+# تصويب ترجمات ESCO العربية التي وجدناها خاطئة أو غير شائعة. المفتاح هو الاسم الإنجليزي.
+LABELS = {
+    "machine learning": "تعلم الآلة", "deep learning": "التعلم العميق", "data analytics": "تحليل البيانات", "database": "قواعد البيانات",
+    "data warehouse": "مستودعات البيانات", "computer vision": "الرؤية الحاسوبية", "big data": "البيانات الضخمة",
+    "statistics": "الإحصاء", "ergonomics": "ملاءمة بيئة العمل (الأرجونوميكس)", "business intelligence": "ذكاء الأعمال",
+    **dict(line.split("=") for line in """
+depreciation=الإهلاك المحاسبي
+prepare trial accounting balances=إعداد ميزان المراجعة
+prepare tax returns forms=إعداد الإقرارات الضريبية
+draft accounting procedures=صياغة الإجراءات المحاسبية
+attach accounting certificates to accounting transactions=إرفاق المستندات المحاسبية بالمعاملات
+perform balance sheet operations=إعداد الميزانية العمومية
+identify accounting errors=اكتشاف الأخطاء المحاسبية
+classify library materials=تصنيف مواد المكتبة
+negotiate library contracts=التفاوض على عقود المكتبة
+assess informational needs=تقدير احتياجات المستفيدين من المعلومات
+perform customer management=إدارة العلاقة مع المستفيدين
+develop solutions to information issues=حل مشكلات المعلومات
+buy new library items=شراء مقتنيات جديدة للمكتبة
+aid archive users with their enquiries=مساعدة مستخدمي الأرشيف في استفساراتهم
+study a collection=دراسة مجموعة أرشيفية
+create semantic trees=بناء الأشجار الدلالية
+contextualise records collection=تحديد سياق المجموعات الوثائقية
+integrated design=التصميم المتكامل
+quantity surveying=حصر الكميات
+liaise with architects=التنسيق مع المهندسين المعماريين
+evaluate integrated design of buildings=تقييم التصميم المتكامل للمباني
+consider building constraints in architectural designs=مراعاة قيود البناء في التصميم المعماري
+design spatial layout of outdoor areas=تخطيط المساحات الخارجية
+envelope systems for buildings=أنظمة الغلاف الخارجي للمباني
+automotive engineering=هندسة السيارات
+electric drives=أنظمة الدفع الكهربائي
+model electromagnetic products=نمذجة المنتجات الكهرومغناطيسية
+continuum mechanics=ميكانيكا الأوساط المتصلة
+person centred care=الرعاية المتمركزة حول المريض
+initiate life preserving measures=بدء إجراءات إنقاذ الحياة
+leadership in nursing=القيادة في التمريض
+intensive care=العناية المركزة
+applied therapeutics related to medicines=العلاجيات التطبيقية للأدوية
+evaluate scientific data concerning medicines=تقييم البيانات العلمية عن الأدوية
+perform therapeutic drug monitoring=متابعة مستوى الدواء العلاجي في الدم
+dispense medicines=صرف الأدوية
+manufacture medicines=تصنيع الأدوية
+test medicinal products=اختبار المستحضرات الدوائية
+prepare medication from prescription=تحضير الدواء من الوصفة الطبية
+maintain pharmacy records=حفظ سجلات الصيدلية
+perform antepartum fetal monitoring=متابعة الجنين قبل الولادة
+operate open source software=استخدام البرامج مفتوحة المصدر
+emergency surgery=جراحة الطوارئ
+adjust physiotherapy interventions=تعديل خطة العلاج الطبيعي
+manage physiotherapy staff=إدارة فريق العلاج الطبيعي
+triage clients for physiotherapy=فرز حالات العلاج الطبيعي
+define database physical structure=تحديد البنية المادية لقواعد البيانات
+operate relational database management system=تشغيل نظم قواعد البيانات العلائقية
+design database backup specifications=تصميم النسخ الاحتياطي لقواعد البيانات
+system backup best practice=أفضل ممارسات النسخ الاحتياطي
+design database scheme=تصميم مخطط قواعد البيانات
+perform ICT troubleshooting=اكتشاف أعطال الأنظمة وإصلاحها
+administer ICT system=إدارة الأنظمة التقنية
+domain name service=خدمة أسماء النطاقات
+develop automated migration methods=تطوير طرق النقل الآلي للبيانات
+create flowchart diagram=رسم مخططات التدفق
+debug software=تصحيح أخطاء البرامج
+ICT debugging tools=أدوات تصحيح الأخطاء البرمجية
+develop software prototype=بناء نموذج أولي للبرنامج
+integrated development environment software=بيئات التطوير المتكاملة (IDE)
+collect ICT data=جمع البيانات الرقمية
+integrate ICT data=دمج البيانات الرقمية
+business analytics=تحليلات الأعمال
+normalise data=تنظيم البيانات (Normalization)
+perform data mining=التنقيب في البيانات
+data visualisation software=برامج تصور البيانات
+unstructured data=البيانات غير المهيكلة
+build recommender systems=بناء أنظمة التوصية
+online analytical processing=المعالجة التحليلية الفورية (OLAP)
+deliver visual presentation of data=عرض البيانات بصريًا
+convert scribbles into virtual sketches=تحويل الاسكتشات إلى رسوم رقمية
+adobe creative suite=حزمة Adobe الإبداعية
+follow a brief=تنفيذ المطلوب من العميل (Brief)
+graphic design=التصميم الجرافيكي
+write to a deadline=الكتابة في الموعد المحدد
+build contacts to maintain news flow=بناء شبكة مصادر إخبارية
+translate tags=ترجمة الوسوم
+develop a translation strategy=وضع استراتيجية للترجمة
+legal case management=إدارة القضايا القانونية
+negotiate in legal cases=التفاوض في القضايا القانونية
+negotiate lawyer's fee=التفاوض على أتعاب المحاماة
+protect client interests=حماية مصالح الموكلين
+teach primary education class content=تدريس مناهج المرحلة الابتدائية
+implement care programmes for children=تنفيذ برامج رعاية الأطفال
+apply crisis intervention=التدخل في الأزمات
+apply anti-oppressive practices=تطبيق ممارسات مناهضة للتمييز
+make legislation transparent for users of social services=تبسيط التشريعات لمستخدمي الخدمات الاجتماعية
+develop professional identity in social work=بناء الهوية المهنية في العمل الاجتماعي
+respond to healthcare users' extreme emotions=التعامل مع انفعالات المرضى الشديدة
+prescribe psychotherapeutic treatment=وضع خطة العلاج النفسي
+research improvement of crop yields=البحث في تحسين إنتاجية المحاصيل
+apply liquid chromatography=تطبيق الكروماتوغرافيا السائلة
+translate formulae into processes=تحويل الصيغ الكيميائية إلى عمليات تصنيع
+prepare travel packages=إعداد البرامج السياحية
+develop tourism products=تطوير منتجات سياحية
+archaeology=علم الآثار
+excavation techniques=تقنيات الحفر والتنقيب
+statistical modeling techniques=تقنيات النمذجة الإحصائية
+troubleshoot=اكتشاف المشكلات وحلها
+""".strip().splitlines()),
+}
+JOB_NAMES = {"psychologist": "أخصائي نفسي", "librarian": "أمين مكتبة", "bank teller": "صراف بنك", "data entry clerk": "مدخل بيانات", "social worker": "أخصائي اجتماعي", "agronomist": "مهندس زراعي",
+             "nurse responsible for general care": "ممرض رعاية عامة", "archivist": "أخصائي أرشيف", "lawyer": "محامٍ",
+             "secondary school teacher": "مدرس ثانوي", "primary school teacher": "مدرس ابتدائي"}
+# أدوات عامة يعرفها الجميع أو لا تخص المهنة، فلا تفيد الطالب
+_COMMON = re.compile(r"^(Microsoft (Office software|Outlook|Windows|Edge|Teams|Word|PowerPoint)|Apple (Safari|macOS|iOS)|Facebook|Google Chrome|Zoom|"
+                     r"Mozilla Firefox|LinkedIn|YouTube|Instagram|Email|Tax software|Productivity software|Google Meet)")
+# مهن القمار والتنجيم وما يشبهها لا تُعرض على الطلاب
+_SKIP = re.compile(r"\b(gambling|betting|casino|bookmaker|lottery|bingo|fortune teller|astrologer|medium|psychic|escort|croupier|race track)\b", re.I)
+
+
+def tool_name(name: str) -> str:
+    """'Structured query language SQL' -> 'SQL'، و'SAP software' -> 'SAP'."""
+    name = re.sub(r"\s+(software|systems)$", "", name)
+    found = re.fullmatch(r"\S+(?: \S+){1,4} ([A-Z]{3,})", name)
+    return found.group(1) if found else name
+# كلمات كُتبت في الترجمة الرسمية بلا همزة
+_HAMZA = {"ادارة": "إدارة", "الادارة": "الإدارة", "اجراء": "إجراء", "اجراءات": "إجراءات", "الاجراءات": "الإجراءات", "الاشراف": "الإشراف",
+          "اشراف": "إشراف", "انشاء": "إنشاء", "الانشاء": "الإنشاء", "اعداد": "إعداد", "اصلاح": "إصلاح", "اظهار": "إظهار", "ارشاد": "إرشاد",
+          "انتاج": "إنتاج", "الانتاج": "الإنتاج", "اضافة": "إضافة", "اعطاء": "إعطاء", "انهاء": "إنهاء", "اداء": "أداء", "الاعلام": "الإعلام",
+          "الاعلان": "الإعلان", "اكمال": "إكمال", "ازالة": "إزالة", "ارسال": "إرسال", "ابلاغ": "إبلاغ", "اخصائي": "أخصائي", "امين": "أمين",
+          "الي": "إلى", "او": "أو", "ان": "أن", "انظمة": "أنظمة", "الانظمة": "الأنظمة", "اجهزة": "أجهزة", "الاجهزة": "الأجهزة", "ادوات": "أدوات",
+          "الادوات": "الأدوات", "اساليب": "أساليب", "اعمال": "أعمال", "الاعمال": "الأعمال", "اخلاقيات": "أخلاقيات", "الاطفال": "الأطفال"}
+
+
+_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+
+
+def tidy(text: str) -> str:
+    return " ".join(_HAMZA.get(word, word) for word in clean_spaces(text).split())
+
+
+def skill_name(ar: str, en: str, field: str) -> str:
+    """اسم المهارة المعروض. أسماء البرامج واللغات التقنية تبقى بالإنجليزية لأن ترجمتها الرسمية مضللة (SQL = «الإخماد»)."""
+    if en in LABELS:
+        return LABELS[en]
+    bare = re.sub(r"\s*\((computer programming|software|digital game creation systems)\)", "", en)
+    if field.startswith("06") and re.search(r"[A-Z]", bare):
+        return bare
+    return tidy(ar) or bare
+
+
+def short(text: str, limit: int = 330) -> str:
+    text = tidy(text)
+    if len(text) <= limit:
+        return text
+    cut = max(text.rfind(mark, 0, limit) for mark in (". ", "؛ "))
+    return text[:cut + 1] if cut > 80 else text[:text.rfind(" ", 0, limit)] + "…"
+
+
+def read(name: str) -> pd.DataFrame:
+    return pd.read_csv(RAW / name, dtype=str, keep_default_na=False)
+
+
+def egypt() -> pd.DataFrame:
+    raw = pd.read_excel(RAW / "egypt.xlsx", sheet_name=0, header=1, dtype={0: str})
+    raw = raw[raw.iloc[:, 0].astype(str).str.fullmatch(r"\d{4}")]
+    pick = {"isco": 0, "name": 1, "workers": 3, "past": 4, "wage": 31, "education": 36, "forecast": 40, "change": 41}
+    expected = {3: "عدد المشتغلين", 4: "معدل نمو عدد المشتغلين", 31: "متوسط الأجر الشهري", 40: "معدل نمو التشغيل المتوقع", 41: "معدل التغير السنوي"}
+    for index, words in expected.items():  # لو غيّرت الوزارة ترتيب الأعمدة نتوقف بدل أن ننقل رقمًا خطأ
+        assert words in str(raw.columns[index]), f"تغيّر العمود {index}: {raw.columns[index]}"
+    out = pd.DataFrame({key: raw.iloc[:, i] for key, i in pick.items()})
+    for key in ("name", "past", "education", "forecast", "change"):
+        out[key] = out[key].map(lambda v: re.sub(r"إلى(?=\d)", "إلى ", clean_spaces(v).translate(_DIGITS)) if isinstance(v, str) else "")
+    for key in ("workers", "wage"):
+        out[key] = pd.to_numeric(out[key], errors="coerce").round().astype("Int64")
+    return out.sort_values("isco")
+
+
+def tools(titles: dict) -> dict:
+    """البرامج المطلوبة أو الرائجة في إعلانات الوظائف الأمريكية، الأكثر ورودًا في مهن O*NET المقابلة أولًا."""
+    cross = pd.read_excel(RAW / "crosswalk.xlsx", header=3, dtype=str)
+    cross.columns = ["code", "title", "soc", "soc_title"]
+    soft = pd.read_excel(RAW / "software.xlsx", dtype=str)
+    soft = soft[(soft["Hot Technology"] == "Y") | (soft["In Demand"] == "Y")]
+    by_soc = {soc: list(zip(g["Workplace Example"], g["In Demand"] == "Y")) for soc, g in soft.groupby("O*NET-SOC Code")}
+    out = {}
+    for title, group in cross.groupby(cross["title"].str.lower()):
+        if title not in titles:
+            continue
+        score = Counter()
+        for soc in set(group["soc"]):
+            for name, demanded in by_soc.get(soc, ()):
+                if not _COMMON.match(name) and len(tool_name(name)) <= 30:
+                    score[tool_name(name)] += 3 if demanded else 1
+        if score:
+            out[titles[title]] = [name for name, _ in sorted(score.items(), key=lambda kv: (-kv[1], kv[0]))[:8]]
+    return out
+
+
+def main() -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    fields = knowledge_fields(read("broaderRelationsSkillPillar_ar.csv"))
+    s_ar, s_en = (read(f"skills_{x}.csv").drop_duplicates("conceptUri").set_index("conceptUri") for x in ("ar", "en"))
+    o_ar, o_en = (read(f"occupations_{x}.csv").drop_duplicates("conceptUri").set_index("conceptUri") for x in ("ar", "en"))
+    rel = read("occupationSkillRelations_ar.csv")
+    rel = rel[rel["occupationUri"].isin(o_ar.index) & rel["skillUri"].isin(s_ar.index)]
+
+    sid = {uri: n for n, uri in enumerate(s_ar.index)}
+    skills = []
+    for uri, row in s_ar.iterrows():
+        en, field = clean_spaces(s_en["preferredLabel"].get(uri, "")), fields.get(uri, "")
+        name = skill_name(row["preferredLabel"], en, field)
+        search = "|".join(dict.fromkeys(filter(None, map(normalize_ar, [name, en, *split_labels(s_en["altLabels"].get(uri, ""))]))))
+        skills.append([sid[uri], name, en, "k" if row["skillType"] == "knowledge" else "s", field, search])
+    pd.DataFrame(skills, columns=["id", "ar", "en", "kind", "field", "search"]).to_csv(OUT / "skills.csv.gz", index=False)
+
+    needs = defaultdict(lambda: {"essential": [], "optional": []})
+    for occupation, kind, skill in zip(rel["occupationUri"], rel["relationType"], rel["skillUri"]):
+        needs[occupation][kind].append(sid[skill])
+    use = tools({t.lower(): u for u, t in o_en["preferredLabel"].items()})
+    rows = []
+    for number, (uri, row) in enumerate(o_ar.iterrows()):
+        if row["iscoGroup"].startswith("0"):  # مهن القوات المسلحة خارج نطاق المنصة
+            continue
+        name, alts = split_gender(row["preferredLabel"])
+        en = clean_spaces(o_en["preferredLabel"].get(uri, ""))
+        if _SKIP.search(en):
+            continue
+        search = "|".join(dict.fromkeys(filter(None, map(normalize_ar, [JOB_NAMES.get(en, ""), tidy(name), *alts, en, *split_labels(o_en["altLabels"].get(uri, ""))]))))
+        name = JOB_NAMES.get(en, tidy(name))
+        rows.append([uri.rsplit("/", 1)[-1], name, en, row["iscoGroup"].zfill(4), short(row["description"]),
+                     " ".join(map(str, needs[uri]["essential"])), " ".join(map(str, needs[uri]["optional"])), "|".join(use.get(uri, [])), search])
+    pd.DataFrame(rows, columns=["id", "ar", "en", "isco", "what", "must", "extra", "tools", "search"]).to_csv(OUT / "occupations.csv.gz", index=False)
+    eg = egypt()
+    eg.to_csv(OUT / "egypt.csv", index=False)
+    meta = {"esco": config.ESCO_VERSION, "onet": "31.1", "egypt_file": "31 ديسمبر 2026", "occupations": len(rows), "skills": len(skills),
+            "with_tools": sum(bool(r[7]) for r in rows), "egypt": len(eg), "egypt_forecast": int((eg["forecast"] != "").sum())}
+    (OUT / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(meta)
+
+
+if __name__ == "__main__":
+    main()

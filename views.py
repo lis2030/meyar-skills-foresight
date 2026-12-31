@@ -9,7 +9,7 @@ import streamlit as st
 import config
 import ui
 from engine.common import normalize_ar
-from engine import creative, curriculum_gap, exposure, future, horizon, isced, jobs_sheet, mailer, paths, program, research, store
+from engine import atlas, creative, curriculum_gap, exposure, future, horizon, isced, jobs_sheet, mailer, paths, program, research, store
 from engine.catalog import COURSE_EXAMPLES, FUTURE_SKILLS
 from engine.excel_exporter import safe_cell
 
@@ -77,41 +77,35 @@ def stat(value: str, text: str, source: str = "") -> str:
 
 # ---------- الرئيسية ----------
 def home() -> None:
-    ui.html(f'<div class="hero live">{ui.orbit()}<h1>اعرف وظائف المستقبل، وابنِ مهارتك ومشروعك</h1></div>')
-    work = ("أبحث عن وظيفة أو تدريب", "إعلانات بجانب كل منها: هل هذه الوظيفة تكبر أم تتراجع؟", "شاهد الوظائف", "board") if store.has_jobs() else \
-        ("أبحث عن وظيفة أو تدريب", "اعرف أي الوظائف مطلوبة أكثر حتى 2030، وأيها يتراجع، قبل أن تتقدم.", "شاهد وظائف 2030", "future")
-    show_doors([("طالب ثانوي أو ولي أمر", "اعرف مستقبل كل كلية، أو جرّب مقياس الميول.", "ابدأ من هنا", "school"),
-                ("طالب جامعي أو خريج", "اكتب ما تجيده، وخذ مهارات ودورات ومشروعًا تبدأ به.", "ابنِ طريقي", "path"), work,
-                ("أنا جامعة", "الصق توصيف المقرر، واعرف ما ينقصه وما يجب حذفه، مع تقرير للطباعة.", "افحص مقررًا", "university")], "primary")
-    with st.container(key="spotlight"):
-        left, right = st.columns([4, 1], vertical_alignment="center")
-        with left:
-            ui.html(f'<div class="spot">{ui.icon("spark", 34)}<div><h2>عندك موهبة؟ حوّلها إلى مشروع</h2><p>{len(paths.creative_paths())} مسارًا إبداعيًا مرتبطة '
-                    'بأهداف مصر 2030، وميزة لكل محافظة، وملف مشروع جاهز للطباعة.</p></div></div>')
-        right.button("ابنِ مشروعك الإبداعي", key="door_creative", on_click=go, args=("creative",), kwargs={"studio": "ابنِ مشروعك"},
-                     type="primary", width="stretch")
-    title("اكتشف نفسك قبل أن تختار", "")
-    show_doors([("تأثير الذكاء الاصطناعي", "427 مهنة: أي مهامها يقدر عليها الذكاء الاصطناعي، وأيها يبقى لك.", "ابحث عن مهنتك", "ai"),
-                ("جرّب مهنة", "3 مواقف من يوم عمل حقيقي، وتعرف كيف يفكر المحترف.", "جرّب في 5 دقائق", "trial"),
-                ("ملفي المهني", "مهاراتك وتجاربك وأعمالك في ملف واحد تحمله معك.", "ابدأ ملفك", "passport")], "secondary")
+    import guide  # هنا لتجنب استيراد دائري
 
-    title("ماذا يحدث للوظائف حتى 2030؟", "أمثلة من القائمة الكاملة")
-    top = [future.JOBS[k] for k in ("bigdata", "ux", "solar", "graphic", "dataentry", "translator")]
-    ui.html(f'<div class="jobs six">{"".join(job_card(j, full=False) for j in top)}</div>')
-    st.button("كل الوظائف وأدلتها", on_click=go, args=("future",))
-
+    ui.html('<div class="hero"><h1>ماذا تريد أن تعمل؟</h1><p>اكتب المهنة، واعرف مهاراتها، وما ينقصك منها، والطلب عليها في مصر.</p></div>')
+    guide.ask("home")
+    title("أو ابدأ من حيث أنت", "")
+    work = ("أبحث عن وظيفة أو تدريب", "إعلانات بجانب كل منها: هل هذه الوظيفة تكبر أم تتراجع؟", "board") if store.has_jobs() else \
+        ("أبحث عن وظيفة أو تدريب", "أي الوظائف مطلوبة أكثر حتى 2030، وأيها يتراجع، ومن قال ذلك.", "future")
+    show_doors([("طالب ثانوي أو ولي أمر", "مستقبل كل كلية، ومقياس الميول إن كنت محتارًا.", "school"),
+                ("طالب جامعي أو خريج", "اكتب ما تجيده، وخذ مهارات ودورات ومشروعًا تبدأ به.", "path"), work,
+                ("أنا جامعة", "افحص توصيف مقرر، وخذ تقريرًا للطباعة.", "university"),
+                ("لدي موهبة أو مشروع", f"{len(paths.creative_paths())} مسارًا إبداعيًا وملف مشروع جاهز للطباعة، مع ميزة كل محافظة.", "creative"),
+                ("أريد أن أجرّب مهنة", "3 مواقف من يوم عمل حقيقي.", "trial"),
+                ("هل يؤثر الذكاء الاصطناعي على مهنتي؟", "427 مهنة: أي مهامها يقدر عليها، وأيها يبقى لك.", "ai"),
+                ("أجمع أعمالي في ملف واحد", "مهاراتك وتجاربك وأعمالك في ملف تحمله معك.", "passport")])
     guide_download("home_guide")
-    title("فكرة جُربت قبل أن تكبر", "نسختها الأولى دراسة منشورة")
-    ui.html('<div class="stats">' + stat("156", "طالبًا جربوا النسخة الأولى") + stat("20", "كلية في جامعة المنيا")
-            + stat("91.7%", "قيّموها «ممتاز» أو «ممتاز جدًا»") + stat("86.6%", "أوصوا بتعميمها على مكتبات أخرى") + "</div>")
+    title("من بحث منشور إلى منصة", "")
+    ui.html('<p class="study">جرّب 156 طالبًا من 20 كلية في جامعة المنيا النسخة الأولى من نواة. قيّمها 91.7% منهم «ممتاز» أو «ممتاز جدًا»، '
+            'وأوصى 86.6% بتعميمها على مكتبات أخرى.</p>')
     st.button("اقرأ عن البحث والمصادر", on_click=go, args=("evidence",))
 
 
-def show_doors(doors: list, kind: str) -> None:
-    for column, (name, text, button, page) in zip(st.columns(len(doors)), doors):
-        with column:
-            ui.html(f'<div class="door">{ui.icon(ICONS[page], 34)}<h3>{name}</h3><p>{text}</p></div>')
-            st.button(button, key=f"door_{page}", on_click=go, args=(page,), width="stretch", type=kind)
+def show_doors(doors: list) -> None:
+    with st.container(key="start", gap=None):
+        for name, text, page in doors:
+            left, right = st.columns([2, 3], vertical_alignment="center")
+            left.button(name, key=f"door_{page}", on_click=go, args=(page,), type="tertiary",
+                        kwargs={"studio": "ابنِ مشروعك"} if page == "creative" else {})
+            with right:
+                ui.html(f"<p>{escape(text)}</p>")
 
 
 # ---------- بعد الثانوية ----------
@@ -745,7 +739,14 @@ def evidence() -> None:
         [ui.pill("الأدلة مختلفة", "warn"), "تختلف المصادر، فنعرض الرأيين."],
         [ui.pill("دليل أولي"), "يوجد نمو في السوق كله، ولا يوجد توقع منشور للوظيفة نفسها."]])
     ui.html('<div class="explain"><span><b>حدود الأدلة:</b> أغلب التوقعات التي نبني عليها الأحكام عالمية أو أمريكية. '
-            'توجد توقعات مصرية رسمية، ولم ندمج أرقامها في أحكامنا بعد.</span></div>' + outlook_link())
+            'التوقع المصري الرسمي يظهر بجانبها في «دليل المهن» ولا يغيّرها، وقد يختلف عنها.</span></div>' + outlook_link())
+    ui.section("من أين يأتي دليل المهن؟", "search")
+    ui.table(["المصدر", "ماذا نأخذ منه", "حدوده"], [
+        [f'<a href="{escape(atlas.SOURCES[k][1])}" target="_blank" rel="noopener">{escape(atlas.SOURCES[k][0])}</a>', what, limit] for k, what, limit in (
+            ("esco", "المهن ومهاراتها وأسماؤها العربية (الإصدار 1.2.1)", "أوروبي، ولا يقيس الطلب. صوّبنا بعض ترجماته واخترنا المعروض."),
+            ("onet", "البرامج المطلوبة في كل مهنة", "أمريكي، ويُربط بالمهن بجدول رسمي تقريبي."),
+            ("egypt", "الطلب حتى 2030 والأجر في مصر", "التوقع من بيانات 2020–2023، ولا يرصد المهن المستحدثة. الأجور لعام 2023."))])
+    ui.html(f'<p class="source">{escape(atlas.NOTICE)}</p>')
     ui.section("كل المصادر", "layers")
     ui.table(["الجهة", "المصدر", "النطاق"], [
         [escape(p), f'<a href="{escape(u)}" target="_blank" rel="noopener">{escape(t)}</a>', escape(s)]

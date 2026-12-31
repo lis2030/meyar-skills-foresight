@@ -7,6 +7,7 @@ import advanced
 import auth
 import careers
 import config
+import guide
 import studio
 import ui
 import views
@@ -21,6 +22,7 @@ st.html(f"<style>{(config.ROOT / 'assets' / 'style.css').read_text(encoding='utf
 
 PAGES = {
     "home": ("الرئيسية", views.home),
+    "guide": ("دليل المهن", guide.render),
     "school": ("بعد الثانوية", views.after_school),
     "creative": ("الصناعات الإبداعية", studio.render),
     "future": ("وظائف 2030", views.future_jobs),

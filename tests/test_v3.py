@@ -18,7 +18,7 @@ from tests.test_engines import _app, _login
 from tests.test_v2 import KEY, _Counts, _page
 
 PASSWORD = "s3cret-سر"
-PUBLIC = ["home", "school", "future", "creative", "path", "board", "plans", "university", "evidence", "ai", "trial", "passport"]
+PUBLIC = ["home", "guide", "school", "future", "creative", "path", "board", "plans", "university", "evidence", "ai", "trial", "passport"]
 
 
 def _open(page, password=None):
@@ -767,9 +767,11 @@ def test_confidence_counts_reports_and_bodies():
     assert future.confidence(future.JOBS["graphic"])[1] == "3 مصادر من 3 جهات مستقلة تتفق على الاتجاه نفسه."
 
 
-def test_home_has_one_banner_then_doors_then_creative():
-    page = _page(_open("home"))
-    assert page.count('class="hero') == 1 and page.index("أنا جامعة") < page.index("حوّلها إلى مشروع") and 'class="jobs six"' in page
+def test_home_asks_one_question_then_lists_doors():
+    app = _open("home")
+    page = _page(app)
+    assert page.count('class="hero') == 1 and "ماذا تريد أن تعمل؟" in page and any(t.key == "ask_home" for t in app.text_input)
+    assert {f"door_{p}" for p in ("school", "path", "future", "university", "creative", "trial", "ai", "passport")} <= {b.key for b in app.button}
 
 
 def test_admin_nav_and_no_newspaper_for_official_documents():
@@ -810,8 +812,8 @@ def test_one_name_for_each_skill():
 def test_home_speaks_to_everyone_and_sidebar_is_closed():
     from streamlit.testing.v1 import AppTest
     app = AppTest.from_file(str(config.ROOT / "app.py"), default_timeout=60).run()
-    text = " ".join(h.body for h in app.get("html"))
-    assert not app.exception and "طالب ثانوي أو ولي أمر" in text and "طالب جامعي أو خريج" in text
+    text = " ".join(h.body for h in app.get("html")) + " ".join(b.label for b in app.button)
+    assert not app.exception and {"طالب ثانوي أو ولي أمر", "طالب جامعي أو خريج", "أنا جامعة"} <= {b.label for b in app.button}
     assert "ابنك" not in text and "بالدليل" not in text and not app.sidebar.children
     assert 'initial_sidebar_state="collapsed"' in (config.ROOT / "app.py").read_text(encoding="utf-8")
 
@@ -832,13 +834,13 @@ def _menu(app) -> list:
     return app.get("button_group")[0].options
 
 
-def test_menu_has_nine_tabs_and_a_tenth_with_the_first_ad():
+def test_menu_has_ten_tabs_and_one_more_with_the_first_ad():
     app = _open("home")
-    assert len(_menu(app)) == 9 and not {"وظائف متاحة", "المصادر", "الاشتراكات"} & set(_menu(app))
+    assert len(_menu(app)) == 10 and "دليل المهن" in _menu(app) and not {"وظائف متاحة", "المصادر", "الاشتراكات"} & set(_menu(app))
     assert any(b.key == "door_future" for b in app.button) and "إعلانات بجانب كل منها" not in _page(app)
     store.publish([{"title": "مصمم"}])
     app.run()
-    assert len(_menu(app)) == 10 and any(b.key == "door_board" for b in app.button) and "إعلانات بجانب كل منها" in _page(app)
+    assert len(_menu(app)) == 11 and any(b.key == "door_board" for b in app.button) and "إعلانات بجانب كل منها" in _page(app)
 
 
 def test_sources_and_plans_stay_reachable():
