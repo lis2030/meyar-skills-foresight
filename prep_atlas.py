@@ -7,6 +7,7 @@
 - آفاق المهن والتوظيف (وزارة التخطيط، مصر): الطلب والأجر حسب كود المهنة من أربعة أرقام.
 """
 import json
+import math
 import re
 from collections import Counter, defaultdict
 
@@ -215,6 +216,57 @@ def tools(titles: dict) -> dict:
     return out
 
 
+# دوائر الرئيسية: مهن يدخلها الخريج مباشرة ولها توقع مصري. لا تدخل المناصب الإدارية ولا أستاذ الجامعة ولا الفئات العامة،
+# وتبقى المهن المتراجعة التي يدخلها الخريج، فلا نعرض النمو وحده.
+BUBBLES = {
+    "2341": ("مدرس|ابتدائي", "primary school teacher"), "2411": ("محاسب", "accountant"), "2611": ("محامٍ", "lawyer"), "2330": ("مدرس|ثانوي", "secondary school teacher"),
+    "2212": ("طبيب|أخصائي", "specialised doctor"), "2262": ("صيدلاني", "pharmacist"), "2635": ("أخصائي|اجتماعي", "social worker"), "2142": ("مهندس|مدني", "civil engineer"),
+    "2342": ("معلم|حضانة", "early years teacher"), "2144": ("مهندس|ميكانيكا", "mechanical engineer"), "2151": ("مهندس|كهرباء", "electrical engineer"),
+    "2161": ("مهندس|معماري", "architect"), "2261": ("طبيب|أسنان", "dental practitioner"), "4211": ("صراف|بنك", "bank teller"), "2221": ("ممرض", "nurse responsible for general care"),
+    "2622": ("أمين|مكتبة", "librarian"), "2132": ("مهندس|زراعي", "agronomist"), "2113": ("كيميائي", "chemist"), "2514": ("مبرمج", "ICT application developer"), "2152": ("مهندس|إلكترونيات", "electronics engineer"),
+    "2153": ("مهندس|اتصالات", "telecommunications engineer"), "2211": ("طبيب|عام", "general practitioner"), "4132": ("مدخل|بيانات", "data entry clerk"),
+    "3422": ("مدرب|رياضي", "sports coach"), "2141": ("مهندس|إنتاج", "industrial engineer"), "2250": ("طبيب|بيطري", "specialised veterinarian"), "2146": ("مهندس|تعدين", "mine development engineer"),
+}
+
+
+def pack(sizes: list) -> list:
+    """يرصّ الدوائر متلامسة حول المركز: كل دائرة تلامس اثنتين وتأخذ أقرب مكان خالٍ."""
+    placed = []
+    for r in sizes:
+        spots = [(0.0, 0.0)] if not placed else [(placed[0][0] + placed[0][2] + r, 0.0)] if len(placed) == 1 else []
+        for i, (ax, ay, ar) in enumerate(placed):
+            for bx, by, br in placed[i + 1:]:
+                d, p, q = math.hypot(bx - ax, by - ay), ar + r, br + r
+                if d <= p + q:
+                    along = (d * d + p * p - q * q) / (2 * d)
+                    up = math.sqrt(max(p * p - along * along, 0))
+                    ux, uy = (bx - ax) / d, (by - ay) / d
+                    spots += [(ax + along * ux - s * up * uy, ay + along * uy + s * up * ux) for s in (1, -1)]
+        free = [(x, y) for x, y in spots if all(math.hypot(x - a, y - b) >= r + c - .01 for a, b, c in placed)]
+        cx = sum(a * c * c for a, _, c in placed) / (sum(c * c for *_, c in placed) or 1)
+        cy = sum(b * c * c for _, b, c in placed) / (sum(c * c for *_, c in placed) or 1)
+        x, y = min(free, key=lambda s: math.hypot(s[0] - cx, s[1] - cy))
+        placed.append((x, y, r))
+    return placed
+
+
+def bubbles(eg: pd.DataFrame, jobs: list) -> list:
+    from engine.atlas import FORECAST
+
+    ids, data = {j[2]: j[0] for j in jobs}, eg.set_index("isco")
+    codes = sorted((c for c in BUBBLES if data["forecast"][c]), key=lambda c: -data["workers"][c])
+    spots = pack([math.sqrt(data["workers"][c]) + 75 for c in codes])
+    left, right = min(x - r for x, _, r in spots), max(x + r for x, _, r in spots)
+    top, bottom = min(y - r for _, y, r in spots), max(y + r for _, y, r in spots)
+    scale, cx, cy = 604 / max(right - left, bottom - top), (left + right) / 2, (top + bottom) / 2
+    out = []
+    for code, (x, y, r) in zip(codes, spots):
+        say, tone = FORECAST[data["forecast"][code]]
+        out.append({"id": ids[BUBBLES[code][1]], "isco": code, "label": BUBBLES[code][0], "tone": tone, "say": say,
+                    "workers": int(data["workers"][code]), "x": round((x - cx) * scale, 1), "y": round((y - cy) * scale, 1), "r": round(r * scale - 2, 1)})
+    return out
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     fields = knowledge_fields(read("broaderRelationsSkillPillar_ar.csv"))
@@ -251,6 +303,7 @@ def main() -> None:
     pd.DataFrame(rows, columns=["id", "ar", "en", "isco", "what", "must", "extra", "tools", "search"]).to_csv(OUT / "occupations.csv.gz", index=False)
     eg = egypt()
     eg.to_csv(OUT / "egypt.csv", index=False)
+    (OUT / "bubbles.json").write_text(json.dumps(bubbles(eg, rows), ensure_ascii=False, indent=0), encoding="utf-8")
     meta = {"esco": config.ESCO_VERSION, "onet": "31.1", "egypt_file": "31 ديسمبر 2026", "occupations": len(rows), "skills": len(skills),
             "with_tools": sum(bool(r[7]) for r in rows), "egypt": len(eg), "egypt_forecast": int((eg["forecast"] != "").sum())}
     (OUT / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")

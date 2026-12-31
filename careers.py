@@ -43,7 +43,7 @@ def task_bars(items: list) -> str:
 
 
 def ai_jobs() -> None:
-    views.title("تأثير الذكاء الاصطناعي", "427 مهنة: أي مهامها تقدر عليها الأداة، وأيها يبقى لك. الأرقام من منظمة العمل الدولية.")
+    views.banner("تأثير الذكاء الاصطناعي", "427 مهنة: أي مهامها تقدر عليها الأداة، وأيها يبقى لك. الأرقام من منظمة العمل الدولية.", "06")
     st.caption(f"هذه الصفحة عن المهام داخل المهنة، لا عن الطلب عليها. اتجاه الطلب في «وظائف 2030»، وله أدلة عن {len(future.JOBS)} وظيفة.")
     counts = exposure.counts()
     ui.html('<div class="stats">' + views.stat(str(counts[0]), "مهنة من 427 تأثرها ضعيف جدًا", "ilo")
@@ -90,7 +90,7 @@ def ai_jobs() -> None:
 
 # ---------- جرّب مهنة ----------
 def try_job() -> None:
-    views.title("جرّب مهنة", "عش 3 مواقف من يوم عمل حقيقي في 5 دقائق، ثم قرر: هل هذا يناسبني؟")
+    views.banner("جرّب مهنة", "عش 3 مواقف من يوم عمل حقيقي في 5 دقائق، ثم قرر: هل هذا يناسبني؟", "10")
     key = st.segmented_control("اختر المهنة", list(trials.TRIALS), default="bigdata", key="trial",
                                format_func=lambda k: future.JOBS[k]["name"]) or "bigdata"
     trial, answers = trials.TRIALS[key], []
@@ -154,7 +154,7 @@ def keep_skills(skills: list) -> None:
 
 def my_passport() -> None:
     mine = book()
-    views.title("ملفي المهني", "مهاراتك وتجاربك وأعمالك في مكان واحد. يبقى معك أنت: لا حساب، ولا نحفظ شيئًا عندنا.")
+    views.banner("ملفي المهني", "مهاراتك وتجاربك وأعمالك في مكان واحد. يبقى معك أنت: لا حساب، ولا نحفظ شيئًا عندنا.", "03")
     error = st.session_state.pop("passport_error", "")
     if error:
         st.error(error)

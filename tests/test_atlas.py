@@ -62,11 +62,11 @@ def test_job_page_counts_what_the_student_knows_and_keeps_it():
     job = atlas.by_english("accountant")
     app = _open(page="guide", job=job["id"])
     page = _page(app)
-    assert not app.exception and "علّم على ما تعرفه" in page and "6,740 جنيه" in page and "This service uses the ESCO" in page
+    assert not app.exception and "0 من 10 مهارات" in page and "6,740 جنيه" in page and "This service uses the ESCO" in page
     ids = [int(s["id"]) for s in atlas.must(job, 10)]
     app.session_state[f"line_{job['id']}"] = ids[:3]
     app.run()
-    assert "تعرف 3 من 10، وينقصك 7." in _page(app) and _page(app).count('<i class="on">') == 3
+    assert "3 من 10 مهارات" in _page(app) and "ينقصك 7 من مهاراتها" in _page(app)
 
 
 def test_no_verdict_is_invented():
@@ -78,7 +78,7 @@ def test_no_verdict_is_invented():
 
 def test_bad_job_id_returns_to_the_index():
     app = _open(page="guide", job="<x>")
-    assert not app.exception and "دليل المهن" in _page(app)
+    assert not app.exception and "ابدأ من المجال الذي تحبه" in _page(app)
 
 
 def test_every_kind_of_job_page_opens():
@@ -87,3 +87,38 @@ def test_every_kind_of_job_page_opens():
               min(jobs, key=lambda j: len(j["must"])), next(j for j in jobs if int(j["isco"]) not in exposure.table().index)]
     for job in picked:
         assert not _open(page="guide", job=job["id"]).exception, job["en"]
+
+
+def test_bubbles_match_the_ministry_data_and_hide_nothing_declining():
+    import json
+    from engine import art
+    spots = json.loads((atlas.DIR / "bubbles.json").read_text(encoding="utf-8"))
+    for b in spots:
+        job, row = atlas.jobs()[b["id"]], atlas._egypt()[b["isco"]]
+        assert job["isco"] == b["isco"] and b["workers"] == int(row["workers"]) and b["tone"] == atlas.FORECAST[row["forecast"]][1]
+    assert {b["tone"] for b in spots} == {"up", "slow", "down"} and sum(b["tone"] == "down" for b in spots) >= 4
+    assert not {"2310", "1120"} & {b["isco"] for b in spots} and art.bubbles().count("<g data-id") == len(spots)
+    for i, a in enumerate(spots):  # لا تتداخل دائرتان
+        assert all((a["x"] - b["x"]) ** 2 + (a["y"] - b["y"]) ** 2 >= (a["r"] + b["r"]) ** 2 for b in spots[i + 1:])
+
+
+def test_ring_closes_only_when_everything_is_known():
+    from engine import art
+    assert art.ring(10, 0).count("#F7C548") == 1 and art.ring(10, 10).count('l4.5 5 8-10') == 10
+    assert "<path d=\"M0 -128A" in art.ring(10, 4) and "<path d=\"M0 -128A" not in art.ring(10, 10)
+
+
+def test_home_search_opens_results_and_field_page_lists_jobs():
+    app = _open(page="home")
+    next(t for t in app.text_input if t.key == "ask_home").set_value("ممرض").run()
+    assert app.session_state["page"] == "guide" and "ممرض رعاية عامة" in _page(app) and not app.exception
+    app = _open(page="guide", field="09")
+    assert "صيدلاني" in _page(app) and any(b.key == "show_more" for b in app.button)
+
+
+def test_every_field_has_jobs_and_a_drawing():
+    import xml.dom.minidom
+    from engine import art
+    assert set(atlas.by_field()) == set(art.FIELDS)
+    for code in art.FIELDS:
+        xml.dom.minidom.parseString(art.field(code))

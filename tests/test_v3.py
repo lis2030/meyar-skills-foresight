@@ -27,6 +27,10 @@ def _open(page, password=None):
     return app.run()
 
 
+def _menus(app) -> dict:
+    return {m.label: m for m in app.get("menu_button")}
+
+
 # ---------- الأدلة ----------
 def test_every_verdict_has_a_public_source():
     names = {s["name"] for s in FUTURE_SKILLS}
@@ -178,14 +182,20 @@ def test_admin_page_is_unreachable_for_visitors():
     assert app.session_state["page"] == "home" and len(app.toggle) == 0
 
 
-def test_home_doors_lead_to_pages():
-    app = _app()
-    for page in ("school", "path", "future", "university"):
-        app.session_state["page"] = "home"
-        app.run()
-        next(b for b in app.button if b.key == f"door_{page}").click()
-        app.run()
-        assert app.session_state["page"] == page and not app.exception
+def test_every_menu_link_opens_its_page():
+    app = _open("home")
+    menus = _menus(app)
+    assert list(menus) == ["المهن", "الطالب", "الصناعات الإبداعية", "الجامعات", "القائمة"]
+    seen = set()
+    for link in menus["القائمة"].options:
+        app = _open("home")
+        _menus(app)["القائمة"].click(link).run()
+        assert not app.exception and app.session_state["page"] != "home", link
+        seen.add(app.session_state["page"])
+    assert seen == {"guide", "future", "ai", "trial", "school", "path", "passport", "creative", "university", "evidence"}
+    app = _open("home")
+    _menus(app)["الجامعات"].click("مختبر الإبداع").run()
+    assert (app.session_state["page"], app.session_state["studio"]) == ("creative", "للجامعات")
 
 
 def test_creative_path_carries_into_my_path():
@@ -332,7 +342,6 @@ def test_published_jobs_are_clean_and_expire(monkeypatch):
     assert job["link"] == ""
     app = _open("board")
     page = _page(app)
-    assert "وظائف متاحة" in app.get("button_group")[0].options
     assert "<script>x" not in page and "مطلوبة أكثر" in page and "مميز" in page
     store.set_job(job["id"], active=0)
     assert store.public_jobs() == []
@@ -731,9 +740,6 @@ def test_printable_pages_are_a4_rtl_with_embedded_cairo():
 def test_mobile_menu_and_direct_links():
     from streamlit.testing.v1 import AppTest
 
-    app = _open("home")
-    next(s for s in app.selectbox if s.key == "page_mobile").select("creative").run()
-    assert app.session_state["page"] == "creative" and not app.exception
     for asked, expected in (("trial", "trial"), ("admin", "home"), ("<x>", "home")):
         app = AppTest.from_file(str(config.ROOT / "app.py"), default_timeout=60)
         app.query_params["page"] = asked
@@ -767,11 +773,11 @@ def test_confidence_counts_reports_and_bodies():
     assert future.confidence(future.JOBS["graphic"])[1] == "3 مصادر من 3 جهات مستقلة تتفق على الاتجاه نفسه."
 
 
-def test_home_asks_one_question_then_lists_doors():
+def test_home_shows_bubbles_search_and_ten_fields():
     app = _open("home")
-    page = _page(app)
-    assert page.count('class="hero') == 1 and "ماذا تريد أن تعمل؟" in page and any(t.key == "ask_home" for t in app.text_input)
-    assert {f"door_{p}" for p in ("school", "path", "future", "university", "creative", "trial", "ai", "passport")} <= {b.key for b in app.button}
+    page, keys = _page(app), {b.key for b in app.button}
+    assert '<div class="hero"><h1>إلى أين تتجه المهن' in page and any(t.key == "ask_home" for t in app.text_input)
+    assert len([k for k in keys if k.startswith("field_")]) == 10 and {"door_university", "try_ring"} <= keys
 
 
 def test_admin_nav_and_no_newspaper_for_official_documents():
@@ -813,7 +819,7 @@ def test_home_speaks_to_everyone_and_sidebar_is_closed():
     from streamlit.testing.v1 import AppTest
     app = AppTest.from_file(str(config.ROOT / "app.py"), default_timeout=60).run()
     text = " ".join(h.body for h in app.get("html")) + " ".join(b.label for b in app.button)
-    assert not app.exception and {"طالب ثانوي أو ولي أمر", "طالب جامعي أو خريج", "أنا جامعة"} <= {b.label for b in app.button}
+    assert not app.exception and {"المهن", "الطالب", "الجامعات"} <= set(_menus(app))
     assert "ابنك" not in text and "بالدليل" not in text and not app.sidebar.children
     assert 'initial_sidebar_state="collapsed"' in (config.ROOT / "app.py").read_text(encoding="utf-8")
 
@@ -830,17 +836,14 @@ def test_evidence_page_numbers_come_from_the_files():
 
 
 # ---------- القائمة والشعار (5.3) ----------
-def _menu(app) -> list:
-    return app.get("button_group")[0].options
-
-
-def test_menu_has_ten_tabs_and_one_more_with_the_first_ad():
+def test_jobs_button_is_always_in_the_bar_and_ads_reach_home():
     app = _open("home")
-    assert len(_menu(app)) == 10 and "دليل المهن" in _menu(app) and not {"وظائف متاحة", "المصادر", "الاشتراكات"} & set(_menu(app))
-    assert any(b.key == "door_future" for b in app.button) and "إعلانات بجانب كل منها" not in _page(app)
+    assert any(b.key == "nav_board" and b.label == "وظائف متاحة" for b in app.button) and "وظائف متاحة الآن" not in _page(app)
     store.publish([{"title": "مصمم"}])
     app.run()
-    assert len(_menu(app)) == 11 and any(b.key == "door_board" for b in app.button) and "إعلانات بجانب كل منها" in _page(app)
+    assert "وظائف متاحة الآن" in _page(app)
+    next(b for b in app.button if b.key == "nav_board").click().run()
+    assert app.session_state["page"] == "board" and "عدد الإعلانات: 1" in " ".join(c.value for c in app.caption)
 
 
 def test_sources_and_plans_stay_reachable():

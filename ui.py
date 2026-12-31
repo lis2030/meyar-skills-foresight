@@ -36,6 +36,11 @@ def _svg_img(svg: str, size: int) -> str:
     return f'<img class="ico" width="{size}" height="{size}" alt="" src="data:image/svg+xml;base64,{data}">'
 
 
+def picture(svg: str, css: str) -> str:
+    """رسم SVG كصورة بحجم يحدده CSS."""
+    return f'<img class="{css}" alt="" src="data:image/svg+xml;base64,{b64encode(svg.encode()).decode()}">'
+
+
 def icon(name: str, size: int = 19) -> str:
     return _svg_img(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{C["teal"]}" '
                     f'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{_ICONS[name]}</svg>', size)

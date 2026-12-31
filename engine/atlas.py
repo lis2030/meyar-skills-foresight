@@ -8,6 +8,7 @@ from collections import Counter
 from functools import lru_cache
 
 import config
+from engine import isced
 from engine.common import _strip_prefix, normalize_ar
 
 DIR = config.ROOT / "data" / "atlas"
@@ -38,6 +39,20 @@ COMMON = {"accountant", "general practitioner", "specialised doctor", "pharmacis
           "secondary school teacher", "primary school teacher", "lawyer", "journalist", "translator", "graphic designer", "software developer",
           "web developer", "nurse responsible for general care", "librarian", "psychologist", "social worker", "marketing manager", "architect",
           "agronomist", "chemist", "physiotherapist", "data analyst", "bank teller", "human resources manager", "tourist guide", "economist"}
+FAMILIAR = COMMON | {
+    "interior designer", "photographer", "animator", "fashion designer", "writer", "archaeologist", "historian", "interpreter",
+    "art director", "video and motion picture director", "music teacher", "composer", "event manager", "tour operator manager",
+    "accommodation manager", "chef", "cook", "flight attendant", "travel agent", "industrial engineer", "electronics engineer",
+    "telecommunications engineer", "chemical engineer", "biomedical engineer", "automotive engineer", "petroleum engineer", "electrician",
+    "urban planner", "landscape architect", "financial analyst", "business analyst", "investment adviser", "tax advisor", "sales manager",
+    "supply chain manager", "public relations officer", "dental practitioner", "specialist nurse", "dietitian", "diagnostic radiographer",
+    "midwife", "optometrist", "speech and language therapist", "early years teacher", "special educational needs teacher",
+    "instructional designer", "e-learning developer", "educational counsellor", "curriculum administrator", "biologist", "physicist",
+    "mathematician", "statistician", "geologist", "environmental scientist", "microbiologist", "biochemist", "specialised veterinarian",
+    "agricultural technician", "horticulture production manager", "food technologist", "agricultural engineer", "database administrator",
+    "ICT network engineer", "data scientist", "user interface designer", "artificial intelligence engineer", "cybersecurity risk manager",
+    "ethical hacker", "ICT security technician", "digital games developer", "archivist", "sociologist", "political scientist", "presenter",
+    "anthropologist"}  # تظهر أولًا في صفحة المجال
 # كلمات يكتبها الطالب وليست في التصنيف
 SAY = {"دكتور": "طبيب", "صيدلي": "صيدلاني", "مبرمج": "مطور برمجيات", "كاتب محتوي": "كاتب", "معلم": "مدرس", "اعلامي": "صحفي", "جرافيك": "مصمم جرافيك",
        "تصميم جرافيك": "مصمم جرافيك", "برمجه": "مطور برمجيات", "محاسبه": "محاسب", "تمريض": "ممرض", "ترجمه": "مترجم", "محاماه": "محام", "محامي": "محام",
@@ -77,6 +92,17 @@ def _spread() -> Counter:
 @lru_cache(maxsize=1)
 def _egypt() -> dict:
     return {row["isco"]: row for row in _rows("egypt.csv")}
+
+
+@lru_cache(maxsize=1)
+def by_field() -> dict:
+    """كود المجال العريض -> مهنه. المهن الشائعة بين الطلاب ثم المرتبطة ببيانات مصر أولًا."""
+    out = {}
+    for job in jobs().values():
+        for code in dict.fromkeys(tag[:2] for tag in isced.split_tags(isced.from_isco(job["isco"]))):
+            out.setdefault(code, []).append(job)
+    order = lambda j: (j["en"] not in COMMON, j["en"] not in FAMILIAR, not (egypt(j) or {}).get("forecast"), not j["isco"].startswith("2"), len(j["ar"]))
+    return {code: sorted(found, key=order) for code, found in out.items()}
 
 
 def egypt(job: dict) -> dict | None:

@@ -11,7 +11,7 @@ import guide
 import studio
 import ui
 import views
-from engine import brand, store
+from engine import atlas, brand, store
 
 IS_ADMIN = auth.is_admin()
 store.use(advanced.secret("DATABASE_URL"))  # بلا رابط تعمل المنصة بملف محلي
@@ -21,8 +21,8 @@ st.set_page_config(page_title=f"{BRAND} | {config.BRAND_TAGLINE}", page_icon=bra
 st.html(f"<style>{(config.ROOT / 'assets' / 'style.css').read_text(encoding='utf-8')}</style>")
 
 PAGES = {
-    "home": ("الرئيسية", views.home),
-    "guide": ("دليل المهن", guide.render),
+    "home": ("الرئيسية", guide.home),
+    "guide": ("المهن", guide.render),
     "school": ("بعد الثانوية", views.after_school),
     "creative": ("الصناعات الإبداعية", studio.render),
     "future": ("وظائف 2030", views.future_jobs),
@@ -37,7 +37,7 @@ PAGES = {
 if IS_ADMIN:
     import admin
 
-    PAGES = {"home": PAGES["home"], "admin": ("⚙ الإدارة", admin.render), **PAGES}
+    PAGES = {"home": PAGES["home"], "admin": ("الإدارة", admin.render), **PAGES}
     if not st.session_state.get("landed"):  # بعد الدخول مباشرة ينتقل المشرف إلى لوحته
         st.session_state.update(landed=True, page="admin")
 else:
@@ -53,13 +53,30 @@ if st.session_state["page"] == "plans":  # الاشتراكات تبويب دا�
 if st.session_state["page"] not in PAGES:
     st.session_state["page"] = "home"
 page = st.session_state["page"]
-# «المصادر» رابطها أسفل الصفحة، و«وظائف متاحة» تظهر مع أول إعلان
-MENU = [p for p in PAGES if p != "evidence" and (p != "board" or store.has_jobs())]
+# القائمة: العنوان، ثم روابطه (الاسم، الصفحة، التبويب داخلها). عنصر واحد بلا قائمة منسدلة.
+MENU = [
+    ("المهن", [("تصفّح المهن", "guide", {}), ("وظائف 2030 وأدلتها", "future", {}), ("تأثير الذكاء الاصطناعي", "ai", {}), ("جرّب مهنة", "trial", {})]),
+    ("الطالب", [("بعد الثانوية: اختر كليتك", "school", {}), ("طريقي: خطة تعلم", "path", {}), ("ملفي المهني", "passport", {})]),
+    ("الصناعات الإبداعية", [(name, "creative", {"studio": name}) for name in studio.TABS[:3]]),
+    ("الجامعات", [("فحص المناهج", "university", {"campus": views.CAMPUS[0]}), ("الاشتراكات", "university", {"campus": views.CAMPUS[1]}),
+                  ("مختبر الإبداع", "creative", {"studio": studio.TABS[3]})]),
+    ("المصادر", [("المصادر", "evidence", {})]),
+]
+LINKS = [link for _, links in MENU for link in links]
+PHONE = [f"{group}: {link[0]}" if group == "الصناعات الإبداعية" else link[0] for group, links in MENU for link in links]
 
 
-def pick(widget: str) -> None:
-    if st.session_state.get(widget):  # الضغط على الصفحة المفتوحة لا يغلقها
-        st.session_state["page"] = st.session_state[widget]
+def follow(links: list, widget: str) -> None:
+    chosen = st.session_state.get(widget)
+    if chosen is not None:
+        open_page(*links[chosen][1:])
+
+
+def open_page(target: str, state: dict) -> None:
+    if target in ("guide", "home"):  # يفتح أول الصفحة لا آخر مهنة
+        st.session_state.pop("job", None)
+        st.session_state.pop("field", None)
+    views.go(target, **state)
 
 
 if IS_ADMIN:  # الزائر لا يرى شريطًا جانبيًا
@@ -67,25 +84,44 @@ if IS_ADMIN:  # الزائر لا يرى شريطًا جانبيًا
         ui.html(f'<div class="side-brand">{ui.logo(40)}<small>الإصدار {config.VERSION}</small></div>')
         auth.sidebar_panel()
 
-ui.html(f'<div class="topbar">{ui.logo(46)}<span>{escape(config.BRAND_TAGLINE)}</span></div>')
-label = lambda p: PAGES[p][0]
-st.session_state["nav"] = st.session_state["page_mobile"] = page if page in MENU else None
-with st.container(key="nav_mobile"):  # على الهاتف: قائمة واحدة بدل صف أزرار
-    st.selectbox("انتقل إلى", MENU, key="page_mobile", format_func=label, filter_mode=None, placeholder=label(page),
-                 on_change=pick, args=("page_mobile",))
-st.segmented_control("الصفحات", MENU, key="nav", format_func=label, label_visibility="collapsed", on_change=pick, args=("nav",))
+with st.container(key="bar"):
+    with st.container(key="tap_logo"):
+        ui.html(ui.logo(42))
+        st.button("الرئيسية", key="go_home", on_click=open_page, args=("home", {}))
+    here = st.session_state.get("campus", views.CAMPUS[0]) if page == "university" else st.session_state.get("studio", studio.TABS[0])
+    for number, (name, links) in enumerate(MENU):
+        inside = any(target == page and (not state or here in state.values()) for _, target, state in links)
+        with st.container(key=f"menu_{'on' if inside else 'off'}_{number}"):
+            if len(links) == 1:
+                st.button(name, key=f"nav_{number}", type="tertiary", on_click=open_page, args=links[0][1:])
+            else:
+                st.menu_button(name, range(len(links)), key=f"nav_{number}", type="tertiary", format_func=lambda i, links=links: links[i][0],
+                               on_click=follow, args=(links, f"nav_{number}"))
+    if IS_ADMIN:
+        st.button("الإدارة", key="nav_admin", type="tertiary", on_click=open_page, args=("admin", {}))
+    st.button("وظائف متاحة", key="nav_board", type="primary", on_click=open_page, args=("board", {}))
+    with st.container(key="menu_phone"):  # على الهاتف: زر واحد يفتح كل الروابط
+        st.menu_button("القائمة", range(len(LINKS)), key="nav_phone", format_func=lambda i: PHONE[i], on_click=follow, args=(LINKS, "nav_phone"))
 PAGES[page][1]()
 
 if page != "admin":  # صفحة الإدارة تعرض تذييلها مع إسناد المكنز
     form = views.feedback_url()
     if form:
         ui.html(f'<a class="feedback" href="{escape(form)}" target="_blank" rel="noopener">جرّبت نواة؟ شاركنا رأيك في دقيقة</a>')
-    ui.html(f'<div class="site-footer"><span>{escape(BRAND)}</span><span>{escape(config.EVIDENCE_NOTICE)}</span></div>')
-    with st.container(key="foot"):
-        st.button("المصادر", key="foot_sources", type="tertiary", on_click=views.go, args=("evidence",))
-        if not IS_ADMIN:
-            auth.sidebar_panel()
-if st.session_state.get("shown") != page:  # روابط أسفل الصفحة تفتح الصفحة الجديدة من أولها
-    first, st.session_state["shown"] = "shown" not in st.session_state, page
+    with st.container(key="footer"):
+        about, sources, more = st.columns([3, 2, 2], gap="large")
+        with about:
+            ui.html(f'<div class="site-footer"><b>{escape(BRAND)}</b><p>{escape(config.EVIDENCE_NOTICE)}</p></div>')
+        with sources:
+            ui.html('<div class="site-footer"><b>بيانات المهن</b>' + "".join(
+                f'<a href="{escape(url)}" target="_blank" rel="noopener">{escape(name)}</a>' for name, url in atlas.SOURCES.values()) + "</div>")
+        with more, st.container(key="foot"):
+            ui.html('<div class="site-footer"><b>المنصة</b></div>')
+            st.button("المصادر والبحث", key="foot_sources", type="tertiary", on_click=open_page, args=("evidence", {}))
+            if not IS_ADMIN:
+                auth.sidebar_panel()
+place = f"{page} {st.session_state.get('job', '')} {st.session_state.get('field', '')}" if page == "guide" else page
+if st.session_state.get("shown") != place:  # روابط أسفل الصفحة تفتح الصفحة الجديدة من أولها
+    first, st.session_state["shown"] = "shown" not in st.session_state, place
     if not first:
-        st.html(f"<script>/* {page} */document.querySelector('[data-testid=stMain]')?.scrollTo(0,0)</script>", unsafe_allow_javascript=True)
+        st.html(f"<script>/* {escape(place)} */document.querySelector('[data-testid=stMain]')?.scrollTo(0,0)</script>", unsafe_allow_javascript=True)

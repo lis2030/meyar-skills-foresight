@@ -16,8 +16,7 @@ def link(url: str, name: str) -> str:
 
 
 def render() -> None:
-    ui.html('<div class="hero live studio"><h1>الإبداع مهنة، وله سوق</h1><p>25 مسارًا إبداعيًا مرتبطة بأهداف مصر والدول العربية والعالم. '
-            'اختر مسارك، واخرج بملف مشروع جاهز للتقديم.</p></div>')
+    views.banner("الإبداع مهنة، وله سوق", "25 مسارًا إبداعيًا مرتبطة بأهداف مصر والدول العربية والعالم. اختر مسارك، واخرج بملف مشروع جاهز للتقديم.", "02")
     tabs = st.tabs(TABS, key="studio", on_change="rerun")
     for tab, section in zip(tabs, (opportunity, tracks, project, campus)):
         with tab:
