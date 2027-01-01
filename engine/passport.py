@@ -30,8 +30,12 @@ PREFIX = "NAWA1."
 _MAX_CODE, _MAX_TEXT, _MAX_ITEMS = 12_000, 60_000, 60
 
 
+EXTRA = ("name_en", "goal_en", "study", "study_en", "contact")  # لكشف المهارات، وكلها اختيارية
+PROOF_KINDS = ("project", "course", "work", "volunteer", "certificate")
+
+
 def empty() -> dict:
-    return {"name": "", "goal": "", "skills": [], "done": [], "proofs": [], "trials": {}}
+    return {"name": "", "goal": "", "skills": [], "done": [], "proofs": [], "trials": {}, "levels": {}, "english": {}, **dict.fromkeys(EXTRA, "")}
 
 
 def clean(data) -> dict:
@@ -42,10 +46,14 @@ def clean(data) -> dict:
     many = lambda v: v[:_MAX_ITEMS] if isinstance(v, list) else []
     unique = lambda items: list(dict.fromkeys(i for i in items if i))
     trials = data.get("trials") if isinstance(data.get("trials"), dict) else {}
-    return {"name": text(data.get("name"), 80), "goal": text(data.get("goal"), 80),
-            "skills": unique(text(s, 80) for s in many(data.get("skills"))),
+    skills = unique(text(s, 80) for s in many(data.get("skills")))
+    table = lambda key: data.get(key) if isinstance(data.get(key), dict) else {}
+    return {"name": text(data.get("name"), 80), "goal": text(data.get("goal"), 80), "skills": skills, **{k: text(data.get(k), 100) for k in EXTRA},
+            "levels": {s: table("levels")[s] for s in skills if type(table("levels").get(s)) is int and 1 <= table("levels")[s] <= 3},
+            "english": {s: text(table("english")[s], 80) for s in skills if text(table("english").get(s), 80)},
             "done": [k for k in STEPS if k in many(data.get("done"))],
-            "proofs": [{"title": text(p.get("title"), 120), "link": safe_link(p.get("link"))}
+            "proofs": [{"title": text(p.get("title"), 120), "link": safe_link(p.get("link")), "title_en": text(p.get("title_en"), 120), "kind": p["kind"] if p.get("kind") in PROOF_KINDS else "",
+                        "skills": unique(text(s, 80) for s in many(p.get("skills")))[:10]}
                        for p in many(data.get("proofs")) if isinstance(p, dict) and text(p.get("title"), 120)],
             "trials": {text(k, 20): v for k, v in list(trials.items())[:_MAX_ITEMS]
                        if isinstance(k, str) and type(v) is int and 0 <= v <= 2}}

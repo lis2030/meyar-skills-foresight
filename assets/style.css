@@ -419,6 +419,9 @@ a.feedback { display:block; width:fit-content; margin:26px auto 0; padding:7px 2
 .plans { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; } .plans > div { border-radius:24px; padding:20px 24px 22px; } .plans img { width:86px; display:block; } .plans h3 { font-size:1.1rem; font-weight:800; margin:8px 0 2px; padding:0; } .plans p { margin:0; font-size:.94rem; line-height:1.8; } .plans .campus { background:#CFE3FB; } .plans .campus h3 { color:#143F73; } .plans .employer { background:#FFE3B8; } .plans .employer h3 { color:#7A3E00; } .plans .ministry { background:#CFEBE4; } .plans .ministry h3 { color:#0B4F4A; }
 [data-testid="stTabs"] [role="tablist"] { width:max-content; max-width:100%; padding:5px; }  [data-testid="stTabs"] [data-testid="stTab"] { border-radius:10px; }
 
+/* كشف المهارات */
+.st-key-sheet { background:#EEF8F5; border-radius:24px; padding:24px 30px; margin:22px 0; } .st-key-sheet h2 { font-size:1.4rem; } .st-key-sheet [data-testid="stHtml"] > p { margin:2px 0 0; color:var(--muted); } .declare { background:#FFF3D6; color:#5B3B00 !important; border-radius:14px; padding:11px 18px; } .st-key-sheet input, .st-key-sheet [data-baseweb="select"] > div, .st-key-sheet [data-baseweb="input"] { background:#fff !important; } .st-key-sheet [data-testid="stExpander"] details { background:#fff; }
+
 /* المهن الهجينة ومؤشر نواة */
 .st-key-venn, .st-key-mix { background:#FFF6DF; border-radius:26px; padding:24px 34px; margin:8px 0 14px; } .st-key-venn h2, .st-key-mix h2 { font-size:1.6rem; } .st-key-venn p, .st-key-mix [data-testid="stHtml"] p { color:#5B3B00; margin:4px 0 0; line-height:1.9; } .st-key-mix { margin-top:44px; } .st-key-mix_go button { background:var(--petrol) !important; padding:9px 26px; margin-top:10px; } .st-key-mix_go button p { color:#fff; font-weight:700; }
 .hy { background:var(--wash); border-radius:20px; padding:18px 22px; font-size:.94rem; } .hy h3 { font-size:1.15rem; font-weight:800; margin:0; padding:0; } .hy h4 { font-size:.88rem; font-weight:800; color:#0F766E; margin:12px 0 0; padding:0; } .hy p { margin:0; line-height:1.8; } .hy ul { list-style:none; padding:0 !important; margin:4px 0 12px; display:flex; flex-wrap:wrap; gap:6px; } .hy li { background:#fff; border-radius:99px; padding:2px 13px; font-size:.86rem; font-weight:600; } .hy .move { padding:9px 14px; } .hy small { color:var(--muted); }
@@ -451,6 +454,10 @@ a.feedback { display:block; width:fit-content; margin:26px auto 0; padding:7px 2
   .ads { grid-template-columns:1fr; } .band { min-height:120px; } .band h2 { font-size:1.5rem; } .band .art { width:104px; } .figures { gap:18px 34px; } .paper { transform:none; padding:20px; }
 }
 .empty { text-align:right; }
+.job .row { flex-wrap:wrap; gap:8px; } .job .row .pill, .job a.apply { white-space:nowrap; }
+.proof { margin:0; line-height:1.7; } .proof small { display:block; color:var(--muted); overflow-wrap:anywhere; } .skill-name { margin:0; font-weight:600; }
+.stMain [data-testid="InputInstructions"] { display:none; }
+.st-key-pp_link input, .st-key-pp_title_en input, .st-key-pp_name_en input, .st-key-pp_study_en input, .st-key-pp_goal_en input, .st-key-pp_contact input, [class*="st-key-pp_en_"] input { direction:ltr; text-align:left; }
 .st-key-ask_guide [data-testid="stTextInputRootElement"] { height:52px; border-radius:14px; } .st-key-ask_guide input { font-size:1.08rem; }
 @media (max-width:1340px) { .st-key-tabs button { padding:4px 7px; } .st-key-tabs button p { font-size:.88rem; } }
 @media (max-width:1180px) { .st-key-tabs { flex-wrap:wrap; justify-content:flex-start; row-gap:2px; } }

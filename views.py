@@ -1,6 +1,7 @@
 """صفحات الزوار: لغة بسيطة، وكل رقم فيها منقول عن مصدر منشور. لا تظهر هنا أي بيانات استرشادية."""
 import os
 import re
+import time
 from datetime import date
 from html import escape
 
@@ -10,7 +11,7 @@ import streamlit as st
 import config
 import ui
 from engine.common import normalize_ar
-from engine import art, atlas, creative, curriculum_gap, exposure, future, horizon, isced, jobs_sheet, mailer, paths, program, research, store
+from engine import art, atlas, careerjet, creative, curriculum_gap, exposure, future, horizon, isced, jobs_sheet, jooble, mailer, paths, program, remote, research, store
 from engine.catalog import COURSE_EXAMPLES, FUTURE_SKILLS
 from engine.excel_exporter import safe_cell
 
@@ -701,13 +702,119 @@ def subscriber_tools(field: str) -> None:
 
 
 # ---------- وظائف متاحة ----------
+LOCAL, REMOTE, SEARCH = "وظائف محلية وعربية", "وظائف عن بُعد (عالمي)", "بحث مباشر في مواقع التوظيف"
+
+
 def board() -> None:
     banner("وظائف متاحة", "بجانب كل إعلان: إلى أين تتجه هذه الوظيفة حتى 2030.", "07")
+    tabs = [(LOCAL, local_jobs), (REMOTE, remote_jobs), *([(SEARCH, live_search)] if search_keys() else [])]
+    for tab, (name, section) in zip(st.tabs([name for name, _ in tabs], key="board_tab", on_change="rerun"), tabs):
+        if tab.open:  # التبويب المغلق لا يطلب شيئًا من الإنترنت
+            with tab:
+                section()
+
+
+def ad_card(title: str, meta: list, text: str, link: str, button: str = "التقديم", job: dict | None = None, star: bool = False) -> str:
+    word, tone, mark = future.VERDICTS[job["verdict"]] if job else ("لا دليل بعد", "", "")
+    apply = f'<a class="apply" href="{escape(link)}" target="_blank" rel="noopener nofollow">{button}</a>' if link else ""
+    return (f'<div class="job {tone}{" star" if star else ""}"><div class="job-head"><b dir="auto">{escape(title)}</b>{ui.pill("مميز", "warn") if star else ""}</div>'
+            f'<small>{" · ".join(escape(str(m)) for m in meta if m)}</small><p dir="auto">{escape(text)}</p>'
+            f'<div class="row">{ui.pill(f"{mark} {word}".strip(), tone)}{apply}</div></div>')
+
+
+def ago(stamp: float) -> str:
+    days = int((time.time() - stamp) // 86400)
+    return "اليوم" if days < 1 else "أمس" if days == 1 else f"منذ {days} يومًا" if days > 10 else f"منذ {days} أيام" if days > 2 else "منذ يومين"
+
+
+def remote_jobs() -> None:
+    """وظائف عالمية من Himalayas. إن تعطلت الخدمة تظهر آخر نسخة أو رسالة واضحة، ولا تتأثر بقية الصفحة."""
+    left, middle, right = st.columns([2, 2, 3])
+    country = left.selectbox("أعيش في", list(config.COUNTRIES), format_func=config.COUNTRIES.get, key="remote_country")
+    topic = middle.selectbox("المجال", list(remote.TOPICS), format_func=remote.TOPICS.get, key="remote_topic")
+    word = right.text_input("ابحث في النتائج (بالإنجليزية)", placeholder="data, designer, Arabic", key="remote_word").strip().lower()
+    with st.spinner("نجلب الوظائف..."):
+        found = remote.jobs(country, topic)
+    rows = [r for r in found["rows"] if all(w in f"{r['title']} {r['company']} {r['text']}".lower() for w in word.split())]
+    source = f'<a href="{remote.HOME}" target="_blank" rel="noopener">{remote.SOURCE}</a>'
+    if not found["rows"]:
+        ui.html(f'<div class="card pad empty"><h3>{"لا وظائف بهذه الاختيارات الآن" if found["live"] else "خدمة الوظائف العالمية لا ترد الآن"}</h3>'
+                f'<p>{"غيّر المجال أو الدولة." if found["live"] else "نعيد المحاولة تلقائيًا خلال دقائق."} ويمكنك التصفح مباشرة على موقع {source}.</p></div>')
+        st.button("أعد المحاولة", key="remote_again")
+        return
+    when = "" if found["live"] else f" هذه آخر نسخة حفظناها ({ago(found['when'])})، لأن الخدمة لا ترد الآن."
+    ui.html(f'<p class="sub">{ui.counted(len(rows), "ad")} متاحة لمن يعيش في {config.COUNTRIES[country]} أو للعالم كله. المصدر: {source}، والتقديم على موقعه.{when}</p>')
+    if not rows:
+        st.info("لا نتيجة لهذه الكلمة. امسحها لترى كل الوظائف.")
+    ui.html('<div class="jobs">' + "".join(ad_card(
+        r["title"], [r["company"], r["kind"], r["level"], r["salary"], r["posted"] and ago(r["posted"])], r["text"], r["link"], f"التقديم على {remote.SOURCE}",
+        future.JOBS.get(future.match_job(r["title"]) or "")) for r in rows[:30]) + "</div>")
+    st.caption("الإعلانات بالإنجليزية لأن أصحابها شركات عالمية. لا تدفع مالًا مقابل وظيفة، وتحقق من الشركة قبل إرسال بياناتك.")
+
+
+def search_keys() -> dict:
+    """المصادر التي لها مفتاح في الأسرار. وضع المفتاح وحده يُظهر تبويب البحث."""
+    return {name: True for name, ready in (("careerjet", bool(secret("CAREERJET_API_KEY"))), ("jooble", any(jooble.resolve_key(c, secret)[0] for c in config.COUNTRIES))) if ready}
+
+
+def _jooble(words: str, country: str) -> dict:
+    """خطة Jooble المجانية 100 طلب يوميًا، فالكلمة نفسها لا تُطلب مرتين. الذاكرة في جلسة الزائر وحده، فلا تُشارك كلمات بحثه."""
+    seen = st.session_state.setdefault("jooble_seen", {})
+    if (words, country) not in seen:
+        seen[words, country] = jooble.search(words, country, *jooble.resolve_key(country, secret), timeout=6)
+    return seen[words, country]
+
+
+def live_search() -> None:
+    ready = search_keys()
+    with st.form("live_search"):
+        left, middle, right = st.columns([3, 2, 1], vertical_alignment="bottom")
+        words = left.text_input("المسمى الوظيفي", placeholder="محاسب، مدرس، data analyst", max_chars=100, key="live_words").strip()
+        country = middle.selectbox("الدولة", list(config.COUNTRIES), format_func=config.COUNTRIES.get, key="live_country")
+        asked = right.form_submit_button("ابحث", type="primary", width="stretch")
+    if "careerjet" in ready:
+        st.caption("عند الضغط على «ابحث» نرسل كلمة البحث وعنوان IP ونوع متصفحك إلى Careerjet، لأن خدمته تشترط ذلك. لا نحفظ هذه البيانات عندنا.")
+    if asked and words:
+        if st.session_state.get("live_count", 0) >= 15:
+            st.warning("وصلت إلى حد البحث في هذه الجلسة.")
+        else:
+            st.session_state["live_count"] = st.session_state.get("live_count", 0) + 1
+            ads, notes = [], []
+            with st.spinner("نبحث..."):
+                if "careerjet" in ready:
+                    try:
+                        head = st.context.headers
+                        ads += careerjet.search(words, country, secret("CAREERJET_API_KEY"), careerjet.visitor_ip(st.context.ip_address, head.get("X-Forwarded-For")),
+                                                head.get("User-Agent") or "", st.context.url or "")["ads"]
+                    except careerjet.CareerjetError as error:
+                        notes.append(str(error))
+                if jooble.resolve_key(country, secret)[0]:
+                    try:
+                        ads += [{"title": a["text"].split("،")[0], "company": "", "place": a["country"], "text": a["text"], "link": store.safe_link(a["link"]), "salary": "", "source": "Jooble"}
+                                for a in _jooble(words.lower(), country)["ads"]]
+                    except jooble.JoobleError as error:
+                        notes.append(str(error))
+            st.session_state["live"] = {"ads": ads[:60], "notes": notes, "words": words}
+    result = st.session_state.get("live")
+    if not result:
+        return
+    if not result["ads"]:
+        st.info(" ".join(result["notes"]) or f"لا نتائج لعبارة «{result['words']}». جرّب مسمى أقصر أو بالإنجليزية.")
+        return
+    ui.html(f'<p class="sub">{ui.counted(len(result["ads"]), "ad")} لعبارة «{escape(result["words"])}».</p><div class="jobs">' + "".join(ad_card(
+        a["title"], [a["company"], a["place"], a["salary"], f"المصدر: {a['source']}"], a["text"][:220], a["link"], "افتح الإعلان", future.JOBS.get(future.match_job(a["title"]) or ""))
+        for a in result["ads"]) + "</div>")
+    st.caption("الإعلانات من مواقعها الأصلية ولا نضمن أصحابها. لا تدفع مالًا مقابل وظيفة.")
+
+
+def local_jobs() -> None:
     items = store.public_jobs()
     if not items:
         ui.html('<div class="card pad empty"><h3>لا توجد إعلانات منشورة الآن</h3><p>'
                 'يمكنك حتى ذلك الحين معرفة أي الوظائف مطلوبة أكثر وتبدأ تعلم مهاراتها.</p></div>')
-        st.button("وظائف 2030", on_click=go, args=("future",), type="primary")
+        a, b = st.columns([1, 4])
+        a.button("وظائف عن بُعد", on_click=go, args=("board",), kwargs={"board_tab": REMOTE}, type="primary", width="stretch")
+        b.button("وظائف 2030", on_click=go, args=("future",))
         return
     left, middle, right = st.columns([3, 2, 2])
     word = left.text_input("ابحث", placeholder="مثال: مصمم، القاهرة", key="board_word").strip()
@@ -719,16 +826,8 @@ def board() -> None:
              and all(w in f"{i['title']} {i['company']} {i['place']} {i['text']}".lower() for w in word.lower().split())
              and (trend == "all" or (known(i) and (known(i)["creative"] if trend == "creative" else known(i)["verdict"] in ("up", "new"))))]
     st.caption(f"عدد الإعلانات: {len(found):,}" + ("، والمعروض أول 60" if len(found) > 60 else ""))
-    out = ""
-    for i in found[:60]:
-        job = known(i)
-        word_, tone, mark = future.VERDICTS[job["verdict"]] if job else ("لا دليل بعد", "", "")
-        star = ui.pill("مميز", "warn") if i["featured"] else ""
-        apply = f'<a class="apply" href="{escape(i["link"])}" target="_blank" rel="noopener nofollow">التقديم</a>' if i["link"] else ""
-        meta = " · ".join(escape(x) for x in (i["company"], i["place"], i["kind"], i["source"] and f"المصدر: {i['source']}") if x)
-        out += (f'<div class="job {tone}{" star" if i["featured"] else ""}"><div class="job-head"><b>{escape(i["title"])}</b>{star}</div>'
-                f'<small>{meta}</small><p>{escape(i["text"][:220])}{"…" if len(i["text"]) > 220 else ""}</p>'
-                f'<div class="row">{ui.pill(f"{mark} {word_}".strip(), tone)}{apply}</div></div>')
+    out = "".join(ad_card(i["title"], [i["company"], i["place"], i["kind"], i["source"] and f"المصدر: {i['source']}"], i["text"][:220] + ("…" if len(i["text"]) > 220 else ""),
+                          i["link"], job=known(i), star=bool(i["featured"])) for i in found[:60])
     ui.html(f'<div class="jobs">{out}</div>')
     st.caption("لا تدفع مالًا مقابل وظيفة، ولا ترسل صورة بطاقتك قبل التأكد من الجهة. نواة تعرض الإعلان ولا تضمن صاحبه.")
 

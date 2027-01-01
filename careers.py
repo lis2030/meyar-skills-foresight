@@ -6,7 +6,7 @@ import streamlit as st
 
 import ui
 import views
-from engine import art, curriculum_gap, exposure, future, passport, paths, trials
+from engine import art, atlas, curriculum_gap, cvsheet, exposure, future, passport, paths, trials
 
 FEEL = {0: "لا تناسبني", 1: "محتار", 2: "أحببتها"}
 
@@ -154,8 +154,9 @@ def _add_proof() -> None:
     if not title or (link and not passport.safe_link(link)):
         st.session_state["passport_error"] = "اكتب عنوانًا، والرابط يبدأ بـ https:// أو اتركه فارغًا."
         return
-    book()["proofs"] = passport.clean({"proofs": [*book()["proofs"], {"title": title, "link": link}]})["proofs"]
-    st.session_state.update(pp_title="", pp_link="")
+    book()["proofs"] = passport.clean({"proofs": [*book()["proofs"], {"title": title, "link": link, "title_en": st.session_state["pp_title_en"], "kind": st.session_state["pp_kind"],
+                                                                   "skills": st.session_state["pp_for"]}]})["proofs"]
+    st.session_state.update(pp_title="", pp_title_en="", pp_link="", pp_for=[])
 
 
 def keep_skills(skills: list) -> None:
@@ -164,6 +165,54 @@ def keep_skills(skills: list) -> None:
     mine["skills"] = passport.clean({"skills": [*mine["skills"], *skills]})["skills"]
     st.session_state.pop("pp_skills", None)
     views.go("passport")
+
+
+def _marked(known: list) -> list:
+    """المهارات التي علّم عليها الطالب في حلقات المهن ولم تدخل ملفه بعد."""
+    names = [atlas.skills()[i]["ar"] for i in sorted(st.session_state.get("knows", ()))]
+    return [n for n in dict.fromkeys(names) if n not in known]
+
+
+def _add_marked(names: list) -> None:
+    mine = book()
+    mine["skills"] = passport.clean({"skills": [*mine["skills"], *names]})["skills"]
+    st.session_state.pop("pp_skills", None)
+
+
+def skills_sheet(mine: dict) -> None:
+    """كشف المهارات للسيرة الذاتية: عربي وإنجليزي، مصرّح به من الطالب."""
+    with st.container(key="sheet"):
+        ui.html('<h2>كشف المهارات لسيرتك الذاتية</h2><p>صفحة بالعربية وصفحة بالإنجليزية: مهاراتك، ومستواك كما تراه، والدليل على كل مهارة. أرفقه مع الـCV.</p>')
+        if not mine["skills"]:
+            st.info("اختر مهاراتك في أعلى الصفحة أولًا، ثم أضف دليلًا على مهارة واحدة على الأقل.")
+            return
+        fields = (("name_en", "الاسم بالإنجليزية", "Mona Ahmed"), ("study", "الدراسة", "ليسانس آداب، قسم المكتبات والمعلومات"), ("study_en", "الدراسة بالإنجليزية", "BA, Library and Information Science"),
+                  ("goal_en", "المهنة بالإنجليزية", cvsheet.goal_english(mine["goal"]) or "Data analyst"), ("contact", "بريد أو رابط للتواصل (اختياري)", "name@example.com"))
+        for row in (fields[:3], fields[3:]):
+            for box, (key, label, hint) in zip(st.columns(len(row)), row):
+                mine[key] = box.text_input(label, mine[key], placeholder=hint, max_chars=100, key=f"pp_{key}")
+        unknown = cvsheet.missing_english(mine)
+        with st.expander(f"مستوى كل مهارة واسمها بالإنجليزية{f' ({len(unknown)} بلا اسم إنجليزي)' if unknown else ''}", expanded=bool(unknown)):
+            for n, skill in enumerate(mine["skills"][:24]):
+                a, b, c = st.columns([3, 3, 2], vertical_alignment="center")
+                with a:
+                    ui.html(f'<p class="skill-name">{escape(skill)}</p>')
+                said = b.text_input(f"{skill} بالإنجليزية", mine["english"].get(skill, ""), placeholder=cvsheet.english(skill) or "اكتبها بالإنجليزية", max_chars=80, key=f"pp_en_{n}_{skill}", label_visibility="collapsed")
+                level = c.selectbox(f"مستوى {skill}", [0, *cvsheet.LEVELS], index=mine["levels"].get(skill, 0), key=f"pp_lv_{n}_{skill}", label_visibility="collapsed",
+                                    format_func=lambda v: cvsheet.LEVELS[v][0] if v else "المستوى")
+                mine["english"].pop(skill, None)
+                mine["levels"].pop(skill, None)
+                if said.strip():
+                    mine["english"][skill] = said.strip()
+                if level:
+                    mine["levels"][skill] = level
+        proved = sum(any(s in p["skills"] for p in mine["proofs"]) for s in mine["skills"])
+        left, right = st.columns([2, 1], vertical_alignment="bottom")
+        which = left.segmented_control("لغة الكشف", ["both", "ar", "en"], default="both", key="pp_lang", format_func={"both": "العربية والإنجليزية", "ar": "العربية", "en": "الإنجليزية"}.get) or "both"
+        right.download_button("نزّل كشف المهارات", cvsheet.html(mine, {"both": (0, 1), "ar": (0,), "en": (1,)}[which]), "nawa_skills_sheet.html", "text/html", type="primary",
+                              icon=":material/download:", width="stretch", key="sheet_get")
+        ui.html(f'<p class="declare"><b>{ui.counted(proved, "skill") if proved else "لا مهارة"} من {len(mine["skills"])} لها دليل.</b> مكتوب على الكشف بوضوح: {cvsheet.DECLARED[0]}</p>')
+        st.caption("افتح الملف في المتصفح، واضغط «اطبع أو احفظ PDF». بياناتك تبقى في جلستك ولا نحفظها.")
 
 
 def my_passport() -> None:
@@ -180,6 +229,9 @@ def my_passport() -> None:
         known = sorted({s for p in paths.PATHS.values() for s in p["skills"]} | set(mine["skills"]))
         mine["skills"] = st.multiselect("مهاراتي", known, default=mine["skills"], key="pp_skills", accept_new_options=True,
                                         placeholder="اختر أو اكتب مهارة")
+        marked = _marked(mine["skills"])
+        if marked:
+            st.button(f"أضف {ui.counted(len(marked), 'skill')} علّمت عليها في صفحات المهن", on_click=_add_marked, args=(marked,), key="pp_marked")
         ui.section("ماذا فعلت حتى الآن؟", "cap")
         done = []
         for group, name in passport.GROUPS.items():
@@ -187,18 +239,27 @@ def my_passport() -> None:
             done += [k for k, (g, text, _) in passport.STEPS.items()
                      if g == group and st.checkbox(text, value=k in mine["done"], key=f"pp_{k}")]
         mine["done"] = done
-        ui.section("أعمال تثبت مهاراتي", "file")
+        ui.section("أدلة تثبت مهاراتي", "file")
+        st.caption("مشروع أو دورة أو خبرة. اربط كل دليل بالمهارات التي يثبتها، ليظهر بجانبها في كشف المهارات.")
         for n, proof in enumerate(mine["proofs"]):
             text, button = st.columns([5, 1], vertical_alignment="center")
-            text.text(proof["title"] + (f"\n{proof['link']}" if proof["link"] else ""))
+            kind = f'{cvsheet.KINDS[proof["kind"]][0]}: ' if proof["kind"] else ""
+            shown = "، ".join(s for s in proof["skills"] if s in mine["skills"])
+            with text:
+                ui.html(f'<p class="proof"><b>{escape(kind + proof["title"])}</b>' + (f"<small>يثبت: {escape(shown)}</small>" if shown else "")
+                        + (f'<small><bdi dir="ltr">{escape(proof["link"])}</bdi></small>' if proof["link"] else "") + "</p>")
             if button.button("احذف", key=f"pp_del_{n}"):
                 mine["proofs"].pop(n)
                 st.rerun()
         with st.form("proof", border=False):
+            a, b = st.columns([1, 2])
+            a.selectbox("نوع الدليل", list(cvsheet.KINDS), format_func=lambda k: cvsheet.KINDS[k][0], key="pp_kind")
+            b.text_input("عنوانه", placeholder="مثال: تحليل مصروف شهر", max_chars=120, key="pp_title")
+            st.multiselect("المهارات التي يثبتها", mine["skills"], key="pp_for", max_selections=10, placeholder="اختر من مهاراتك")
             a, b = st.columns(2)
-            a.text_input("عنوان العمل", placeholder="مثال: تحليل مصروف شهر", max_chars=120, key="pp_title")
+            a.text_input("العنوان بالإنجليزية (اختياري)", placeholder="Monthly expenses analysis", max_chars=120, key="pp_title_en")
             b.text_input("الرابط (اختياري)", placeholder="https://", max_chars=900, key="pp_link")
-            st.form_submit_button("أضف العمل", on_click=_add_proof)
+            st.form_submit_button("أضف الدليل", on_click=_add_proof)
     with right:
         ready = passport.readiness(mine)
         ui.section("استعدادك المهني", "radar")
@@ -216,6 +277,7 @@ def my_passport() -> None:
         st.button("جرّب مهنة", on_click=views.go, args=("trial",), width="stretch")
         with st.expander("8 أسئلة لشخص يعمل في المجال"):
             ui.html("<ol>" + "".join(f"<li>{escape(q)}</li>" for q in passport.QUESTIONS) + "</ol>")
+    skills_sheet(mine)
     ui.section("احفظ ملفك", "layers")
     st.download_button("نزّل الملف للطباعة أو الإرسال", passport_html(mine), "nawa_passport.html", "text/html", type="primary",
                        icon=":material/download:")

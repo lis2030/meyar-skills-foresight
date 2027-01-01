@@ -551,9 +551,9 @@ def test_passport_code_round_trip_and_hostile_codes():
     import zlib
 
     data = {**passport.empty(), "name": "أحمد", "skills": ["تحليل البيانات"], "done": ["talk", "job"], "trials": {"ux": 2},
-            "proofs": [{"title": "مشروع", "link": "https://a.com"}, {"title": "سيئ", "link": "javascript:alert(1)"}]}
+            "levels": {"تحليل البيانات": 2, "غريب": 9}, "proofs": [{"title": "مشروع", "link": "https://a.com", "kind": "project", "skills": ["تحليل البيانات"]}, {"title": "سيئ", "link": "javascript:alert(1)"}]}
     back = passport.unpack("  " + passport.pack(data) + "\n")
-    assert back["name"] == "أحمد" and back["done"] == ["talk", "job"] and back["proofs"][1]["link"] == ""
+    assert back["name"] == "أحمد" and back["done"] == ["talk", "job"] and back["proofs"][1]["link"] == "" and back["proofs"][0]["skills"] == back["skills"] and back["levels"] == {"تحليل البيانات": 2}
     wrap = lambda raw: passport.PREFIX + base64.urlsafe_b64encode(zlib.compress(raw)).decode()
     bomb, deep = wrap(b" " * 5_000_000), wrap(b"[" * 50_000)
     for bad in ("", None, "x", passport.pack(data)[:-9], passport.PREFIX + "***", wrap(b"[]"), wrap(b"\xff"), bomb, deep):

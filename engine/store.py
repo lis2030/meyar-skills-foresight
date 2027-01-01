@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS requests (id INTEGER PRIMARY KEY, name TEXT, institut
 CREATE TABLE IF NOT EXISTS subscriptions (id INTEGER PRIMARY KEY, institution TEXT, plan TEXT, code_hash TEXT UNIQUE,
   starts TEXT, expires TEXT, active INTEGER DEFAULT 1);
 CREATE TABLE IF NOT EXISTS mail (day TEXT PRIMARY KEY, sent INTEGER);
+CREATE TABLE IF NOT EXISTS feeds (name TEXT PRIMARY KEY, saved DOUBLE PRECISION, body TEXT);
 """
 
 
@@ -199,6 +200,17 @@ def public_jobs() -> list:
         return _read("SELECT * FROM jobs WHERE active=1 AND expires>=? ORDER BY featured DESC, id DESC", (_today(),))
     except Error:  # صفحة الزائر تقول «لا توجد إعلانات الآن» بدل رسالة عطل
         return []
+
+
+def keep_feed(name: str, body: str) -> None:
+    """آخر نسخة سليمة من مصدر وظائف خارجي. بيانات عامة مؤقتة، فلا تدخل النسخة الاحتياطية."""
+    with _db() as db:
+        db.execute("INSERT INTO feeds (name, saved, body) VALUES (?,?,?) ON CONFLICT (name) DO UPDATE SET saved=excluded.saved, body=excluded.body", (name, time.time(), body))
+
+
+def feed(name: str) -> tuple:
+    rows = _read("SELECT saved, body FROM feeds WHERE name=?", (name,))
+    return (rows[0]["saved"], rows[0]["body"]) if rows else (0, "")
 
 
 def has_jobs() -> bool:
