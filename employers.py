@@ -20,6 +20,8 @@ from engine import adskills, mailer, store
 
 MAX_DAYS, PER_SESSION, CODE_LIFE = 90, 5, 15 * 60
 ARAB = {k.lower(): v for k, v in config.COUNTRIES.items()}
+YEARS = {0: "لا يشترط خبرة", 1: "سنة على الأقل", 2: "سنتان على الأقل", 3: "3 سنوات على الأقل", 4: "4 سنوات على الأقل", 5: "5 سنوات على الأقل", 7: "7 سنوات على الأقل", 10: "10 سنوات على الأقل"}
+LANGUAGES = [n for n in adskills.NAMES if n.startswith("اللغة ")]
 STATUS = {"waiting": ("قيد المراجعة", "warn"), "live": ("منشور", "up"), "rejected": ("مرفوض", "down"), "withdrawn": ("سحبته", "")}
 PUBLIC_MAIL = {"gmail.com", "googlemail.com", "yahoo.com", "hotmail.com", "outlook.com", "live.com", "icloud.com", "aol.com", "protonmail.com", "proton.me", "mail.com", "yandex.com"}
 _MONEY = re.compile(r"(?:رسوم|دفع|تحويل|ايداع|إيداع|تأمين مسترد|فودافون كاش|اشتراك).{0,40}(?:تقديم|تسجيل|تدريب|ملف|فتح|قبل|مبلغ|جنيه|ريال)|western union|registration fee|processing fee|pay (?:a |the )?(?:fee|deposit)", re.I)
@@ -80,11 +82,14 @@ def write() -> None:
         city = b.text_input("المدينة *", old.get("city", ""), max_chars=80, placeholder="المنيا")
         closes = c.date_input("آخر يوم للتقديم *", date.fromisoformat(old["closes"]) if old.get("closes") else date.today() + timedelta(days=30), min_value=date.today() + timedelta(days=1),
                               max_value=date.today() + timedelta(days=MAX_DAYS), format="DD/MM/YYYY")
-        text = st.text_area("الوصف والمتطلبات *", old.get("text", ""), height=220, max_chars=6000, placeholder="المهام، والمتطلبات، وسنوات الخبرة، واللغات. كلما كانت المتطلبات أوضح كانت المهارات أدق.")
+        a, b = st.columns([1, 2])
+        years = a.selectbox("سنوات الخبرة *", list(YEARS), index=list(YEARS).index(old["years"]) if old.get("years") in YEARS else None, format_func=YEARS.get, placeholder="اختر")
+        languages = b.multiselect("اللغات المطلوبة", LANGUAGES, default=old.get("languages", []), format_func=lambda n: n.removeprefix("اللغة "), placeholder="اختر لغة أو أكثر، أو اتركها فارغة")
+        text = st.text_area("المهام والشروط والشهادات المطلوبة *", old.get("text", ""), height=200, max_chars=6000, placeholder="اكتب مهام الوظيفة، وشروطها، والبرامج التي تستخدمها، والمؤهل أو الشهادات المطلوبة.")
         link = st.text_input("رابط التقديم *", old.get("link", ""), max_chars=900, placeholder="https://company.com/careers/accountant", help="صفحة الوظيفة على موقعك، أو نموذج تقديم مثل Google Forms. لا نستقبل السير الذاتية.")
         if not st.form_submit_button("استخرج المهارات", type="primary"):
             return
-    draft = {"title": title, "kind": kind, "country": country, "city": city, "closes": closes.isoformat(), "text": text, "link": link.strip(), **({} if me else {"name": name, "email": email.strip(), "website": website.strip()})}
+    draft = {"title": title, "kind": kind, "country": country, "city": city, "closes": closes.isoformat(), "text": text, "years": years, "languages": languages, "link": link.strip(), **({} if me else {"name": name, "email": email.strip(), "website": website.strip()})}
     draft = {k: v.strip() if isinstance(v, str) else v for k, v in draft.items()}
     wrong = problems(draft, bool(me))
     if wrong:
@@ -92,7 +97,7 @@ def write() -> None:
             st.error(w)
         return
     st.session_state.update(employer_draft=draft, employer_back=draft)
-    for key in ("employer_skills", "employer_field", "employer_level"):
+    for key in ("employer_skills", "employer_field"):
         st.session_state.pop(key, None)
     st.rerun()
 
@@ -111,8 +116,10 @@ def problems(d: dict, known: bool) -> list:
         out.append("اكتب المسمى الوظيفي.")
     if not d["city"]:
         out.append("اكتب المدينة.")
+    if d["years"] is None:
+        out.append("اختر سنوات الخبرة، أو «لا يشترط خبرة».")
     if len(d["text"]) < 80:
-        out.append("الوصف قصير. اكتب المهام والمتطلبات في 80 حرفًا على الأقل.")
+        out.append("الوصف قصير. اكتب المهام والشروط في 80 حرفًا على الأقل.")
     if not (store.safe_link(d["link"]) and "." in _domain(d["link"])):
         out.append("رابط التقديم يبدأ بـ https:// ويفتح صفحة التقديم.")
     return out
@@ -121,20 +128,22 @@ def problems(d: dict, known: bool) -> list:
 def review() -> None:
     draft, me = st.session_state["employer_draft"], _me()
     body = adskills.focus(draft["text"])
-    found, need = adskills.skills(f"{draft['title']}. {body}"), adskills.years(body)
-    for key, value in (("employer_skills", found), ("employer_field", adskills.field(draft["title"], found)), ("employer_level", adskills.level(draft["title"], "", need))):
+    found, years = adskills.skills(f"{draft['title']}. {body}"), draft["years"]
+    found += [n for n in draft["languages"] if n not in found]
+    level, said = adskills.level("", "", years), adskills.years(body)  # اختيار صاحب العمل هو المعتمد
+    for key, value in (("employer_skills", found), ("employer_field", adskills.field(draft["title"], found))):
         if key not in st.session_state:
             st.session_state[key] = value
     ui.section("راجع ما فهمناه من إعلانك", "radar")
     st.caption("بهذه المهارات نوصل إعلانك إلى من يملكها. احذف ما لا يلزم، وأضف ما فاتنا." if found else "لم نجد مهارات واضحة في النص. اخترها أنت من القائمة.")
     skills = st.multiselect("المهارات المطلوبة", adskills.NAMES, key="employer_skills", max_selections=20, placeholder="اختر مهارة")
-    a, b = st.columns(2)
-    field = a.selectbox("المجال", list(adskills.FIELDS), format_func=adskills.FIELDS.get, key="employer_field")
-    level = b.selectbox("الخبرة", list(adskills.LEVELS), format_func=adskills.LEVELS.get, key="employer_level")
+    field = st.selectbox("المجال", list(adskills.FIELDS), format_func=adskills.FIELDS.get, key="employer_field")
+    if said is not None and said != years:
+        st.warning(f"اخترت «{YEARS[years]}»، لكن النص يذكر: {ui.counted(said, 'year') if said else 'لا يشترط خبرة'}. سيظهر اختيارك، فعدّل النص أو الاختيار إن كان أحدهما خطأ.")
     ui.section("هكذا سيظهر للباحثين", "file")
     import openings  # هنا لتجنب استيراد دائري
 
-    shown = {**draft, "company": me["name"] if me else draft["name"], "skills": skills, "field": field, "level": level, "years": None, "board": openings.OWN, "verified": bool(me and me["verified"]), "posted": date.today().isoformat()}
+    shown = {**draft, "company": me["name"] if me else draft["name"], "skills": skills, "field": field, "level": level, "board": openings.OWN, "verified": bool(me and me["verified"]), "posted": date.today().isoformat()}
     ui.html(f'<div class="jobs">{openings.card(shown, set())}</div>')
     proved = bool(me and me["email_ok"]) or _prove(draft.get("email", ""))
     agree = st.checkbox("أنا مفوّض بنشر هذا الإعلان، والوظيفة حقيقية، ولن نطلب مالًا من أي متقدم. وأوافق على حفظ بيانات الجهة للمراجعة والتواصل، ويمكنني طلب حذفها.", key="employer_agree")
@@ -158,7 +167,7 @@ def review() -> None:
 def _save(draft: dict, skills: list, field: str, level: str, me: dict | None, proved: bool) -> None:
     try:
         owner, code = (me["id"], "") if me else store.add_employer(draft["name"], draft["email"], draft["website"], proved)
-        result = store.add_post(owner, {**{k: draft[k] for k in ("title", "kind", "country", "city", "text", "link", "closes")}, "field": field, "level": level, "skills": json.dumps(skills, ensure_ascii=False)})
+        result = store.add_post(owner, {**{k: draft[k] for k in ("title", "kind", "country", "city", "text", "link", "closes", "years")}, "field": field, "level": level, "skills": json.dumps(skills, ensure_ascii=False)})
     except store.Error:
         st.error("تعذر حفظ الإعلان الآن. ما كتبته باقٍ، فجرّب بعد دقيقة.")
         return

@@ -38,7 +38,7 @@ def _gathering(had: int) -> None:
 
 def openings() -> list:
     """وظائف المستودع، وقبلها إعلانات أصحاب الأعمال التي وافق عليها المشرف. المميز أولًا ومكتوب عليه ذلك."""
-    own = [{**p, "board": OWN, "skills": json.loads(p["skills"] or "[]"), "years": None, "posted": p["reviewed"] or p["created"], "detailed": 1, "id": f"{OWN}:{p['id']}"} for p in store.public_posts()]
+    own = [{**p, "board": OWN, "skills": json.loads(p["skills"] or "[]"), "posted": p["reviewed"] or p["created"], "detailed": 1, "id": f"{OWN}:{p['id']}"} for p in store.public_posts()]
     return own + market.ads()
 
 
@@ -58,7 +58,7 @@ def card(ad: dict, owned: set) -> str:
     more = len(lack) - max(3, 7 - len(have))
     fit = f"<b>عندك {len(have)} من {len(have) + len(lack)}</b> مهارات ذكرها الإعلان" if owned and ad["skills"] else "مهارات ذكرها الإعلان" if ad["skills"] else ""
     trend = ui.pill(" ".join(future.VERDICTS[job["verdict"]][::2][::-1]), future.VERDICTS[job["verdict"]][1]) if job else ""
-    need = ("خبرة سنة" if ad["years"] == 1 else "خبرة سنتين" if ad["years"] == 2 else f"خبرة من {ui.counted(ad['years'], 'year')}") if ad["years"] else adskills.LEVELS[ad["level"]] if ad["level"] else ""
+    need = ("خبرة سنة" if ad["years"] == 1 else "خبرة سنتين" if ad["years"] == 2 else f"خبرة من {ui.counted(ad['years'], 'year')}") if ad["years"] else "لا تشترط خبرة" if ad["years"] == 0 else adskills.LEVELS[ad["level"]] if ad["level"] else ""
     where = "، ".join(x for x in (_country(ad["country"]), ad["city"]) if x)
     own, star = ad["board"] == OWN, ad.get("star")
     badge = (ui.pill("إعلان مميز", "warn") if star else "") + (ui.pill("جهة تحققنا منها" if ad["verified"] else "نشره صاحب العمل", "up" if ad["verified"] else "") if own else "")

@@ -92,7 +92,7 @@ def waiting_posts() -> None:
         with st.expander(f"{p['title']}، {p['company']}", expanded=len(waiting) == 1):
             for flag in employers.flags(p):
                 st.warning(flag)
-            st.text(f"البريد: {p['email']} ({'أثبت صاحبه ملكيته' if p['email_ok'] else 'لم نتحقق منه'})\nالموقع: {p['website'] or 'لم يُذكر'}\nالمكان: {config.COUNTRIES[p['country'].upper()]}، {p['city']}\nيُغلق: {p['closes']}\nالتقديم: {p['link']}")
+            st.text(f"البريد: {p['email']} ({'أثبت صاحبه ملكيته' if p['email_ok'] else 'لم نتحقق منه'})\nالموقع: {p['website'] or 'لم يُذكر'}\nالمكان: {config.COUNTRIES[p['country'].upper()]}، {p['city']}\nالخبرة: {employers.YEARS.get(p['years'], 'لم تُحدد')}\nيُغلق: {p['closes']}\nالتقديم: {p['link']}")
             st.text(p["text"])
             st.caption("المهارات التي راجعها صاحب العمل: " + ("، ".join(json.loads(p["skills"] or "[]")) or "لا شيء"))
             left, right = st.columns(2)

@@ -13,7 +13,7 @@ TEXT = "المهام: إعداد القيود المحاسبية والتقار�
 
 
 def post(**more):
-    return {"title": "محاسب عام", "kind": "وظيفة", "country": "eg", "city": "المنيا", "text": TEXT, "link": "https://nile.com/jobs/1", "closes": day(20), "field": "finance", "level": "mid", "skills": json.dumps(["Excel"]), **more}
+    return {"title": "محاسب عام", "kind": "وظيفة", "country": "eg", "city": "المنيا", "text": TEXT, "link": "https://nile.com/jobs/1", "closes": day(20), "field": "finance", "level": "mid", "skills": json.dumps(["Excel"]), "years": 2, **more}
 
 
 def _open(admin=False, monkeypatch=None, **state):
@@ -77,6 +77,32 @@ def test_waiting_list_has_a_ceiling(monkeypatch):
     assert store.add_post(who, post()) == "ok" and store.add_post(who, post(title="أخرى")) == "full"
 
 
+def test_database_made_before_the_years_column_is_upgraded():
+    import sqlite3
+    who, code = store.add_employer("شركة النيل", "hr@nile.com")
+    store.add_post(who, post())
+    old = sqlite3.connect(":memory:")
+    old.deserialize(store.backup())
+    old.execute("ALTER TABLE posts DROP COLUMN years")
+    old.commit()
+    data = old.serialize()
+    store.restore(data)
+    assert store.posts("waiting")[0]["years"] is None and store.add_post(who, post(title="جديدة")) == "ok"
+    path = sqlite3.connect(config.APP_DB)  # قاعدة قائمة على القرص من النسخة السابقة
+    path.execute("ALTER TABLE posts DROP COLUMN years")
+    path.commit()
+    path.close()
+    assert store.add_post(who, post(title="ثالثة")) == "ok" and store.posts("waiting")[0]["years"] == 2
+
+
+def test_no_experience_needed_is_said_on_the_card():
+    import openings
+    who, _ = store.add_employer("أ", "a@a.com")
+    store.add_post(who, post(years=0, level="entry"))
+    store.review_post(store.posts("waiting")[0]["id"], True)
+    assert "لا تشترط خبرة" in openings.card(openings.openings()[0], set())
+
+
 def test_old_backup_does_not_erase_employers(tmp_path):
     import sqlite3
     old = sqlite3.connect(":memory:")
@@ -89,9 +115,9 @@ def test_old_backup_does_not_erase_employers(tmp_path):
     assert store.employer(code)["name"] == "شركة النيل" and len(store.posts("waiting")) == 1
 
 
-@pytest.mark.parametrize("change,word", [({"title": "x"}, "المسمى"), ({"city": ""}, "المدينة"), ({"text": "قصير"}, "الوصف قصير"), ({"link": "javascript:x"}, "رابط"), ({"email": "a@b"}, "بريدًا"), ({"website": "nile"}, "موقع")])
+@pytest.mark.parametrize("change,word", [({"title": "x"}, "المسمى"), ({"city": ""}, "المدينة"), ({"text": "قصير"}, "الوصف قصير"), ({"years": None}, "سنوات الخبرة"), ({"link": "javascript:x"}, "رابط"), ({"email": "a@b"}, "بريدًا"), ({"website": "nile"}, "موقع")])
 def test_bad_forms_are_explained(change, word):
-    good = {**post(), "name": "النيل", "email": "hr@nile.com", "website": ""}
+    good = {**post(), "name": "النيل", "email": "hr@nile.com", "website": "", "languages": []}
     assert employers.problems(good, False) == [] and word in employers.problems({**good, **change}, False)[0]
 
 
@@ -105,11 +131,14 @@ def test_admin_sees_warnings():
 def test_full_journey_from_form_to_public_card(monkeypatch):
     app = _open(page="employers")
     fill = lambda label, value: next(t for t in [*app.text_input, *app.text_area] if t.label == label).input(value)
-    for label, value in (("اسم الشركة أو الجهة *", "شركة النيل"), ("البريد الرسمي *", "hr@nile.com"), ("المسمى الوظيفي *", "محاسب عام <script>"), ("المدينة *", "المنيا"), ("الوصف والمتطلبات *", TEXT), ("رابط التقديم *", "https://nile.com/jobs/1")):
+    for label, value in (("اسم الشركة أو الجهة *", "شركة النيل"), ("البريد الرسمي *", "hr@nile.com"), ("المسمى الوظيفي *", "محاسب عام <script>"), ("المدينة *", "المنيا"), ("المهام والشروط والشهادات المطلوبة *", TEXT + " خبرة ثلاث سنوات."), ("رابط التقديم *", "https://nile.com/jobs/1")):
         fill(label, value)
+    next(s for s in app.selectbox if s.label == "سنوات الخبرة *").select(5)
+    next(m for m in app.multiselect if m.label == "اللغات المطلوبة").select("اللغة الفرنسية")
     _press(app, "استخرج المهارات")
+    assert "خبرة من 5 سنوات" in _page(app) and "سيظهر اختيارك" in app.warning[0].value  # النص يقول أقل مما اختار
     found = app.session_state["employer_skills"]
-    assert not app.exception and {"Excel", "المحاسبة", "الضرائب", "اللغة الإنجليزية"} <= set(found) and "<script>" not in _page(app)
+    assert not app.exception and {"Excel", "المحاسبة", "الضرائب", "اللغة الإنجليزية", "اللغة الفرنسية"} <= set(found) and "<script>" not in _page(app)
     _press(app, "employer_send")
     assert "موافقتك" in app.error[0].value and store.posts("waiting") == []
     app.checkbox(key="employer_agree").check()
@@ -122,7 +151,7 @@ def test_full_journey_from_form_to_public_card(monkeypatch):
     desk.number_input(key=f"post_star_{item['id']}").set_value(7)
     _press(desk, f"post_yes_{item['id']}")
     shown = store.public_posts()[0]
-    assert not desk.exception and shown["star"] and shown["verified"] and shown["title"].startswith("محاسب عام")
+    assert not desk.exception and shown["years"] == 5 and shown["level"] == "mid" and shown["star"] and shown["verified"] and shown["title"].startswith("محاسب عام")
 
 
 def test_public_card_and_follow_page(monkeypatch):
@@ -164,7 +193,7 @@ def test_mail_code_proves_the_address(monkeypatch):
     sent = {}
     monkeypatch.setattr(mailer, "settings", lambda read: {"on": 1})
     monkeypatch.setattr(mailer, "send", lambda o, to, subject, text, files: sent.update(to=to, text=text))
-    draft = {**post(), "name": "النيل", "email": "hr@nile.com", "website": ""}
+    draft = {**post(), "name": "النيل", "email": "hr@nile.com", "website": "", "languages": []}
     app = _open(page="employers", employer_draft=draft)
     _press(app, "employer_mail_send")
     number = next(w for w in sent["text"].split() if w.isdigit() and len(w) == 6)
