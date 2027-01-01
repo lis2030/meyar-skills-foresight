@@ -4,7 +4,7 @@ from html import escape
 import streamlit as st
 
 import ui
-from engine import art, atlas, exposure, future, isced, paths, store
+from engine import art, atlas, exposure, future, isced, market, paths, store
 
 SHOWN = 10  # نقاط الحلقة
 PER_PAGE = 30
@@ -120,7 +120,10 @@ def home() -> None:
                     f'وداخل كل مهنة نقارنها <a href="{atlas.SOURCES["eu"][1]}" target="_blank" rel="noopener">بمؤشر المفوضية الأوروبية</a>.</p>')
         with cloud:
             ui.clickable("nawa_bubbles", art.bubbles(), "cloud", _picked)
-    ads = store.public_jobs()[:3]
+    import openings  # هنا لتجنب استيراد دائري
+
+    market.start()  # يبدأ الجمع من أول زائر، فتكون الوظائف جاهزة عند فتح صفحتها
+    ads = (store.public_jobs()[:1] + openings.teaser())[:3]
     if ads:
         with st.container(key="ads"):
             head, more = st.columns([4, 1], vertical_alignment="center")

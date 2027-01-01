@@ -461,3 +461,12 @@ a.feedback { display:block; width:fit-content; margin:26px auto 0; padding:7px 2
 .st-key-ask_guide [data-testid="stTextInputRootElement"] { height:52px; border-radius:14px; } .st-key-ask_guide input { font-size:1.08rem; }
 @media (max-width:1340px) { .st-key-tabs button { padding:4px 7px; } .st-key-tabs button p { font-size:.88rem; } }
 @media (max-width:1180px) { .st-key-tabs { flex-wrap:wrap; justify-content:flex-start; row-gap:2px; } }
+
+/* الوظائف المفتوحة ونبض السوق */
+.opening { gap:7px; } .opening .tags { display:flex; flex-wrap:wrap; gap:6px; } .opening .tags .pill { background:#fff; padding:2px 11px; font-size:.8rem; }
+.opening .fit { font-size:.88rem; color:var(--muted); } .opening .fit b { color:var(--navy); }
+.asks { display:flex; flex-wrap:wrap; gap:5px; } .asks i { font-style:normal; font-size:.8rem; line-height:1.7; padding:0 10px; border-radius:99px; border:1px solid #C9DBD7; color:#3D5551; } .asks i.have { background:#CFEBE4; border-color:#CFEBE4; color:#0B4A43; font-weight:700; }
+.gap { border:1px solid #D9E6E3; border-radius:18px; padding:16px 22px; margin:6px 0 14px; } .gap h3 { margin:0; padding:0; font-size:1.06rem; font-weight:800; } .gap > p { margin:2px 0 8px; color:var(--muted); font-size:.9rem; }
+.bars.pulse > div { grid-template-columns:minmax(0,2fr) minmax(0,3fr) 84px; } .bars.pulse b { text-align:left; white-space:nowrap; } .bars.pulse small { color:var(--muted); font-weight:600; }
+@media (max-width:900px) { .bars.pulse > div { grid-template-columns:minmax(0,5fr) minmax(0,4fr) 76px; gap:8px; } .opening a.apply { flex:1; text-align:center; } }
+.gaps { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:10px; } .gaps .learn { margin:0; }

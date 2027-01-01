@@ -124,7 +124,7 @@ def test_jobs_page_survives_a_dead_service_and_keeps_local_jobs_first(monkeypatc
     import views
     store.publish([{"title": "محاسب", "company": "شركة النيل", "place": "المنيا", "text": "خبرة سنة"}])
     app = _open("board")
-    assert not app.exception and "شركة النيل" in _page(app) and [t.label for t in app.tabs] == [views.LOCAL, views.REMOTE]
+    assert not app.exception and "شركة النيل" in _page(app) and [t.label for t in app.tabs] == [views.LOCAL, views.REMOTE, views.PULSE]
     app = _open("board", board_tab=views.REMOTE)
     page = _page(app)
     assert not app.exception and "لا ترد الآن" in page and "himalayas.app" in page and "boom" not in page

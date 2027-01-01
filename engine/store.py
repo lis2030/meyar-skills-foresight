@@ -40,6 +40,8 @@ CREATE TABLE IF NOT EXISTS subscriptions (id INTEGER PRIMARY KEY, institution TE
   starts TEXT, expires TEXT, active INTEGER DEFAULT 1);
 CREATE TABLE IF NOT EXISTS mail (day TEXT PRIMARY KEY, sent INTEGER);
 CREATE TABLE IF NOT EXISTS feeds (name TEXT PRIMARY KEY, saved DOUBLE PRECISION, body TEXT);
+CREATE TABLE IF NOT EXISTS ads (id TEXT PRIMARY KEY, board TEXT, company TEXT, title TEXT, country TEXT, city TEXT, link TEXT, posted TEXT, closes TEXT,
+  said TEXT, field TEXT, level TEXT, years INTEGER, skills TEXT, text TEXT, detailed INTEGER DEFAULT 0, first_seen TEXT, last_seen TEXT, closed TEXT DEFAULT '');
 """
 
 
@@ -211,6 +213,44 @@ def keep_feed(name: str, body: str) -> None:
 def feed(name: str) -> tuple:
     rows = _read("SELECT saved, body FROM feeds WHERE name=?", (name,))
     return (rows[0]["saved"], rows[0]["body"]) if rows else (0, "")
+
+
+_AD = ("id", "board", "company", "title", "country", "city", "link", "posted", "closes", "said", "field", "level", "years", "skills", "text", "detailed")
+
+
+def keep_ads(rows: list, today: str) -> None:
+    """إعلانات المستودع (engine/market.py). المعروف يُحدَّث، وما قرأناه من نصه لا يُمحى بنسخة بلا نص."""
+    known = ", ".join(f"{c}=CASE WHEN excluded.detailed=1 THEN excluded.{c} ELSE ads.{c} END" for c in ("level", "years", "skills", "text", "detailed"))
+    for start in range(0, len(rows), 50):  # دفعات، فالقاعدة البعيدة بطيئة مع سطر لكل طلب
+        part = rows[start:start + 50]
+        marks = ",".join("(" + ",".join("?" * (len(_AD) + 2)) + ")" for _ in part)
+        _write(f"INSERT INTO ads ({', '.join(_AD)}, first_seen, last_seen) VALUES {marks} ON CONFLICT (id) DO UPDATE SET title=excluded.title, company=excluded.company, city=excluded.city, "
+               f"link=excluded.link, posted=excluded.posted, closes=excluded.closes, field=excluded.field, last_seen=excluded.last_seen, closed='', {known}",
+               tuple(v for r in part for v in (*(r[c] for c in _AD), today, today)))
+
+
+def close_ads(board: str, today: str) -> int:
+    """إعلان اختفى من صفحة الشركة في آخر قراءة كاملة يُغلق ويبقى للإحصاء."""
+    return _write("UPDATE ads SET closed=? WHERE board=? AND last_seen<? AND closed=''", (today, board, today))
+
+
+def ads_waiting(limit: int) -> list:
+    return _read(f"SELECT {', '.join(_AD)}, closed FROM ads WHERE detailed=0 AND closed='' AND board LIKE ? ORDER BY posted DESC LIMIT ?", ("smartrecruiters:%", limit))
+
+
+def open_ads() -> list:
+    return _read(f"SELECT {', '.join(_AD)}, closed FROM ads WHERE closed='' AND (closes='' OR closes>=?) ORDER BY posted DESC, id LIMIT 10000", (_today(),))
+
+
+def ads_by_week() -> list:
+    """إعلانات ظهرت بعد أول يوم جمع، حتى لا يبدو أول أسبوع قفزة في السوق."""
+    days = _read("SELECT first_seen AS day, COUNT(*) AS n FROM ads GROUP BY first_seen ORDER BY first_seen")
+    out = {}
+    for row in days[1:]:
+        day = date.fromisoformat(row["day"])
+        week = (day - timedelta(days=day.weekday())).isoformat()
+        out[week] = out.get(week, 0) + row["n"]
+    return sorted(out.items())
 
 
 def has_jobs() -> bool:

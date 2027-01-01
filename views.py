@@ -702,12 +702,14 @@ def subscriber_tools(field: str) -> None:
 
 
 # ---------- وظائف متاحة ----------
-LOCAL, REMOTE, SEARCH = "وظائف محلية وعربية", "وظائف عن بُعد (عالمي)", "بحث مباشر في مواقع التوظيف"
+LOCAL, REMOTE, PULSE, SEARCH = "وظائف محلية وعربية", "وظائف عن بُعد (عالمي)", "نبض السوق", "بحث مباشر في مواقع التوظيف"
 
 
 def board() -> None:
-    banner("وظائف متاحة", "بجانب كل إعلان: إلى أين تتجه هذه الوظيفة حتى 2030.", "07")
-    tabs = [(LOCAL, local_jobs), (REMOTE, remote_jobs), *([(SEARCH, live_search)] if search_keys() else [])]
+    banner("وظائف متاحة", "وظائف مفتوحة الآن، وكم تملك من مهارات كل وظيفة، وما الذي ينقصك لها.", "07")
+    import openings  # هنا لتجنب استيراد دائري
+
+    tabs = [(LOCAL, local_jobs), (REMOTE, remote_jobs), (PULSE, openings.pulse_page), *([(SEARCH, live_search)] if search_keys() else [])]
     for tab, (name, section) in zip(st.tabs([name for name, _ in tabs], key="board_tab", on_change="rerun"), tabs):
         if tab.open:  # التبويب المغلق لا يطلب شيئًا من الإنترنت
             with tab:
@@ -808,14 +810,13 @@ def live_search() -> None:
 
 
 def local_jobs() -> None:
+    import openings  # هنا لتجنب استيراد دائري
+
+    openings.page()
     items = store.public_jobs()
     if not items:
-        ui.html('<div class="card pad empty"><h3>لا توجد إعلانات منشورة الآن</h3><p>'
-                'يمكنك حتى ذلك الحين معرفة أي الوظائف مطلوبة أكثر وتبدأ تعلم مهاراتها.</p></div>')
-        a, b = st.columns([1, 4])
-        a.button("وظائف عن بُعد", on_click=go, args=("board",), kwargs={"board_tab": REMOTE}, type="primary", width="stretch")
-        b.button("وظائف 2030", on_click=go, args=("future",))
         return
+    title("إعلانات نشرتها جهات على نواة", "تراجعها الإدارة قبل النشر")
     left, middle, right = st.columns([3, 2, 2])
     word = left.text_input("ابحث", placeholder="مثال: مصمم، القاهرة", key="board_word").strip()
     kind = middle.selectbox("النوع", ["الكل", *store.KINDS], key="board_kind")
