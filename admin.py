@@ -1,5 +1,6 @@
 """لوحة الإدارة: كل ما يغذي المنصة في مكان واحد. لا تُستدعى إلا بعد دخول المشرف."""
-from datetime import date
+import json
+from datetime import date, timedelta
 
 import pandas as pd
 import streamlit as st
@@ -44,6 +45,9 @@ def overview() -> None:
     waiting = [r for r in store.requests() if not r["done"]]
     today = date.today().isoformat()
     active = [s for s in store.subscriptions() if s["active"] and s["expires"] >= today]
+    posts = store.posts("waiting")
+    if posts:
+        st.info(f"إعلانات شركات تنتظر مراجعتك: {len(posts):,}. افتح تبويب «الإعلانات».")
     ui.kpi_row(
         ui.render_kpi_card("إعلانات ظاهرة", f"{len(live):,}", f"من {len(everything):,}", "up"),
         ui.render_kpi_card("طلبات اشتراك جديدة", f"{len(waiting):,}", "تنتظر ردك" if waiting else "لا جديد", "warn" if waiting else "info"),
@@ -65,6 +69,7 @@ def overview() -> None:
 
 # ---------- الإعلانات ----------
 def ads() -> None:
+    waiting_posts()
     way = st.segmented_control("طريقة الإضافة", ["إعلان واحد", "ملف Excel أو CSV", "Jooble"], default="ملف Excel أو CSV", key="ad_way")
     if way == "إعلان واحد":
         one_ad()
@@ -73,6 +78,56 @@ def ads() -> None:
     else:
         from_sheet()
     manage_ads()
+
+
+def waiting_posts() -> None:
+    """إعلانات أصحاب الأعمال: لا يظهر منها شيء للزوار قبل قرارك."""
+    import employers  # هنا لتجنب استيراد دائري
+
+    waiting = store.posts("waiting")
+    ui.section(f"إعلانات الشركات المنتظرة ({len(waiting):,})", "building")
+    if not waiting:
+        st.caption("لا إعلانات تنتظر المراجعة.")
+    for p in waiting[:20]:
+        with st.expander(f"{p['title']}، {p['company']}", expanded=len(waiting) == 1):
+            for flag in employers.flags(p):
+                st.warning(flag)
+            st.text(f"البريد: {p['email']} ({'أثبت صاحبه ملكيته' if p['email_ok'] else 'لم نتحقق منه'})\nالموقع: {p['website'] or 'لم يُذكر'}\nالمكان: {config.COUNTRIES[p['country'].upper()]}، {p['city']}\nيُغلق: {p['closes']}\nالتقديم: {p['link']}")
+            st.text(p["text"])
+            st.caption("المهارات التي راجعها صاحب العمل: " + ("، ".join(json.loads(p["skills"] or "[]")) or "لا شيء"))
+            left, right = st.columns(2)
+            known = left.checkbox("تحققت من الجهة بنفسي", value=bool(p["verified"]), key=f"post_ok_{p['id']}", help="تظهر بجانب إعلاناتها عبارة «جهة تحققنا منها».")
+            days = right.number_input("أيام التمييز في أول القائمة (0 بلا تمييز)", 0, 90, 0, key=f"post_star_{p['id']}")
+            reason = st.text_input("سبب الرفض، ويظهر لصاحب الإعلان", key=f"post_why_{p['id']}", max_chars=300)
+            yes, no = st.columns(2)
+            if yes.button("انشر", key=f"post_yes_{p['id']}", type="primary", width="stretch"):
+                store.verify_employer(p["employer_id"], known)
+                store.review_post(p["id"], True, featured_until=(date.today() + timedelta(days=int(days))).isoformat() if days else "")
+                _done(f"نُشر إعلان «{p['title']}».")
+            if no.button("ارفض", key=f"post_no_{p['id']}", width="stretch"):
+                if reason.strip():
+                    store.review_post(p["id"], False, reason)
+                    _done(f"رُفض إعلان «{p['title']}».")
+                st.error("اكتب سبب الرفض أولًا، ليعرف صاحب الإعلان ما يصلحه.")
+    live = store.posts("live")
+    if live:
+        with st.expander(f"إعلانات الشركات المنشورة ({len(live):,})"):
+            for p in live[:100]:
+                left, right = st.columns([5, 1], vertical_alignment="center")
+                left.text(f"{p['title']}، {p['company']}، يُغلق {p['closes']}" + (f"، مميز حتى {p['featured_until']}" if p["is_featured"] else ""))
+                if right.button("أوقفه", key=f"post_stop_{p['id']}", width="stretch"):
+                    store.review_post(p["id"], False, "أوقفته الإدارة بعد النشر. تواصل معنا لمعرفة السبب.")
+                    _done("أُوقف الإعلان.")
+    known = {e["id"]: f"{e['name']}، {e['email']}" for e in store.employers()}
+    if known:
+        with st.expander("حذف جهة وبياناتها عند طلبها"), st.form("drop_employer", clear_on_submit=True):
+            who = st.selectbox("الجهة", list(known), index=None, format_func=known.get, placeholder="اختر")
+            sure = st.checkbox("أحذف الجهة وكل إعلاناتها نهائيًا")
+            if st.form_submit_button("احذف"):
+                if who and sure:
+                    store.delete_employer(who)
+                    _done("حُذفت الجهة وإعلاناتها.")
+                st.error("اختر الجهة وأكّد الحذف.")
 
 
 def one_ad() -> None:

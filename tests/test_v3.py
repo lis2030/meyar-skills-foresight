@@ -203,7 +203,7 @@ def test_phone_menu_reaches_every_page():
         _menus(app)["القائمة"].click(link).run()
         assert not app.exception, link
         seen.add(app.session_state["page"])
-    assert seen == {"home", "guide", "hybrid", "index", "future", "ai", "trial", "school", "path", "passport", "creative", "university", "evidence"}
+    assert seen == {"home", "guide", "hybrid", "index", "future", "ai", "trial", "school", "path", "passport", "creative", "university", "evidence", "board"}
 
 
 def test_creative_path_carries_into_my_path():

@@ -1,5 +1,5 @@
 """صفحتا الوظائف المفتوحة ونبض السوق: من مستودع engine/market.py."""
-import time
+import json
 from collections import Counter
 from datetime import date, timedelta
 from html import escape
@@ -10,8 +10,10 @@ import config
 import ui
 import views
 from engine import adskills, future, market, paths, store
+from engine.thesaurus_search import redact_contacts
 
 PAGE = 24
+OWN = "nawa"  # إعلانات أصحاب الأعمال على نواة
 SORTS = {"fit": "الأقرب لمهاراتي", "new": "الأحدث", "closing": "تُغلق قريبًا"}
 LEVELS = {"all": "كل المستويات", "entry": "تناسب حديثي التخرج", "mid": "تحتاج خبرة", "senior": "خبرة متقدمة"}
 _country = lambda code: config.COUNTRIES[code.upper()]
@@ -27,11 +29,17 @@ def _mine() -> list:
 @st.fragment(run_every=6)
 def _gathering(had: int) -> None:
     """أثناء الجمع: تتحدث الصفحة وحدها عند وصول وظائف جديدة."""
-    running, now = market.start(), len(market.ads())
+    running, now = market.start(), len(openings())
     if running and now == had:
         st.caption("نجمع الوظائف من مواقع الشركات الآن. يستغرق ذلك دقيقة أو دقيقتين أول مرة.")
     elif now != had or not running:
         st.rerun()
+
+
+def openings() -> list:
+    """وظائف المستودع، وقبلها إعلانات أصحاب الأعمال التي وافق عليها المشرف. المميز أولًا ومكتوب عليه ذلك."""
+    own = [{**p, "board": OWN, "skills": json.loads(p["skills"] or "[]"), "years": None, "posted": p["reviewed"] or p["created"], "detailed": 1, "id": f"{OWN}:{p['id']}"} for p in store.public_posts()]
+    return own + market.ads()
 
 
 def closing(ad: dict) -> str:
@@ -52,9 +60,13 @@ def card(ad: dict, owned: set) -> str:
     trend = ui.pill(" ".join(future.VERDICTS[job["verdict"]][::2][::-1]), future.VERDICTS[job["verdict"]][1]) if job else ""
     need = ("خبرة سنة" if ad["years"] == 1 else "خبرة سنتين" if ad["years"] == 2 else f"خبرة من {ui.counted(ad['years'], 'year')}") if ad["years"] else adskills.LEVELS[ad["level"]] if ad["level"] else ""
     where = "، ".join(x for x in (_country(ad["country"]), ad["city"]) if x)
-    return (f'<div class="job opening"><div class="job-head"><b dir="auto">{escape(ad["title"])}</b></div><small><bdi>{escape(ad["company"])}</bdi> · <bdi>{escape(where)}</bdi></small>'
-            f'<div class="tags">{closing(ad)}{ui.pill(need) if need else ""}{trend}</div>'
-            + (f'<p class="fit">{fit}</p><div class="asks">{chips}{f"<i>+{more}</i>" if more > 0 else ""}</div>' if fit else "")
+    own, star = ad["board"] == OWN, ad.get("star")
+    badge = (ui.pill("إعلان مميز", "warn") if star else "") + (ui.pill("جهة تحققنا منها" if ad["verified"] else "نشره صاحب العمل", "up" if ad["verified"] else "") if own else "")
+    # إعلان صاحب العمل نعرض نصه هنا، فرابطه قد يكون نموذج تقديم فقط. البريد والهاتف داخل النص يُحجبان: التقديم من الرابط وحده
+    body = f'<details class="full"><summary>اقرأ الإعلان</summary><p dir="auto">{escape(redact_contacts(ad["text"]))}</p></details>' if own else ""
+    return (f'<div class="job opening{" star" if star else ""}"><div class="job-head"><b dir="auto">{escape(ad["title"])}</b></div><small><bdi>{escape(ad["company"])}</bdi> · <bdi>{escape(where)}</bdi></small>'
+            f'<div class="tags">{badge}{closing(ad)}{ui.pill(need) if need else ""}{trend}</div>'
+            + (f'<p class="fit">{fit}</p><div class="asks">{chips}{f"<i>+{more}</i>" if more > 0 else ""}</div>' if fit else "") + body
             + f'<div class="row"><span></span><a class="apply" href="{escape(ad["link"])}" target="_blank" rel="noopener nofollow">التقديم على موقع الشركة</a></div></div>')
 
 
@@ -66,7 +78,7 @@ def figures(rows: list) -> str:
 
 
 def page() -> None:
-    running, rows = market.start(), market.ads()
+    running, rows = market.start(), openings()
     if not rows:
         if running:
             ui.html('<div class="card pad empty"><h3>نجمع الوظائف الآن لأول مرة</h3><p>نقرأ صفحات التوظيف الرسمية للشركات. ستظهر الوظائف هنا وحدها خلال دقيقة أو دقيقتين.</p></div>')
@@ -90,7 +102,7 @@ def page() -> None:
     left, right = st.columns([3, 3], vertical_alignment="center")
     sort = right.segmented_control("الترتيب", list(SORTS), default="fit" if owned else "new", format_func=SORTS.get, key=f"market_sort_{bool(owned)}", label_visibility="collapsed") or "new"
     if sort == "fit":
-        found.sort(key=lambda r: (-len(market.match(r, owned)[0]), len(market.match(r, owned)[1])))
+        found.sort(key=lambda r: (not r.get("star"), -len(market.match(r, owned)[0]), len(market.match(r, owned)[1])))
     elif sort == "closing":
         found.sort(key=lambda r: r["closes"] or "9999")
     with left:
@@ -134,7 +146,7 @@ def bars(items: list, total: int, unit: str = "") -> str:
 
 def pulse_page() -> None:
     market.start()
-    rows = market.ads()
+    rows = openings()
     if not rows:
         ui.html('<div class="card pad empty"><h3>لا بيانات بعد</h3><p>يُحسب نبض السوق من الوظائف المفتوحة، ويظهر هنا بعد اكتمال جمعها.</p></div>')
         return
@@ -143,6 +155,9 @@ def pulse_page() -> None:
     place = a.selectbox("الدولة", ["", *(k for k, _ in places.most_common())], format_func=lambda k: _country(k) if k else "كل الدول العربية المرصودة", key="pulse_place")
     field = b.selectbox("المجال", ["", *(k for k in adskills.FIELDS if fields[k])], format_func=lambda k: adskills.FIELDS[k] if k else "كل المجالات", key="pulse_field")
     chosen = [r for r in rows if (not place or r["country"] == place) and (not field or r["field"] == field)]
+    if not field and fields["hospitality"] > len(rows) * .2:
+        if st.toggle("بدون السياحة والفنادق والمطاعم", key="pulse_no_hotels", help="سلاسل الفنادق تنشر إعلانات كثيرة في مصادرنا، فتغطي على بقية المجالات."):
+            chosen = [r for r in chosen if r["field"] != "hospitality"]
     now = market.pulse(chosen)
     if not chosen:
         st.info("لا وظائف مفتوحة بهذه الاختيارات الآن.")
@@ -152,7 +167,7 @@ def pulse_page() -> None:
     with left:
         ui.section("المهارات الأكثر طلبًا الآن", "radar")
         if now["read"] >= 10:
-            ui.html(bars(now["skills"][:15], now["read"]) + f'<p class="sub">النسبة من {now["read"]:,} إعلان قرأنا نصه كاملًا.</p>')
+            ui.html(bars(now["skills"][:15], now["read"]) + f'<p class="sub">النسبة من {now["read"]:,} إعلان قرأنا مهامه ومتطلباته.</p>')
         else:
             st.info("عدد الإعلانات المقروءة أقل من 10، فلا نرتب المهارات حتى يكتمل العدد.")
         if now["read"] >= 10 and now["soft"]:
@@ -169,17 +184,17 @@ def pulse_page() -> None:
         ui.section("وظائف جديدة كل أسبوع", "route")
         st.bar_chart({"وظائف جديدة": {w: n for w, n in weeks}}, height=240)
     boards = Counter(r["board"] for r in chosen)
-    names = {f"{k}:{c}": n for k, c, n in market.BOARDS}
+    names = {**{f"{k}:{c}": n for k, c, n in [*market.BOARDS, market.RELIEF]}, OWN: "نواة"}
     first, size = boards.most_common(1)[0]
     ui.html(f'<div class="answer warn"><small>كيف تقرأ هذه الأرقام؟</small><b>هذا ما رصدناه، وليس السوق كله</b><span>عدد جهات التوظيف المرصودة هنا: {len(boards)}، كلها تنشر وظائفها في واجهات عامة. أكبرها {escape(names.get(first, first))} '
             f'بنسبة {size / len(chosen) * 100:.0f}% من هذه الاختيارات. الشركات الصغيرة والحكومة غير ممثلة.'
             + ("" if len(weeks) >= 4 else " اتجاه الصعود والهبوط يظهر بعد 4 أسابيع من الجمع.") + "</span></div>")
-    st.caption("المهارة تُحسب مرة واحدة لكل إعلان ذكرها حرفيًا. لا نعرض متوسط أجور لأن هذه المصادر لا تعطي الأجر في خانة منتظمة.")
+    st.caption("المهارة تُحسب مرة واحدة لكل إعلان ذكرها في المهام أو المتطلبات، ولا نقرأ تعريف الشركة ومزاياها وصيغة التقديم. لا نعرض متوسط أجور لأن هذه المصادر لا تعطي الأجر في خانة منتظمة.")
 
 
 def teaser(limit: int = 3) -> list:
     """وظائف للرئيسية: واحدة من كل مجال، والمناسبة لحديثي التخرج أولًا."""
-    rows = sorted(market.ads(), key=lambda r: r["level"] != "entry")
+    rows = sorted(openings(), key=lambda r: r["level"] != "entry")
     picked = {}
     for r in rows:
         picked.setdefault(r["field"], r)

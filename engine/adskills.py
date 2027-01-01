@@ -2,6 +2,7 @@
 
 المهارة تُحسب فقط إذا ذكرها الإعلان. القائمة أعددناها يدويًا لتغطي تخصصات مختلفة، ولا تحصر كل المهارات.
 """
+import html
 import re
 from functools import lru_cache
 
@@ -24,7 +25,7 @@ SKILLS = {
     "الأمن السيبراني": ("Cybersecurity", r"cyber ?security|information security|siem|penetration testing|iso 27001|vulnerabilit\w+", "الأمن السيبراني|امن المعلومات"),
     "الشبكات": ("Networking", r"network(?:ing)? (?:security|infrastructure|administration|engineer\w*|protocols?)|tcp/ip|ccna|firewalls?", "الشبكات"),
     "الدعم الفني": ("Technical Support", r"technical support|it support|help ?desk|troubleshoot\w*", "الدعم الفني"),
-    "اختبار البرمجيات": ("Software Testing", r"software test\w+|test automation|selenium|test cases?|quality assurance engineer", ""),
+    "اختبار البرمجيات": ("Software Testing", r"software test\w+|test automation|selenium|test cases?|regression testing|(?:qa|quality assurance) engineer\w*", ""),
     "تصميم تجربة المستخدم": ("UX/UI Design", r"ux|ui/ux|user experience|figma|wireframes?|prototyp\w+", "تجربة المستخدم"),
     "التصميم الجرافيكي": ("Graphic Design", r"photoshop|illustrator|indesign|graphic design|adobe creative", "التصميم الجرافيكي|فوتوشوب"),
     "إنتاج الفيديو": ("Video Production", r"video (?:editing|production)|premiere|after effects|motion graphics", "مونتاج|انتاج الفيديو"),
@@ -35,14 +36,14 @@ SKILLS = {
     "أبحاث السوق": ("Market Research", r"market (?:research|analysis|insights|trends)|competitor analysis", "ابحاث السوق|دراسة السوق"),
     "المبيعات": ("Sales", r"sales targets?|sales (?:skills|experience|strateg\w+|plans?|techniques|process\w*)|upsell\w*|lead generation|b2b|cold call\w*|closing deals", "المبيعات"),
     "إدارة الحسابات والعملاء": ("Account Management", r"account management|key accounts?|client relationship\w*|customer relationship\w*|stakeholder relationship\w*", "ادارة الحسابات"),
-    "خدمة العملاء": ("Customer Service", r"customer (?:service|support|care|satisfaction|experience|success)|guest (?:service|satisfaction|experience|relations)\w*", "خدمة العملاء"),
+    "خدمة العملاء": ("Customer Service", r"customer (?:service|support|care|complaints|inquiries)|guest (?:service|relations|complaints|requests)\w*|phone support|call cent(?:er|re)", "خدمة العملاء"),
     "CRM": ("CRM Systems", r"crm|salesforce|hubspot|zendesk", ""), "التفاوض": ("Negotiation", r"negotiat\w+", "التفاوض"),
     "تطوير الأعمال": ("Business Development", r"business development|new business|partnerships?", "تطوير الاعمال"),
     "المحاسبة": ("Accounting", r"accounting|general ledger|accounts (?:payable|receivable)|bookkeeping|journal entries|month[- ]end|reconciliations?", "المحاسبة|القيود المحاسبية"),
-    "التحليل المالي": ("Financial Analysis", r"financial (?:analysis|modell?ing|reporting|statements|planning)|budget(?:ing|s)?|forecasting|p&l|variance analysis", "التحليل المالي|الموازنة"),
+    "التحليل المالي": ("Financial Analysis", r"financial (?:analysis|modell?ing|reporting|statements|planning)|budgeting|budget (?:management|planning|preparation|control)|(?:financial|sales|cost) forecasting|p&l|variance analysis", "التحليل المالي|الموازنة"),
     "معايير IFRS": ("IFRS", r"ifrs|gaap|accounting standards", "المعايير الدولية"), "الضرائب": ("Taxation", r"tax(?:ation| compliance| returns?| filings?)?(?= |[,.;:)/]|$)|vat|zatca", "الضرائب|ضريبة القيمة المضافة"),
     "المراجعة والتدقيق": ("Auditing", r"(?:internal|external|financial|compliance|site|quality) audits?|auditing", "المراجعة الداخلية|التدقيق"),
-    "إدارة المخاطر": ("Risk Management", r"risk (?:management|assessments?|analysis|mitigation)", "ادارة المخاطر"), "الامتثال": ("Compliance", r"regulatory compliance|compliance (?:with|requirements|standards)|aml|kyc|anti-money", "الامتثال|الالتزام"),
+    "إدارة المخاطر": ("Risk Management", r"risk (?:management|assessments?|analysis|mitigation)", "ادارة المخاطر"), "الامتثال": ("Compliance", r"regulatory (?:compliance|affairs|reporting)|compliance (?:officer|manager|program\w*|monitoring|framework|function|policies|risk|reviews?)|aml|kyc|anti-money|gdpr", "الامتثال|الالتزام"),
     "SAP وأنظمة ERP": ("SAP and ERP Systems", r"sap(?= |[,.;:)/]|$)|erp|oracle (?:fusion|financials|erp)|dynamics 365|odoo", "نظام ساب"),
     "إدارة المشروعات": ("Project Management", r"project (?:management|planning|coordination|deliver\w+|manager|schedul\w+)|pmp|prince2|primavera|ms project", "ادارة المشروعات|إدارة المشاريع"),
     "Agile وScrum": ("Agile and Scrum", r"agile|scrum|kanban|jira", ""), "إدارة المنتجات": ("Product Management", r"product (?:management|roadmap|owner|strategy)", "ادارة المنتجات"),
@@ -52,20 +53,20 @@ SKILLS = {
     "الهندسة المدنية والإنشائية": ("Civil and Structural Engineering", r"civil engineering|structural (?:design|engineering|analysis)|reinforced concrete|geotechnical|highways?", "الهندسة المدنية"),
     "الهندسة الميكانيكية": ("Mechanical Engineering", r"mechanical engineering|hvac|solidworks|piping|mechanical systems", "الهندسة الميكانيكية|التكييف"),
     "الهندسة الكهربائية": ("Electrical Engineering", r"electrical (?:engineering|systems|design|installations?)|power systems|plc|scada|substations?", "الهندسة الكهربائية"),
-    "حساب الكميات والتكاليف": ("Quantity Surveying", r"quantity survey\w+|cost (?:control|estimation|management|plans?)|boq|bills? of quantities|fidic", "حصر الكميات"),
+    "حساب الكميات والتكاليف": ("Quantity Surveying", r"quantity survey\w+|(?<!food )cost (?:control|estimation|plans?)|boq|bills? of quantities|fidic", "حصر الكميات"),
     "السلامة والصحة المهنية": ("Health and Safety", r"hse|ehs|health (?:and|&) safety|health,? safety|osha|nebosh|iosh|ppe|iso 45001", "السلامة والصحة المهنية|السلامة المهنية"),
-    "ضبط الجودة": ("Quality Control", r"quality (?:control|assurance|management|standards)|qa/qc|iso 9001|iso 17025|six sigma", "ضبط الجودة|مراقبة الجودة"),
+    "ضبط الجودة": ("Quality Control", r"quality (?:control|assurance|inspections?|audits?|management systems?)|qa/qc|iso 9001|iso 17025|six sigma", "ضبط الجودة|مراقبة الجودة"),
     "الصيانة": ("Maintenance", r"(?:preventive|corrective|equipment|building|scheduled|planned) maintenance|maintenance (?:work|engineering|activities)", "الصيانة"),
     "المعامل والتحاليل": ("Laboratory Analysis", r"laborator(?:y|ies)|chromatography|hplc|lab (?:tests?|equipment|analysis)", "المختبرات|المعامل"),
-    "الاستدامة والبيئة": ("Sustainability", r"sustainab\w+|environmental (?:management|impact|compliance|assessments?)|esg|iso 14001|leed", "الاستدامة"),
+    "الاستدامة والبيئة": ("Sustainability", r"sustainability|environmental (?:management|impact|assessments?|engineering|regulations|monitoring)|esg|iso 14001|leed|carbon footprint|waste management", "الاستدامة"),
     "إعداد الطعام والطهي": ("Food Preparation", r"food preparation|culinary|cooking|mise en place|recipes?|menu (?:planning|development|items)", "اعداد الطعام|الطهي"),
-    "سلامة الغذاء": ("Food Safety", r"food (?:safety|hygiene)|haccp|hygiene (?:standards|practices|regulations)", "سلامة الغذاء"),
+    "سلامة الغذاء": ("Food Safety", r"food (?:safety|hygiene)|haccp", "سلامة الغذاء"),
     "خدمة الأغذية والمشروبات": ("Food and Beverage Service", r"food (?:&|and) beverage|f&b|beverages?|restaurant (?:service|operations)|bartend\w*|barista", "الاغذية والمشروبات"),
     "عمليات الفنادق": ("Hotel Operations", r"front office|housekeeping|hotel operations|opera (?:pms|system)|concierge|reservations?|check-in", "الاستقبال الفندقي|الاشراف الداخلي"),
     "تنظيم الفعاليات": ("Event Management", r"event (?:management|planning|coordination)|banquet\w*|conferences? and events", "تنظيم الفعاليات"),
-    "التوظيف": ("Recruitment", r"recruitment|talent acquisition|recruiting|sourcing candidates", "التوظيف واستقطاب|استقطاب المواهب"),
+    "التوظيف": ("Recruitment", r"talent acquisition|(?:full[- ]cycle|end[- ]to[- ]end|technical) (?:recruit\w+|hiring)|recruitment (?:strateg\w+|campaigns?|sourcing|lifecycle|analytics)|sourcing (?:candidates|strategies)|candidate sourcing|headhunting|applicant tracking", "التوظيف واستقطاب|استقطاب المواهب"),
     "شؤون العاملين والأجور": ("HR Operations", r"payroll|employee relations|hr (?:operations|policies|processes)|performance management|onboarding of", "شؤون العاملين|الرواتب"),
-    "التدريب والتطوير": ("Training and Development", r"training (?:programs?|programmes?|sessions|materials|and development|needs)|learning (?:and|&) development|coach\w*", "التدريب والتطوير"),
+    "التدريب والتطوير": ("Training and Development", r"(?:deliver|design|conduct|develop|facilitat|prepar|organi[sz]|provid)\w*[\w ,/&-]{0,25} training (?:sessions?|programs?|programmes?|courses?|materials?|workshops?)|training (?:needs|plans?|materials|calendar)|(?:lead|run|deliver)\w* workshops|learning (?:and|&) development|instructional design", "التدريب والتطوير"),
     "المشتريات": ("Procurement", r"procurement|purchasing|vendor management|supplier (?:management|relationship\w*)|tender\w*", "المشتريات"),
     "سلاسل الإمداد": ("Supply Chain", r"supply chain|logistics|demand planning|customs clearance|freight", "سلاسل الامداد|اللوجستية"),
     "إدارة المخزون": ("Inventory Management", r"inventory|stock (?:control|levels|management)|warehous\w+", "المخزون|المخازن"),
@@ -79,10 +80,10 @@ SKILLS = {
     "اللغة الإنجليزية": ("English Language", r"(?:fluent|fluency|proficien\w+|excellent|good|strong|advanced|command)[\w ,()/&-]{0,40}english|english (?:language|proficiency|is|and arabic|speak\w*|level|skills|\()|english[\w ,&/-]{0,25}(?:fluent|required|written|spoken)", "اللغة الانجليزية|الانجليزية"),
     "اللغة العربية": ("Arabic Language", r"(?:fluent|fluency|proficien\w+|native|excellent|command)[\w ,()/&-]{0,40}arabic|arabic (?:language|speak\w*|is|and english|proficiency|skills|\()|arabic[\w ,&/-]{0,25}(?:fluent|required|written|spoken|plus|preferred)", "اللغة العربية"),
     "اللغة الفرنسية": ("French Language", r"french", "اللغة الفرنسية"), "اللغة الألمانية": ("German Language", r"german(?!y)", "اللغة الالمانية"),
-    "التواصل": ("Communication", r"communication skills|communicate (?:effectively|clearly)|(?:verbal|written|interpersonal)[\w ,&/-]{0,20}communication|interpersonal skills", "مهارات التواصل|مهارات الاتصال"),
+    "التواصل": ("Communication", r"communication(?:[\w ,/&-]{0,40})? skills|(?:spoken|written|verbal) communication|communicate (?:effectively|clearly)|(?:verbal|written|interpersonal)[\w ,&/-]{0,20}communication|interpersonal skills", "مهارات التواصل|مهارات الاتصال"),
     "العروض التقديمية": ("Presentation Skills", r"presentation skills|presentations?(?= to| and|[,.;:)])", "العروض التقديمية"),
     "العمل الجماعي": ("Teamwork", r"team ?work|team player|work(?:ing)? (?:in|as part of) a team|collaborative", "العمل الجماعي|روح الفريق"),
-    "القيادة": ("Leadership", r"leadership|lead(?:ing)? (?:a|the|and manage a?)\s?teams?|people management|team management|manage a team", "القيادة|ادارة الفريق"),
+    "القيادة": ("Leadership", r"leadership|lead(?:ing)? (?:a|the|and manage a?)\s?teams?|leading [\w ]{0,20}teams|lead, mentor|people management|team management|manage a team", "القيادة|ادارة الفريق"),
     "حل المشكلات": ("Problem Solving", r"problem[- ]solving|solve problems|critical thinking", "حل المشكلات"),
     "إدارة الوقت وترتيب الأولويات": ("Time Management", r"time management|prioriti[sz]\w+|multi-?task\w*|meet(?:ing)? (?:tight )?deadlines|organi[sz]ational skills", "ادارة الوقت"),
 }
@@ -118,14 +119,47 @@ _YEARS = re.compile(r"(?<![\d.])(\d{1,2})\s*(?:\+|plus)?\s*(?:(?:-|–|to|or)\s*
 LEVELS = {"entry": "تناسب حديثي التخرج", "mid": "تحتاج خبرة", "senior": "خبرة متقدمة", "": "الخبرة غير مذكورة"}
 
 
+# قوالب الشركة والتقديم: تتكرر تحت كل إعلان ولا تصف الوظيفة. تُحذف قبل القراءة
+_BOILER_HEAD = re.compile(r"about (?:us|the company|our|thndr|aecom|accor)|who (?:we are|are we)|why (?:join|work|us|this role|you)|what we offer|what.s in it|benefits|perks|our (?:values|culture|commitment|mission|story|benefits)|equal opportunit|diversity|"
+                          r"life at|(?:hiring|recruitment|interview|application) process|how to apply|privacy|disclaimer|compensation|what makes|company description|من نحن|عن الشركة|المزايا|لماذا تنضم|ماذا نقدم")
+_KEEP_HEAD = re.compile(r"responsib|requirement|qualif|what you.ll|what you will|what you need|you.ll (?:do|need|bring)|skills|experience|about the (?:role|job|position)|the role|role overview|job (?:description|purpose|summary)|duties|nice to have|preferred|must have|"
+                        r"what we.re looking|who you are|your (?:role|profile|mission)|key |language|المهام|المتطلبات|المؤهلات|المهارات|الوصف|الخبر")
+_BOILER_LINE = re.compile(r"equal opportunity|regardless of|race, colou?r|without regard to|discriminat|reasonable accommodation|recruitment process|recruitment (?:agenc|fraud|scam)|fraudulent|privacy (?:policy|notice)|personal data|applicants? will|only shortlisted|"
+                          r"we (?:offer|provide|support you|are proud|are an? |believe|welcome|invite)|you.ll (?:get|enjoy|receive)|award[- ]winning|our (?:teams?|employees|people|clients|customers) (?:partner|are|is|can|enjoy)|diverse talent|inclusi(?:ve|on) (?:company|workplace|culture|employer)|"
+                          r"fortune 500|health insurance|medical insurance|paid (?:time off|leave)|professional growth|employee (?:assistance|benefits|stock)|tuition|join (?:us|our|a )|learn more|visit (?:our|us|www|http)|^at [a-z0-9&.' ]{2,40}, ")
+
+
+def focus(text) -> str:
+    """فقرات المهام والمتطلبات وحدها، بلا تعريف الشركة والمزايا وصيغ التقديم."""
+    text = html.unescape(html.unescape(str(text or "")))
+    lines = [" ".join(re.sub(r"<[^>]+>", " ", part).replace("\xa0", " ").split()) for part in re.split(r"(?i)<br\s*/?>|</(?:p|li|h\d|div|ul|ol|tr)>|\n", text)]
+    lines, kept, plain, skip = [x for x in lines if x], [], [], False
+    for line in lines:
+        low = line.lower().replace("’", "'")
+        if len(line) < 70 and not line.endswith("."):
+            if _BOILER_HEAD.search(low):
+                skip = True
+                continue
+            if _KEEP_HEAD.search(low):
+                skip = False
+        said = " ".join(s for s in re.split(r"(?<=[.!?؟])\s+", line) if not _BOILER_LINE.search(s.lower().replace("’", "'")))
+        plain.append(said)
+        if not skip:
+            kept.append(said)
+    body = "\n".join(x for x in kept if x)
+    return body if len(body) >= 60 else "\n".join(x for x in plain if x)
+
+
 def skills(text: str) -> list:
     """المهارات المذكورة في النص، بترتيب القائمة."""
-    low, arabic = " ".join(text.lower().replace("’", "'").split()), normalize_ar(text)
+    low, arabic = " ".join(re.sub("[،؛؟]", ", ", text.lower().replace("’", "'")).split()), normalize_ar(text)
     return [k for k in NAMES if _EN[k].search(low) or any(w in arabic for w in _AR.get(k, ()))]
 
 
-def field(title: str) -> str:
+def field(title: str, known: list = ()) -> str:
     low = " ".join(title.lower().split())
+    if "اختبار البرمجيات" in known and re.search(r"\b(quality|qa|test\w*)\b", low):  # «مهندس جودة» في البرمجيات غيره في المصانع
+        return "tech"
     return next((k for k, p in _FIELDS if p.search(low)), "other")
 
 

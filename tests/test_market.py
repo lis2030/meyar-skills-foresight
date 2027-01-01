@@ -41,7 +41,7 @@ class Net:
             mine = [p for p in self.ads if p["location"]["country"] == params["country"]]
             return Reply({"totalFound": len(mine), "content": mine[params["offset"]:params["offset"] + 100]})
         if "smartrecruiters" in url:
-            return Reply({"jobAd": {"sections": {"companyDescription": {"text": "We love Python"}, "jobDescription": {"text": BODY}, "qualifications": {"text": "SAP"}}}})
+            return Reply({"jobAd": {"sections": {"companyDescription": {"text": "We love Python"}, "jobDescription": {"text": BODY}, "qualifications": {"text": "SAP"}, "additionalInformation": {"text": "<p>award-winning training and development programs, sustainable solutions</p><p>Languages: Arabic speakers</p>"}}}})
         if "greenhouse" in url:
             return Reply({"jobs": [{"id": 5, "title": "Junior Data Analyst", "location": {"name": "Cairo, Egypt"}, "absolute_url": "https://x.com/5", "first_published": day(-2) + "T01:00:00-05:00", "content": "&lt;p&gt;SQL &amp;amp; Power BI&lt;/p&gt;"},
                                    {"id": 6, "title": "Recruiter", "location": {"name": "Bucharest, Romania"}, "absolute_url": "https://x.com/6", "first_published": day(-2)}, {"id": 7, "title": "Bad", "location": None, "absolute_url": "javascript:1"}]})
@@ -60,7 +60,8 @@ def test_all_four_sources_become_one_clean_shape():
     assert set(ads) == {"Novotel Cairo Airport", "Careem", "Soum", "Foodics"} and all(status.values())
     a = ads["Novotel Cairo Airport"]
     assert a["closes"] == day(20) and a["city"] == "Cairo" and a["country"] == "eg" and a["field"] == "finance" and a["years"] == 2 and a["level"] == "mid"
-    assert {"Excel", "معايير IFRS", "SAP وأنظمة ERP", "اللغة الإنجليزية"} <= set(a["skills"]) and "Python" not in a["skills"]  # وصف الشركة ليس متطلبًا
+    assert {"Excel", "معايير IFRS", "SAP وأنظمة ERP", "اللغة الإنجليزية"} <= set(a["skills"]) and not {"Python", "التدريب والتطوير", "الاستدامة والبيئة"} & set(a["skills"])  # وصف الشركة وقوالبها ليست متطلبات
+    assert "اللغة العربية" in a["skills"]  # شرط اللغة يُقرأ أينما كُتب
     assert "01001234567" not in a["text"] and "Secret" not in json.dumps(a) and a["link"].startswith("https://jobs.smartrecruiters.com/AccorHotel/1")
     assert ads["Careem"]["skills"][:2] == ["SQL", "Power BI"] and ads["Careem"]["level"] == "entry" and ads["Foodics"]["country"] == "jo" and "Linux" in ads["Soum"]["skills"]
 
@@ -105,6 +106,39 @@ def test_known_ads_are_not_read_twice_and_details_are_not_lost():
     reads = sum(u.endswith("/1") for u, _ in net.calls)
     market.refresh(ACCOR, net)
     assert reads == 1 == sum(u.endswith("/1") for u, _ in net.calls) and "Excel" in market.ads()[0]["skills"]
+
+
+def test_ads_read_with_an_older_method_are_read_again():
+    net = Net([posting(1)])
+    market.refresh(ACCOR, net)
+    with store._db() as db:
+        db.execute("UPDATE ads SET detailed=1, skills='[]'")
+    market.refresh(ACCOR, net)
+    assert "Excel" in market.ads()[0]["skills"] and market.ads()[0]["detailed"] == market.VERSION
+
+
+def test_reliefweb_needs_an_approved_name_and_ashby_and_recruitee_are_read(monkeypatch):
+    assert market.RELIEF not in market.boards()
+    market.use("nawa-app")
+    assert market.boards()[-1] == market.RELIEF
+    bodies = {"reliefweb": {"data": [{"id": "9", "fields": {"title": "Protection Officer", "url": "https://reliefweb.int/job/9", "body-html": "<p>Requirements</p><p>Fluent in English and Arabic, project management and budgeting experience</p>", "source": [{"shortname": "UNHCR"}],
+                                       "country": [{"iso3": "ken"}, {"iso3": "egy"}], "city": [{"name": "Cairo"}], "date": {"created": day(-1) + "T00:00:00+00:00", "closing": day(9) + "T00:00:00+00:00"}, "experience": [{"name": "0-2 years"}]}}]},
+              "ashbyhq": {"jobs": [{"id": "t", "title": "Phone Support Agent", "address": {"postalAddress": {"addressCountry": "Egypt", "addressLocality": "Cairo"}}, "jobUrl": "https://jobs.ashbyhq.com/thndr/t", "publishedAt": day(-1) + "T00:00:00Z", "descriptionHtml": "<h1>Who Are We?</h1><p>smart SAP tech</p><h1>What You'll Need</h1><p>phone support with spoken communication in Arabic and English</p>"}]},
+              "recruitee": {"offers": [{"id": 4, "title": "Trainer", "country_code": "SA", "city": "Riyadh", "careers_url": "https://x.recruitee.com/o/4", "published_at": day(-1) + " 10:00:00 UTC", "close_at": None, "description": "<p>x</p>", "requirements": "<p>Design training programs and workshops for business teams across the region</p>"}]}}
+    class One:
+        def get(self, url, params=None, **kw):
+            return Reply(next(v for k, v in bodies.items() if k in url))
+    status = market.refresh([market.RELIEF, ("ashby", "thndr", "Thndr"), ("recruitee", "astrolabs", "AstroLabs")], One())
+    ads = {a["title"]: a for a in market.ads()}
+    assert all(status.values()) and ads["Protection Officer"]["company"] == "UNHCR" and ads["Protection Officer"]["country"] == "eg" and ads["Protection Officer"]["closes"] == day(9) and ads["Protection Officer"]["level"] == "entry"
+    assert "SAP وأنظمة ERP" not in ads["Phone Support Agent"]["skills"] and "خدمة العملاء" in ads["Phone Support Agent"]["skills"] and ads["Trainer"]["country"] == "sa"
+    market.use("")
+
+
+def test_boilerplate_is_dropped_but_requirements_stay():
+    text = adskills.focus("<h2>About us</h2><p>We sell SAP and sustainability.</p><h2>Requirements</h2><ul><li>Python</li><li>Regulatory compliance reporting for the group and its partners</li></ul><h2>Benefits</h2><p>Training programs, Excel courses</p>"
+                          "<p>We are an equal opportunity employer, recruitment process is secure.</p>")
+    assert adskills.skills(text) == ["Python", "الامتثال"] and adskills.field("Quality Engineer", ["اختبار البرمجيات"]) == "tech" and adskills.field("Quality Engineer") == "safety"
 
 
 def test_same_ad_twice_shows_once_and_many_pages_are_read():

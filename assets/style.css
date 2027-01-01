@@ -470,3 +470,10 @@ a.feedback { display:block; width:fit-content; margin:26px auto 0; padding:7px 2
 .bars.pulse > div { grid-template-columns:minmax(0,2fr) minmax(0,3fr) 84px; } .bars.pulse b { text-align:left; white-space:nowrap; } .bars.pulse small { color:var(--muted); font-weight:600; }
 @media (max-width:900px) { .bars.pulse > div { grid-template-columns:minmax(0,5fr) minmax(0,4fr) 76px; gap:8px; } .opening a.apply { flex:1; text-align:center; } }
 .gaps { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:10px; } .gaps .learn { margin:0; }
+/* كروت الوظائف الإنجليزية، وبوابة أصحاب الأعمال */
+.job .en { direction:ltr; text-align:left; } .job-head b.en { flex:1; } .job.opening p { font-size:.9rem; }
+.sub + .sources, .sources { margin:-6px 0 10px; font-size:.84rem; color:var(--muted); line-height:1.9; } .sources a { color:#0B5A53; }
+.portal { background:var(--petrol); border-radius:18px; padding:26px 30px; color:#CFE4E1; margin-bottom:14px; } .portal h2 { color:#fff; margin:0 0 6px; padding:0; font-size:1.5rem; font-weight:800; } .portal p { margin:0; line-height:1.9; }
+.portal ol { list-style:none; counter-reset:step; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); gap:10px 22px; margin:16px 0 0; padding:0; } .portal li { counter-increment:step; display:block; margin:0; padding-inline-start:38px; position:relative; line-height:1.8; }
+.portal li::before { content:counter(step); position:absolute; inset-inline-start:0; top:1px; width:27px; height:27px; border-radius:50%; background:var(--gold); color:#3A2A00; font-weight:800; display:grid; place-items:center; } .portal li b { color:#fff; }
+.full summary { cursor:pointer; color:#0B5A53; font-weight:700; font-size:.88rem; } .job .full p { white-space:pre-line; margin:8px 0 0; line-height:1.9; }

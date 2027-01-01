@@ -52,9 +52,47 @@ def clean(tmp_path, monkeypatch):
         task.result(timeout=10)
 
 
+ROWS = {  # رد صغير على شكل كل مصدر. يوم النشر أمس
+    "jobicy": lambda: {"jobs": [{"jobTitle": "Content Writer", "companyName": "Jx", "url": "https://jobicy.com/1", "jobGeo": "Anywhere", "jobExcerpt": "Write", "jobType": ["Full-Time"], "pubDate": _iso(), "salaryMin": 10, "salaryMax": 20, "salaryCurrency": "USD", "salaryPeriod": "hourly"},
+                                {"jobTitle": "US Only", "companyName": "Jx", "url": "https://jobicy.com/2", "jobGeo": "USA", "pubDate": _iso()}]},
+    "remotive": lambda: {"jobs": [{"title": "Data Engineer", "company_name": "Rv", "url": "https://remotive.com/1", "candidate_required_location": "EMEA", "description": "<p>About us</p><p>We are great</p><p>Requirements</p><p>" + "SQL pipelines and dashboards " * 4 + "</p>", "publication_date": _iso()[:19], "job_type": "full_time"}]},
+    "remoteok": lambda: [{"legal": "link back"}, {"position": "Designer", "company": "Ok", "url": "https://remoteok.com/1", "location": "Worldwide", "epoch": int(time.time()) - 86400}, {"position": "No place", "company": "Ok", "url": "https://remoteok.com/2", "location": "", "epoch": int(time.time())}],
+    "greenhouse": lambda: {"jobs": [{"title": "Support Engineer", "absolute_url": "https://gh.com/1", "location": {"name": "Home based - Africa"}, "first_published": _iso()}]}}
+RSS = """<rss><channel><item><title>Acme Co: Marketing Manager</title><region>Anywhere in the World</region><link>https://weworkremotely.com/1</link><type>Full-Time</type><pubDate>{}</pubDate><description>&lt;p&gt;Grow&lt;/p&gt;</description></item></channel></rss>"""
+
+
+def _iso():
+    return time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(time.time() - 86400))
+
+
+class All(Web):
+    """كل المصادر معًا. down: أسماء مواقع لا ترد."""
+
+    def __init__(self, himalayas=None, down=(), delay=0):
+        super().__init__(himalayas or Reply(200, {"jobs": []}), delay=delay)
+        self.down = down
+
+    def get(self, url, **kw):
+        if "himalayas" in url and "himalayas" not in self.down:
+            return super().get(url, **kw)
+        self.calls.append((url, kw))
+        time.sleep(self.delay)
+        if any(d in url for d in self.down) or "all" in self.down:
+            raise requests.ConnectionError("down")
+        if "weworkremotely" in url:
+            reply = Reply(200)
+            reply.text = RSS.format(time.strftime("%a, %d %b %Y %H:%M:%S +0000", time.gmtime(time.time() - 86400)))
+            return reply
+        return Reply(200, next(make() for name, make in ROWS.items() if name in url))
+
+
 def _serve(monkeypatch, web):
     real = remote.fetch
-    monkeypatch.setattr(remote, "fetch", lambda country, topic: real(country, topic, session=web))
+    monkeypatch.setattr(remote, "fetch", lambda key: real(key, session=web))
+    return web
+
+
+OTHERS = ["jobicy", "remotive.com", "remoteok", "weworkremotely", "greenhouse"]
 
 
 def _open(page, **state):
@@ -70,46 +108,68 @@ def _page(app):
     return " ".join(h.body for h in app.get("html") if "<style>" not in h.body)
 
 
-def test_remote_jobs_are_clean_cached_and_keep_the_apply_link(monkeypatch):
-    web = Web(Reply(200, {"jobs": [_job(1), _job(2, expiryDate=5), _job(3, applicationLink="javascript:alert(1)"), "x", {}]}))
-    _serve(monkeypatch, web)
+def test_himalayas_jobs_are_clean_cached_and_keep_the_apply_link(monkeypatch):
+    web = _serve(monkeypatch, All(Reply(200, {"jobs": [_job(1), _job(2, expiryDate=5), _job(3, applicationLink="javascript:alert(1)"), "x", {}]}), down=OTHERS))
     found = remote.jobs("EG", "data")
-    assert found["live"] and [r["link"] for r in found["rows"]] == ["https://himalayas.app/companies/acme/jobs/1"]  # المنتهي والرابط الخبيث لا يظهران
+    assert found["live"] and [r["link"] for r in found["rows"]] == ["https://himalayas.app/companies/acme/jobs/1"] and found["sources"] == {"Himalayas": 1}  # المنتهي والرابط الخبيث لا يظهران
     row = found["rows"][0]
     assert row["company"] == "Acme" and row["text"] == "Work with data" and row["level"] == "مبتدئ" and "30,000–50,000 USD في السنة" == row["salary"]
     remote.jobs("EG", "data")
-    assert len(web.calls) == 1 and web.calls[0][1]["params"]["country"] == "EG"
+    asked = [c for c in web.calls if "himalayas" in c[0]]
+    assert len(asked) == 1 and asked[0][1]["params"]["country"] == "EG"
+
+
+def test_every_source_is_read_and_filtered_by_place(monkeypatch):
+    _serve(monkeypatch, All(Reply(200, {"jobs": [_job()]})))
+    egypt, saudi = remote.jobs("EG"), remote.jobs("SA")
+    assert {"Himalayas", "Jobicy", "Remotive", "Remote OK", "We Work Remotely", "GitLab"} <= set(egypt["sources"])
+    titles = {r["title"] for r in egypt["rows"]}
+    assert "US Only" not in titles and "No place" not in titles and {"Marketing Manager", "Support Engineer"} <= titles
+    assert "Support Engineer" not in {r["title"] for r in saudi["rows"]}  # «أفريقيا» لا تشمل السعودية
+    row = {r["title"]: r for r in egypt["rows"]}
+    assert row["Marketing Manager"]["company"] == "Acme Co" and "great" not in row["Data Engineer"]["text"] and row["Content Writer"]["salary"] == "10–20 USD في الساعة"
+    assert {r["title"] for r in remote.jobs("EG", "writer")["rows"]} == {"Content Writer", "Data Analyst 1"}
+
+
+def test_same_job_from_two_sources_shows_once_and_company_page_wins(monkeypatch):
+    _serve(monkeypatch, All(Reply(200, {"jobs": [_job(title="Support Engineer", companyName="GitLab")]})))
+    same = [r for r in remote.jobs("EG")["rows"] if r["title"] == "Support Engineer" and r["company"] == "GitLab"]
+    assert len(same) == 1 and same[0]["source"] == "GitLab"
+
+
+@pytest.mark.parametrize("place,egypt", [("Worldwide", True), ("USA", False), ("EMEA", True), ("Europe", False), ("South Africa", False), ("Home based - Africa", True), ("", False), ("Anywhere in the US", False), ("Jordan, Egypt", True), ("Remote", False)])
+def test_open_to_reads_the_place_literally(place, egypt):
+    assert remote.open_to(place, "EG") == egypt
 
 
 @pytest.mark.parametrize("reply", [requests.ConnectionError("x"), requests.Timeout("x"), Reply(500), Reply(429), Reply(200), Reply(200, {"jobs": "x"}), Reply(200, [])])
 def test_remote_failure_never_raises_and_rests_before_retrying(monkeypatch, reply):
-    web = Web(reply)
-    _serve(monkeypatch, web)
+    web = _serve(monkeypatch, All(reply, down=OTHERS))
     for _ in range(3):
-        assert remote.jobs("SA") == {"rows": [], "when": 0, "live": False}
-    assert len(web.calls) == 1
+        assert remote.jobs("SA") == {"rows": [], "sources": {}, "when": 0, "live": False}
+    assert len(web.calls) == 9  # طلب واحد لكل مصدر، ثم راحة
+
+
+def test_slow_services_do_not_hold_the_page(monkeypatch):
+    _serve(monkeypatch, All(Reply(200, {"jobs": [_job()]}), delay=1))
+    start = time.time()
+    assert remote.jobs("EG", wait=.2)["rows"] == [] and time.time() - start < .9
+    for task in list(remote._running.values()):
+        task.result(timeout=10)
+    assert len(remote.jobs("EG", wait=.2)["rows"]) > 5  # اكتملت في الخلفية
 
 
 def test_refresh_keeps_working_after_a_very_fast_reply(monkeypatch):
-    web = Web(Reply(200, {"jobs": [_job()]}))
-    _serve(monkeypatch, web)
+    web, key = _serve(monkeypatch, All(Reply(200, {"jobs": [_job()]}), down=OTHERS)), ("Himalayas", "EG", "")
     for turn in range(1, 4):
         remote.jobs("EG")
-        remote._running["EG", ""].result(timeout=5)
-        assert len(web.calls) == turn
-        remote._memory["EG", ""] = (1, remote._memory["EG", ""][1])  # صارت قديمة
-
-
-def test_slow_service_does_not_hold_the_page(monkeypatch):
-    _serve(monkeypatch, Web(Reply(200, {"jobs": [_job()]}), delay=1.5))
-    start = time.time()
-    assert remote.jobs("EG", wait=.2)["rows"] == [] and time.time() - start < 1
-    time.sleep(1.8)
-    assert len(remote.jobs("EG", wait=.2)["rows"]) == 1  # اكتمل الطلب في الخلفية
+        remote._running[key].result(timeout=5)
+        assert sum("himalayas" in c[0] for c in web.calls) == turn
+        remote._memory[key] = (1, remote._memory[key][1])  # صارت قديمة
 
 
 def test_last_good_copy_survives_restart_and_failure(monkeypatch):
-    _serve(monkeypatch, Web(Reply(200, {"jobs": [_job()]})))
+    _serve(monkeypatch, All(Reply(200, {"jobs": [_job()]}), down=OTHERS))
     remote.jobs("EG")
     with store._db() as db:
         db.execute("UPDATE feeds SET saved=?", (time.time() - 2 * 86400,))
@@ -124,18 +184,20 @@ def test_jobs_page_survives_a_dead_service_and_keeps_local_jobs_first(monkeypatc
     import views
     store.publish([{"title": "محاسب", "company": "شركة النيل", "place": "المنيا", "text": "خبرة سنة"}])
     app = _open("board")
-    assert not app.exception and "شركة النيل" in _page(app) and [t.label for t in app.tabs] == [views.LOCAL, views.REMOTE, views.PULSE]
+    assert not app.exception and "شركة النيل" in _page(app) and [t.label for t in app.tabs] == [views.LOCAL, views.REMOTE, views.PULSE, views.EMPLOYER]
     app = _open("board", board_tab=views.REMOTE)
     page = _page(app)
     assert not app.exception and "لا ترد الآن" in page and "himalayas.app" in page and "boom" not in page
 
 
-def test_remote_tab_shows_source_and_apply_link(monkeypatch):
+def test_remote_tab_shows_sources_apply_link_and_clean_cards(monkeypatch):
     import views
-    _serve(monkeypatch, Web(Reply(200, {"jobs": [_job(1, title="Data Analyst <script>")]})))
+    _serve(monkeypatch, All(Reply(200, {"jobs": [_job(1, title="Oddly Named Role <script>")]})))
     app = _open("board", board_tab=views.REMOTE)
     page = _page(app)
-    assert not app.exception and "https://himalayas.app/companies/acme/jobs/1" in page and "المصدر: <a" in page and "<script>" not in page and "JobPosting" not in page
+    assert not app.exception and "https://himalayas.app/companies/acme/jobs/1" in page and "<script>" not in page and "JobPosting" not in page
+    assert "لا دليل بعد" not in page and '<p class="en" dir="ltr">' in page and "30,000–50,000" in page and "نُشرت أمس" in page
+    assert all(home in page for home in ("https://remotive.com", "https://remoteok.com", "https://jobicy.com", "https://weworkremotely.com")) and "nofollow" not in page
 
 
 def test_careerjet_request_follows_the_contract():

@@ -28,6 +28,7 @@ PLANS = {
     "employer": ("الشركات وجهات التوظيف", "تنشر الإدارة وظائفكم وتدريبكم، وتبرز إعلانكم، وتحلل ملف وظائفكم"),
     "ministry": ("الوزارات والهيئات", "فحص البرامج مثل الجامعات. المؤشرات المجمعة قيد التطوير"),
 }
+MAX_WAITING = 500  # أقصى إعلانات تنتظر المراجعة، حتى لا تُملأ القاعدة آليًا
 MAX_REQUESTS = 5000  # سقف يمنع ملء القاعدة بطلبات آلية
 
 _SCHEMA = """
@@ -42,6 +43,11 @@ CREATE TABLE IF NOT EXISTS mail (day TEXT PRIMARY KEY, sent INTEGER);
 CREATE TABLE IF NOT EXISTS feeds (name TEXT PRIMARY KEY, saved DOUBLE PRECISION, body TEXT);
 CREATE TABLE IF NOT EXISTS ads (id TEXT PRIMARY KEY, board TEXT, company TEXT, title TEXT, country TEXT, city TEXT, link TEXT, posted TEXT, closes TEXT,
   said TEXT, field TEXT, level TEXT, years INTEGER, skills TEXT, text TEXT, detailed INTEGER DEFAULT 0, first_seen TEXT, last_seen TEXT, closed TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS employers (id INTEGER PRIMARY KEY, name TEXT, email TEXT, website TEXT, code_hash TEXT UNIQUE, email_ok INTEGER DEFAULT 0,
+  verified INTEGER DEFAULT 0, plan TEXT DEFAULT 'free', plan_until TEXT DEFAULT '', created TEXT);
+CREATE TABLE IF NOT EXISTS posts (id INTEGER PRIMARY KEY, employer_id INTEGER, title TEXT, kind TEXT, country TEXT, city TEXT, text TEXT, link TEXT, closes TEXT,
+  field TEXT, level TEXT, skills TEXT, status TEXT DEFAULT 'waiting', reason TEXT DEFAULT '', is_featured INTEGER DEFAULT 0, featured_until TEXT DEFAULT '',
+  created TEXT, reviewed TEXT DEFAULT '', fingerprint TEXT UNIQUE);
 """
 
 
@@ -51,7 +57,10 @@ TABLES = {
     "requests": ("id", "name", "institution", "email", "plan", "note", "created", "done"),
     "subscriptions": ("id", "institution", "plan", "code_hash", "starts", "expires", "active"),
     "mail": ("day", "sent"),
+    "employers": ("id", "name", "email", "website", "code_hash", "email_ok", "verified", "plan", "plan_until", "created"),
+    "posts": ("id", "employer_id", "title", "kind", "country", "city", "text", "link", "closes", "field", "level", "skills", "status", "reason", "is_featured", "featured_until", "created", "reviewed", "fingerprint"),
 }
+OLDER = {"jobs", "requests", "subscriptions", "mail"}  # جداول أول نسخة احتياطية. الأحدث منها يبقى كما هو إن غاب عن الملف
 RETRY_AFTER = 20  # ثوانٍ بين محاولات الاتصال بعد عطل، حتى لا ينتظر كل زائر
 
 
@@ -220,7 +229,7 @@ _AD = ("id", "board", "company", "title", "country", "city", "link", "posted", "
 
 def keep_ads(rows: list, today: str) -> None:
     """إعلانات المستودع (engine/market.py). المعروف يُحدَّث، وما قرأناه من نصه لا يُمحى بنسخة بلا نص."""
-    known = ", ".join(f"{c}=CASE WHEN excluded.detailed=1 THEN excluded.{c} ELSE ads.{c} END" for c in ("level", "years", "skills", "text", "detailed"))
+    known = ", ".join(f"{c}=CASE WHEN excluded.detailed>0 THEN excluded.{c} ELSE ads.{c} END" for c in ("level", "years", "skills", "text", "detailed"))
     for start in range(0, len(rows), 50):  # دفعات، فالقاعدة البعيدة بطيئة مع سطر لكل طلب
         part = rows[start:start + 50]
         marks = ",".join("(" + ",".join("?" * (len(_AD) + 2)) + ")" for _ in part)
@@ -234,8 +243,8 @@ def close_ads(board: str, today: str) -> int:
     return _write("UPDATE ads SET closed=? WHERE board=? AND last_seen<? AND closed=''", (today, board, today))
 
 
-def ads_waiting(limit: int) -> list:
-    return _read(f"SELECT {', '.join(_AD)}, closed FROM ads WHERE detailed=0 AND closed='' AND board LIKE ? ORDER BY posted DESC LIMIT ?", ("smartrecruiters:%", limit))
+def ads_waiting(limit: int, version: int) -> list:
+    return _read(f"SELECT {', '.join(_AD)}, closed FROM ads WHERE detailed<>? AND closed='' AND board LIKE ? ORDER BY posted DESC LIMIT ?", (version, "smartrecruiters:%", limit))
 
 
 def open_ads() -> list:
@@ -273,6 +282,92 @@ def set_job(job_id: int, **changes) -> int:
 
 def delete_job(job_id: int) -> int:
     return _write("DELETE FROM jobs WHERE id=?", (job_id,))
+
+
+# ---------- أصحاب الأعمال وإعلاناتهم ----------
+def add_employer(name: str, email: str, website: str = "", email_ok: bool = False) -> tuple:
+    """(رقم الجهة، كود المتابعة). الكود لا يُحفظ، فقط بصمته، فلا يمكن عرضه مرة أخرى."""
+    code = secrets.token_hex(10)
+    with _db() as db:
+        db.execute("INSERT INTO employers (name, email, website, code_hash, email_ok, created) VALUES (?,?,?,?,?,?)",
+                   (name.strip()[:150], email.strip().lower()[:200], safe_link(website), _hash(code), int(email_ok), _today()))
+        found = [dict(r) for r in db.execute("SELECT id FROM employers WHERE code_hash=?", (_hash(code),))]
+    return found[0]["id"], code
+
+
+def employer(code) -> dict | None:
+    """صاحب الكود، أو None عند أي شك أو عطل (Fail-Closed)."""
+    if not isinstance(code, str) or not 8 <= len(code.strip()) <= 64:
+        return None
+    try:
+        found = _read("SELECT id, name, email, website, email_ok, verified, plan, plan_until FROM employers WHERE code_hash=?", (_hash(code),))
+        return found[0] if found else None
+    except Error:
+        return None
+
+
+_POST = ("title", "kind", "country", "city", "text", "link", "closes", "field", "level", "skills")
+
+
+def add_post(employer_id: int, post: dict) -> str:
+    """يضع الإعلان في قائمة مراجعة المشرف: 'ok' أو 'same' للمكرر أو 'full' عند امتلاء القائمة. لا يُنشر شيء من هنا."""
+    mark = hashlib.sha256("|".join((str(employer_id), *(str(post[k]) for k in ("title", "country", "city", "closes")), post["text"][:300])).lower().encode()).hexdigest()
+    with _db() as db:
+        if [dict(r) for r in db.execute("SELECT COUNT(*) AS n FROM posts WHERE status='waiting'")][0]["n"] >= MAX_WAITING:
+            return "full"
+        added = db.execute(f"INSERT INTO posts (employer_id, {', '.join(_POST)}, created, fingerprint) VALUES ({','.join('?' * (len(_POST) + 3))}) ON CONFLICT DO NOTHING",
+                           (employer_id, *(post[k] for k in _POST), _today(), mark)).rowcount
+    return "ok" if added else "same"
+
+
+_JOINED = "SELECT p.*, e.name AS company, e.email, e.website, e.email_ok, e.verified, e.plan FROM posts p JOIN employers e ON e.id=p.employer_id"
+
+
+def posts(status: str) -> list:
+    return _read(f"{_JOINED} WHERE p.status=? ORDER BY p.id DESC LIMIT 500", (status,))
+
+
+def public_posts() -> list:
+    """المنشور الساري وحده. لا يخرج منه بريد الجهة. المميز أولًا ما دامت مدة تمييزه سارية."""
+    try:
+        rows = _read(f"{_JOINED} WHERE p.status='live' AND p.closes>=? ORDER BY p.id DESC LIMIT 2000", (_today(),))
+    except Error:
+        return []
+    for r in rows:
+        r["star"] = bool(r["is_featured"]) and r["featured_until"] >= _today()
+        for private in ("email", "email_ok", "plan", "reason", "fingerprint"):
+            r.pop(private)
+    return sorted(rows, key=lambda r: not r["star"])
+
+
+def employer_posts(employer_id: int) -> list:
+    return _read("SELECT id, title, country, city, closes, status, reason, created FROM posts WHERE employer_id=? ORDER BY id DESC LIMIT 100", (employer_id,))
+
+
+def review_post(post_id: int, live: bool, reason: str = "", featured_until: str = "") -> int:
+    """قرار المشرف. التمييز له تاريخ انتهاء دائمًا، فلا يبقى إعلان مثبتًا بعد مدته."""
+    return _write("UPDATE posts SET status=?, reason=?, is_featured=?, featured_until=?, reviewed=? WHERE id=?",
+                  ("live" if live else "rejected", reason.strip()[:300], int(live and bool(featured_until)), featured_until if live else "", _today(), post_id))
+
+
+def withdraw_post(post_id: int, employer_id: int) -> int:
+    """صاحب الإعلان يسحب إعلانه هو فقط."""
+    return _write("UPDATE posts SET status='withdrawn' WHERE id=? AND employer_id=? AND status IN ('waiting','live')", (post_id, employer_id))
+
+
+def verify_employer(employer_id: int, verified: bool) -> int:
+    return _write("UPDATE employers SET verified=? WHERE id=?", (int(verified), employer_id))
+
+
+def employers() -> list:
+    return _read("SELECT id, name, email FROM employers ORDER BY id DESC LIMIT 1000")
+
+
+def delete_employer(employer_id: int) -> int:
+    """يحذف الجهة وبياناتها وإعلاناتها، عند طلب صاحبها."""
+    with _db() as db:
+        db.execute("DELETE FROM posts WHERE employer_id=?", (employer_id,))
+        return db.execute("DELETE FROM employers WHERE id=?", (employer_id,)).rowcount
 
 
 # ---------- الاشتراكات ----------
@@ -360,9 +455,9 @@ def mail_today() -> int:
     return rows[0]["sent"] if rows else 0
 
 
-def _rows(db) -> dict:
+def _rows(db, tables=None) -> dict:
     return {t: [tuple(dict(r)[c] for c in columns) for r in db.execute(f"SELECT {', '.join(columns)} FROM {t} ORDER BY 1")]
-            for t, columns in TABLES.items()}
+            for t, columns in TABLES.items() if tables is None or t in tables}
 
 
 def _fill(db, table: str, rows: list) -> None:
@@ -400,14 +495,20 @@ def restore(data: bytes) -> None:
             triggers = copy.execute("SELECT COUNT(*) FROM sqlite_master WHERE type IN ('trigger','view')").fetchone()[0]
         except (sqlite3.Error, OverflowError):
             raise ValueError("الملف ليس نسخة احتياطية صالحة.") from None
-        if not healthy or triggers or not set(TABLES) <= tables:
+        if not healthy or triggers or not OLDER <= tables:
             raise ValueError("الملف ليس نسخة احتياطية من نواة.")
         if not permanent():
+            missing = [t for t in TABLES if t not in tables]
             with closing(_open()) as db:
+                kept = _rows(db, missing)  # جداول أحدث من الملف: نبقيها كما هي
                 copy.backup(db)
+                db.executescript(_SCHEMA)
+                with db:
+                    for table, values in kept.items():
+                        _fill(db, table, values)
             return
         try:
-            rows = _rows(copy)
+            rows = _rows(copy, tables)
         except sqlite3.Error:
             raise ValueError("الملف ليس نسخة احتياطية من نواة.") from None
     check()  # نفرق بين قاعدة لا ترد وملف لا يصلح

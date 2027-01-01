@@ -20,10 +20,13 @@ import config
 from engine import adskills, store
 from engine.thesaurus_search import redact_contacts
 
-FRESH, REST, MAX_AGE, DETAILS = 12 * 3600, 600, 60, 2500  # ثواني التحديث، والراحة بعد فشل كامل، وأقصى عمر بالأيام، وأقصى صفحات تفاصيل في المرة
+VERSION = 2  # ارفعه عند تغيير طريقة القراءة، فتُقرأ الإعلانات المحفوظة من جديد
+FRESH, REST, MAX_AGE, DETAILS = 12 * 3600, 600, 60, 3000  # ثواني التحديث، والراحة بعد فشل كامل، وأقصى عمر بالأيام، وأقصى صفحات تفاصيل في المرة
 ARAB = {"eg": ("egypt", "cairo", "giza", "alexandria"), "sa": ("saudi arabia", "ksa", "riyadh", "jeddah", "dammam", "khobar", "neom"),
         "ae": ("united arab emirates", "uae", "dubai", "abu dhabi", "sharjah"), "qa": ("qatar", "doha"), "kw": ("kuwait",), "bh": ("bahrain", "manama"), "om": ("oman", "muscat"),
-        "jo": ("jordan", "amman"), "ma": ("morocco", "casablanca", "rabat"), "tn": ("tunisia", "tunis"), "dz": ("algeria", "algiers"), "lb": ("lebanon", "beirut"), "iq": ("iraq", "baghdad", "erbil")}
+        "jo": ("jordan", "amman"), "ma": ("morocco", "casablanca", "rabat"), "tn": ("tunisia", "tunis"), "dz": ("algeria", "algiers"), "lb": ("lebanon", "beirut"), "iq": ("iraq", "baghdad", "erbil"),
+        "ly": ("libya", "tripoli"), "ps": ("palestine", "palestinian territories", "gaza", "west bank", "ramallah"), "sy": ("syria", "syrian arab republic", "damascus"), "ye": ("yemen", "aden", "sanaa"), "sd": ("sudan", "khartoum")}
+ISO3 = {"EGY": "eg", "SAU": "sa", "ARE": "ae", "QAT": "qa", "KWT": "kw", "BHR": "bh", "OMN": "om", "JOR": "jo", "MAR": "ma", "TUN": "tn", "DZA": "dz", "LBN": "lb", "IRQ": "iq", "LBY": "ly", "PSE": "ps", "SYR": "sy", "YEM": "ye", "SDN": "sd"}
 # (النظام، رمز الشركة، اسمها). كل رمز هنا فُتح فعليًا يوم 1 يناير 2027. لإضافة شركة: سطر واحد
 BOARDS = [
     ("smartrecruiters", "AccorHotel", "Accor"), ("smartrecruiters", "DeliveryHero", "Delivery Hero"), ("smartrecruiters", "AECOM2", "AECOM"), ("smartrecruiters", "SGS", "SGS"),
@@ -31,14 +34,28 @@ BOARDS = [
     ("smartrecruiters", "NielsenIQ", "NielsenIQ"), ("smartrecruiters", "Nagarro1", "Nagarro"),
     ("greenhouse", "careem", "Careem"), ("greenhouse", "tamara", "Tamara"), ("greenhouse", "canonical", "Canonical"), ("greenhouse", "databricks", "Databricks"),
     ("greenhouse", "cloudflare", "Cloudflare"), ("greenhouse", "okx", "OKX"), ("greenhouse", "binance", "Binance"), ("greenhouse", "scaleai", "Scale AI"),
+    ("greenhouse", "jumia", "Jumia"), ("ashby", "thndr", "Thndr"), ("lever", "Bosta", "Bosta"),  # Lever يفرّق بين الحروف الكبيرة والصغيرة
     ("lever", "soum", "Soum"), ("lever", "infinitepl", "Infinite PL"), ("lever", "palantir", "Palantir"),
     ("workable", "foodics", "Foodics"), ("workable", "optasia", "Optasia"), ("workable", "paymob", "Paymob"), ("workable", "vezeeta", "Vezeeta"), ("workable", "instabug", "Instabug"),
+    # حسابات قائمة، وبعضها بلا إعلانات معلنة الآن. تظهر وظائفها وحدها متى نُشرت
+    *(("workable", code, name) for code, name in (("breadfast", "Breadfast"), ("maxab", "MaxAB"), ("tabby", "Tabby"), ("salla", "Salla"), ("zid", "Zid"), ("jahez", "Jahez"), ("edraak", "Edraak"),
+                                                   ("fawry", "Fawry"), ("eva-pharma", "EVA Pharma"), ("hassan-allam", "Hassan Allam"), ("hungerstation", "HungerStation"))),
+    ("recruitee", "astrolabs", "AstroLabs"),
 ]
-_state = {"thread": None, "rest": 0.0, "ads": None, "read": 0.0}
+RELIEF = ("reliefweb", "un", "ReliefWeb")  # يحتاج اسم تطبيق معتمدًا منهم: RELIEFWEB_APPNAME في الأسرار
+_state = {"thread": None, "rest": 0.0, "ads": None, "read": 0.0, "relief": ""}
 _lock = threading.Lock()
 
 
 # ---------- القراءة من المصدر ----------
+def use(relief: str) -> None:
+    _state["relief"] = re.sub(r"[^\w.-]", "", relief or "")[:80]
+
+
+def boards() -> list:
+    return BOARDS + ([RELIEF] if _state["relief"] else [])
+
+
 def _ask(url: str, session, **params):
     reply = session.get(url, params=params, timeout=(4, 20), headers={"User-Agent": f"Nawa/{config.VERSION}"}, allow_redirects=False)
     if reply.status_code != 200:
@@ -63,7 +80,7 @@ def _day(value) -> str:
 
 def country_of(*places) -> str:
     """كود الدولة العربية من نص المكان، أو فارغ."""
-    text = " " + re.sub(r"[^a-z ]", " ", " ".join(str(p or "") for p in places).lower()) + " "
+    text = " " + re.sub(r"[^a-z ]", " ", " ".join(str(p or "") for p in places).lower()).replace("south sudan", " ") + " "
     return next((code for code, names in ARAB.items() if any(f" {n} " in " ".join(text.split()).join("  ") for n in names)), "")
 
 
@@ -78,10 +95,10 @@ def _ad(board: tuple, ident, title, country, city, link, posted, closes="", said
 
 def read(ad: dict, text) -> dict:
     """يضيف ما نفهمه من الإعلان. بلا نص نكتفي بالمسمى، ويبقى detailed=0."""
-    body = _plain(text)
-    need = adskills.years(body)
-    return {**ad, "field": adskills.field(ad["title"]), "level": adskills.level(ad["title"], ad["said"], need), "years": need,
-            "skills": json.dumps(adskills.skills(f"{ad['title']}. {body}") if body else [], ensure_ascii=False), "text": redact_contacts(body)[:240], "detailed": int(bool(body))}
+    body = adskills.focus(text)
+    need, found = adskills.years(body), adskills.skills(f"{ad['title']}. {body}") if body else []
+    return {**ad, "field": adskills.field(ad["title"], found), "level": adskills.level(ad["title"], ad["said"], need), "years": need,
+            "skills": json.dumps(found, ensure_ascii=False), "text": redact_contacts(" ".join(body.split()))[:240], "detailed": VERSION if body else 0}
 
 
 def _smartrecruiters(board: tuple, session) -> tuple:
@@ -129,7 +146,37 @@ def _workable(board: tuple, session) -> tuple:
     return [_ad(board, j["shortcode"], j["title"], country_of(j.get("country")), j.get("city"), j.get("url"), j.get("published_on"), said=j.get("experience"), text=j.get("description")) for j in jobs], True
 
 
-READERS = {"smartrecruiters": _smartrecruiters, "greenhouse": _greenhouse, "lever": _lever, "workable": _workable}
+def _ashby(board: tuple, session) -> tuple:
+    out = []
+    for j in _ask(f"https://api.ashbyhq.com/posting-api/job-board/{board[1]}", session)["jobs"]:
+        place = (j.get("address") or {}).get("postalAddress") or {}
+        if j.get("isListed") is not False:
+            out.append(_ad(board, j["id"], j["title"], country_of(place.get("addressCountry")) or country_of(j.get("location")), place.get("addressLocality") or "", j.get("jobUrl"), j.get("publishedAt"),
+                           text=j.get("descriptionHtml")))
+    return out, True
+
+
+def _recruitee(board: tuple, session) -> tuple:
+    return [_ad(board, j["id"], j["title"], str(j.get("country_code") or "").lower(), j.get("city"), j.get("careers_url"), str(j.get("published_at") or "")[:10], str(j.get("close_at") or "")[:10],
+                text=f"{j.get('description') or ''}<p>Requirements</p>{j.get('requirements') or ''}") for j in _ask(f"https://{board[1]}.recruitee.com/api/offers/", session)["offers"]], True
+
+
+def _reliefweb(board: tuple, session) -> tuple:
+    """وظائف المنظمات الدولية. كل إعلان له تاريخ إغلاق، والرابط إلى صفحته على ReliefWeb."""
+    found = _ask("https://api.reliefweb.int/v2/jobs", session, **{"appname": _state["relief"], "preset": "latest", "limit": 1000, "filter[field]": "country.iso3", "filter[value][]": [k.lower() for k in ISO3],
+                 "fields[include][]": ["title", "url", "body-html", "source.shortname", "source.name", "country.iso3", "city.name", "date.created", "date.closing", "experience.name"]})["data"]
+    out = []
+    for item in found:
+        f = item["fields"]
+        where = next((ISO3[str(c.get("iso3") or "").upper()] for c in f.get("country") or [] if str(c.get("iso3") or "").upper() in ISO3), "")
+        owner, dates = (f.get("source") or [{}])[0], f.get("date") or {}
+        young = any(str(e.get("name") or "").startswith("0-2") for e in f.get("experience") or [])
+        out.append(_ad(board, item["id"], f.get("title"), where, ((f.get("city") or [{}])[0]).get("name"), f.get("url"), dates.get("created"), dates.get("closing"), "entry" if young else "",
+                       text=f.get("body-html"), company=owner.get("shortname") or owner.get("name") or ""))
+    return out, True
+
+
+READERS = {"ashby": _ashby, "recruitee": _recruitee, "reliefweb": _reliefweb, "smartrecruiters": _smartrecruiters, "greenhouse": _greenhouse, "lever": _lever, "workable": _workable}
 
 
 def fetch(board: tuple, session=requests) -> tuple:
@@ -143,16 +190,18 @@ def detail(ad: dict, session=requests) -> dict:
     _, company, ident, _ = ad["id"].split(":")
     page = _ask(f"https://api.smartrecruiters.com/v1/companies/{company}/postings/{ident}", session)
     parts = (page.get("jobAd") or {}).get("sections") or {}
-    text = " ".join(str((parts.get(k) or {}).get("text") or "") for k in ("jobDescription", "qualifications", "additionalInformation"))
-    return {**read(ad, text), "detailed": 1}
+    text = " ".join(str((parts.get(k) or {}).get("text") or "") for k in ("jobDescription", "qualifications"))
+    extra = str((parts.get("additionalInformation") or {}).get("text") or "")  # هنا قوالب الشركة، فنأخذ منها اللغات فقط
+    text += " ".join(re.findall(r"<(?:p|li)[^>]*>(?:(?!</).){0,90}(?:Arabic|English|French|German)(?:(?!</).){0,60}</", extra))
+    return {**read(ad, text), "detailed": VERSION}
 
 
 # ---------- التحديث في الخلفية ----------
-def refresh(boards: list | None = None, session=requests) -> dict:
+def refresh(only: list | None = None, session=requests) -> dict:
     """يجمع كل الشركات ثم يقرأ الإعلانات الجديدة. يعيد {رمز الشركة: عددها أو None عند التعذر}."""
     status, today = {}, date.today().isoformat()
     with ThreadPoolExecutor(max_workers=6, thread_name_prefix="market") as pool:
-        tasks = {pool.submit(fetch, b, session): b for b in boards or BOARDS}
+        tasks = {pool.submit(fetch, b, session): b for b in only or boards()}
         for task in as_completed(tasks):
             name = ":".join(tasks[task][:2])
             try:
@@ -165,7 +214,7 @@ def refresh(boards: list | None = None, session=requests) -> dict:
             if whole:
                 store.close_ads(name, today)
             _state["read"] = 0.0
-        waiting = [a for a in store.ads_waiting(DETAILS) if is_open(a)]
+        waiting = [a for a in store.ads_waiting(DETAILS, VERSION) if is_open(a)]
         batch, tasks = [], [pool.submit(detail, a, session) for a in waiting]
         for task in as_completed(tasks):
             try:
@@ -178,7 +227,7 @@ def refresh(boards: list | None = None, session=requests) -> dict:
         store.keep_ads(batch, today)
     _state["read"] = 0.0
     if any(v is not None for v in status.values()):
-        store.keep_feed("market", json.dumps(status))
+        store.keep_feed(f"market{VERSION}", json.dumps(status))
     return status
 
 
@@ -205,7 +254,7 @@ def start() -> bool:
 def updated() -> tuple:
     """(وقت آخر جمع أو 0، حالة كل شركة)."""
     try:
-        when, body = store.feed("market")
+        when, body = store.feed(f"market{VERSION}")
         return when, json.loads(body) if body else {}
     except (*store.Error, ValueError):
         return 0.0, {}

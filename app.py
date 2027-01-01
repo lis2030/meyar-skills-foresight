@@ -12,10 +12,11 @@ import insight
 import studio
 import ui
 import views
-from engine import atlas, brand, store
+from engine import atlas, brand, market, store
 
 IS_ADMIN = auth.is_admin()
 store.use(advanced.secret("DATABASE_URL"))  # بلا رابط تعمل المنصة بملف محلي
+market.use(advanced.secret("RELIEFWEB_APPNAME"))
 BRAND = config.BRAND_NAME
 
 st.set_page_config(page_title=f"{BRAND} | {config.BRAND_TAGLINE}", page_icon=brand.mark(), layout="wide", initial_sidebar_state="collapsed")
@@ -53,6 +54,8 @@ if "page" not in st.session_state:  # رابط مباشر مثل ?page=trial ي�
     st.session_state["page"] = st.query_params.get("page")
 if st.session_state["page"] == "plans":  # الاشتراكات تبويب داخل «للجامعات»، والرابط القديم يعمل
     st.session_state.update(page="university", campus=views.CAMPUS[1])
+if st.session_state["page"] == "employers":  # رابط مباشر نرسله للشركات: ?page=employers
+    st.session_state.update(page="board", board_tab=views.EMPLOYER)
 if st.session_state["page"] not in PAGES:
     st.session_state["page"] = "home"
 page = st.session_state["page"]
@@ -64,7 +67,7 @@ MENU = [
     ("طريقي", [("طريقي", "path", {})]), ("ملفي المهني", [("ملفي المهني", "passport", {})]),
     ("للجامعات", [(name, "university", {"campus": name}) for name in views.CAMPUS]),
 ]
-LINKS = [*(link for _, links in MENU for link in links), ("مؤشر نواة", "index", {}), ("المصادر", "evidence", {})]
+LINKS = [*(link for _, links in MENU for link in links), ("مؤشر نواة", "index", {}), ("انشر وظيفة", "board", {"board_tab": views.EMPLOYER}), ("المصادر", "evidence", {})]
 
 
 def follow(links: list, widget: str) -> None:
@@ -119,6 +122,7 @@ if page != "admin":  # صفحة الإدارة تعرض تذييلها مع إس
                 f'<a href="{escape(url)}" target="_blank" rel="noopener">{escape(name)}</a>' for key, (name, url) in atlas.SOURCES.items() if key != "egypt") + "</div>")
         with more, st.container(key="foot"):
             ui.html('<div class="site-footer"><b>المنصة</b></div>')
+            st.button("لأصحاب الأعمال: انشر وظيفة", key="foot_employers", type="tertiary", on_click=open_page, args=("board", {"board_tab": views.EMPLOYER}))
             st.button("المصادر والبحث", key="foot_sources", type="tertiary", on_click=open_page, args=("evidence", {}))
             if not IS_ADMIN:
                 auth.sidebar_panel()
