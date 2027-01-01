@@ -34,17 +34,25 @@ def go(page: str, **state) -> None:
 
 
 def open_job(job_id: str) -> None:
-    st.session_state.pop("field", None)
+    for key in ("field", "group"):
+        st.session_state.pop(key, None)
     go("guide", job=job_id)
 
 
 def open_field(code: str) -> None:
-    st.session_state.pop("job", None)
+    for key in ("job", "group"):
+        st.session_state.pop(key, None)
     go("guide", field=code, more=1)
 
 
-def open_guide() -> None:
+def open_group(isco: str) -> None:
     for key in ("job", "field"):
+        st.session_state.pop(key, None)
+    go("guide", group=isco)
+
+
+def open_guide() -> None:
+    for key in ("job", "field", "group"):
         st.session_state.pop(key, None)
     go("guide")
 
@@ -53,6 +61,8 @@ def _picked() -> None:
     chosen = st.session_state["cloud"].get("job")
     if chosen in atlas.jobs():
         open_job(chosen)
+    elif chosen and atlas.group(chosen):  # مجموعة واسعة في ملف الوزارة بلا مهنة واحدة مطابقة
+        open_group(chosen)
 
 
 def _asked(key: str) -> None:
@@ -98,14 +108,14 @@ def home() -> None:
         words, cloud = st.columns([10, 13], gap="large", vertical_alignment="center")
         with words:
             ui.html('<div class="hero"><h1>إلى أين تتجه المهن في مصر حتى 2030؟</h1>'
-                    '<p>كل دائرة مهنة يدخلها الخريج مباشرة. حجمها عدد العاملين فيها، ولونها اتجاه الطلب عليها. اضغط أي دائرة.</p></div>')
+                    f'<p>{art.count()} مهنة جامعية من بيانات وزارة التخطيط. تكبر الدائرة كلما زاد العاملون فيها، ولونها اتجاه الطلب عليها. اضغط أي دائرة.</p></div>')
             with st.container(key="ask_home_box"):
                 st.text_input("ابحث عن مهنتك", key="ask_home", placeholder="ابحث عن مهنتك بالعربية أو الإنجليزية", label_visibility="collapsed",
                               on_change=_asked, args=("ask_home",))
                 st.button("اعرض المهنة", key="ask_go", on_click=_asked, args=("ask_home",))
             ui.html(f'<div class="legend"><span>{dot("up")}تنمو فوق المتوسط</span><span>{dot("slow")}تنمو ببطء</span><span>{dot("down")}تتراجع</span></div>'
                     f'<p class="hero-src">المصدر: <a href="{atlas.SOURCES["egypt"][1]}" target="_blank" rel="noopener">آفاق المهن والتوظيف، وزارة التخطيط</a>. '
-                    'توقع من بيانات 2020–2023. لا تظهر المناصب الإدارية ولا هيئة التدريس.</p>')
+                    'كل مهنة جامعية لها توقع في ملف الوزارة ظاهرة هنا، والتوقع من بيانات 2020–2023.</p>')
         with cloud:
             st.components.v2.component("nawa_bubbles", html='<div class="cloud"></div>', css=_BUBBLES_CSS, js=_BUBBLES)(
                 key="cloud", data={"svg": art.bubbles()}, on_job_change=_picked)
@@ -172,6 +182,20 @@ def index() -> None:
         tiles(found[:shown], "field")
         if len(found) > shown:
             st.button(f"اعرض المزيد ({len(found) - shown})", key="show_more", on_click=lambda: st.session_state.update(more=st.session_state.get("more", 1) + 1))
+        return
+    found = atlas.group(st.session_state.get("group") or "")
+    if found:
+        word, tone = atlas.FORECAST[found["forecast"]]
+        views.banner(found["name"], f"مجموعة مهنية في ملف وزارة التخطيط، يعمل بها {int(found['workers']):,} شخص في المتوسط.", "04")
+        st.button("كل المهن", key="all_fields", on_click=open_guide, type="tertiary", icon=":material/arrow_forward:")
+        link = f'<a href="{atlas.SOURCES["egypt"][1]}" target="_blank" rel="noopener">{escape(atlas.SOURCES["egypt"][0])}</a>'
+        wage = fact("متوسط الأجر الشهري", f"{int(found['wage']):,} جنيه", "بيانات 2023، والأجور تغيّرت بعدها. " + link, "#FFE3B8") if found["wage"] else ""
+        ui.html(f'<div class="facts">{fact("الطلب في مصر حتى 2030", dot(tone) + word, escape(found["change"]) + ". توقع من بيانات 2020–2023. " + link, "#CFEBE4")}{wage}</div>')
+        if found["jobs"]:
+            ui.html(f'<h2 class="lead">مهن هذه المجموعة</h2><p class="sub">التوقع للمجموعة كلها، وليس لكل مهنة وحدها.</p>')
+            tiles(found["jobs"][:PER_PAGE], "group")
+        else:
+            st.info("لا توجد في تصنيف ESCO مهن تحمل كود هذه المجموعة، فنعرض رقم الوزارة وحده.")
         return
     views.banner("المهن", "ابحث عن أي مهنة، أو تصفّح مجالًا، وشاهد مهاراتها وبرامجها والطلب عليها في مصر.", "04")
     text = st.text_input("ابحث عن مهنة", key="ask_guide", placeholder="محاسب، ممرض، مهندس مدني، data analyst")

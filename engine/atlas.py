@@ -105,6 +105,15 @@ def by_field() -> dict:
     return {code: sorted(found, key=order) for code, found in out.items()}
 
 
+def group(isco: str) -> dict | None:
+    """مجموعة مهنية من ملف الوزارة ومهن ESCO التي تحمل الكود نفسه."""
+    row = _egypt().get(isco)
+    if not row or not row["forecast"]:
+        return None
+    order = lambda j: (j["en"] not in FAMILIAR, len(j["ar"]))
+    return {**row, "jobs": sorted((j for j in jobs().values() if j["isco"] == isco), key=order)}
+
+
 def egypt(job: dict) -> dict | None:
     """بيانات مصر لمجموعة المهنة (أربعة أرقام)، وليست للمسمى الدقيق نفسه."""
     row = _egypt().get(job["isco"])

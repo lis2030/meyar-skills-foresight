@@ -284,11 +284,14 @@ a.feedback { display:block; width:fit-content; margin:26px auto 0; padding:7px 2
 .st-key-hero, .st-key-jobstage, .st-key-uni, .st-key-footer, .st-key-banner { --wide:0 0 0 100vmax; clip-path:inset(0 -100vmax); }
 
 /* الشريط العلوي */
-.st-key-bar { width:100%; flex-direction:row; align-items:center; flex-wrap:nowrap; gap:6px; min-height:72px; } .st-key-bar > * { width:auto !important; flex:none; }
+.st-key-bar { width:100%; flex-direction:row; align-items:center; flex-wrap:nowrap; gap:6px; min-height:58px; padding-top:8px; } .tagline { color:var(--muted); }
+.st-key-tabs { width:100%; flex-direction:row; flex-wrap:nowrap; justify-content:space-between; gap:0; padding-bottom:12px; margin-top:-14px; } .st-key-tabs > * { width:auto !important; flex:none; }
+.st-key-tabs button { border:0 !important; min-height:38px; border-radius:10px; padding:4px 11px; } .st-key-tabs button p { font-weight:600; font-size:.97rem; white-space:nowrap; }
+[data-testid="stLayoutWrapper"]:has(> .st-key-tabs) { margin-bottom:-16px; } .st-key-bar > * { width:auto !important; flex:none; }
 .st-key-bar .st-key-nav_board { margin-inline-start:auto; } .st-key-tap_logo { margin-inline-end:18px; }
 .st-key-bar button { border:0 !important; min-height:40px; border-radius:10px; padding:4px 13px; } .st-key-bar button p { font-weight:600; font-size:.98rem; }
-.st-key-bar button[kind="tertiary"], [class*="st-key-menu_o"] button { background:transparent; color:#24423F; } [class*="st-key-menu_o"] button:hover { background:var(--wash); color:var(--navy); }
-[class*="st-key-menu_on"] button { background:#E3F3EF !important; } [class*="st-key-menu_on"] button p { color:#0B5A53; font-weight:800; }
+.st-key-bar button[kind="tertiary"], .st-key-tabs button { background:transparent; color:#24423F; } [class*="st-key-menu_o"] button:hover { background:var(--wash); color:var(--navy); }
+[class*="st-key-menu_on"] button { background:var(--petrol) !important; color:#fff !important; } [class*="st-key-menu_on"] button p { color:#fff; font-weight:700; }
 .st-key-nav_board button { background:var(--gold) !important; color:#06302F !important; border-radius:99px; padding:4px 22px; } .st-key-nav_board button p { font-weight:800; }
 .st-key-menu_phone { display:none; }
 .st-key-bar > :has(> .st-key-menu_phone) { margin-inline-start:-6px; }
@@ -368,10 +371,11 @@ a.feedback { display:block; width:fit-content; margin:26px auto 0; padding:7px 2
 .st-key-spotlight { border:0; background:#FFF3D6; border-radius:18px; }
 
 @media (max-width:900px) {
-  .st-key-bar { min-height:62px; gap:0; } .st-key-bar > :has(> .st-key-menu_phone) { margin-inline-start:8px; } .st-key-tap_logo { margin-inline-end:0; } .st-key-bar .stButton button p, .st-key-menu_phone button p { font-size:.88rem; white-space:nowrap; } .st-key-menu_phone button { background:#E3F3EF; padding:4px 12px; } .st-key-bar > :has(> [class*="st-key-menu_o"]), .st-key-nav_admin { display:none; } .st-key-menu_phone { display:block; } .st-key-nav_board button { padding:4px 14px; }
+  .st-key-bar { min-height:62px; gap:0; } .st-key-bar > :has(> .st-key-menu_phone) { margin-inline-start:8px; } .st-key-tap_logo { margin-inline-end:0; } .st-key-bar .stButton button p, .st-key-menu_phone button p { font-size:.88rem; white-space:nowrap; } .st-key-menu_phone button { background:#E3F3EF; padding:4px 12px; } [data-testid="stLayoutWrapper"]:has(> .st-key-tabs), .tagline, .st-key-nav_admin { display:none; } .st-key-menu_phone { display:block; } .st-key-nav_board button { padding:4px 14px; }
   .st-key-hero { padding:22px 0 26px; } .hero h1, .job-title h1 { font-size:1.75rem; } .st-key-teaser { padding:28px 22px; border-radius:24px; }
   .st-key-fields { grid-template-columns:repeat(2,1fr); grid-auto-rows:150px; gap:12px; } .st-key-fields > :nth-child(-n+2) { grid-row:span 1; } .field { padding:13px 15px; } .st-key-fields .field b, .st-key-fields > :nth-child(-n+2) .field b { font-size:1.05rem; } .field, .st-key-fields > :nth-child(-n+2) .field { height:150px; } .field .art, .st-key-fields > :nth-child(-n+2) .art { width:104px; left:8px; }
   .ads { grid-template-columns:1fr; } .band { min-height:120px; } .band h2 { font-size:1.5rem; } .band .art { width:104px; } .figures { gap:18px 34px; } .paper { transform:none; padding:20px; }
 }
 .empty { text-align:right; }
 .st-key-ask_guide [data-testid="stTextInputRootElement"] { height:52px; border-radius:14px; } .st-key-ask_guide input { font-size:1.08rem; }
+@media (max-width:1240px) { .st-key-tabs { flex-wrap:wrap; justify-content:flex-start; row-gap:2px; } }

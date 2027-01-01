@@ -216,17 +216,31 @@ def tools(titles: dict) -> dict:
     return out
 
 
-# دوائر الرئيسية: مهن يدخلها الخريج مباشرة ولها توقع مصري. لا تدخل المناصب الإدارية ولا أستاذ الجامعة ولا الفئات العامة،
-# وتبقى المهن المتراجعة التي يدخلها الخريج، فلا نعرض النمو وحده.
+# أسماء مختصرة لدوائر الرئيسية: (الاسم، مهنة ESCO المطابقة). المجموعات الواسعة بلا مهنة واحدة مطابقة تفتح قائمة مهنها.
+# القائمة أسماء فقط. أما الاختيار فتحدده البيانات في graduate_codes، ويتوقف البناء إن نقص اسم.
 BUBBLES = {
-    "2341": ("مدرس|ابتدائي", "primary school teacher"), "2411": ("محاسب", "accountant"), "2611": ("محامٍ", "lawyer"), "2330": ("مدرس|ثانوي", "secondary school teacher"),
-    "2212": ("طبيب|أخصائي", "specialised doctor"), "2262": ("صيدلاني", "pharmacist"), "2635": ("أخصائي|اجتماعي", "social worker"), "2142": ("مهندس|مدني", "civil engineer"),
-    "2342": ("معلم|حضانة", "early years teacher"), "2144": ("مهندس|ميكانيكا", "mechanical engineer"), "2151": ("مهندس|كهرباء", "electrical engineer"),
-    "2161": ("مهندس|معماري", "architect"), "2261": ("طبيب|أسنان", "dental practitioner"), "4211": ("صراف|بنك", "bank teller"), "2221": ("ممرض", "nurse responsible for general care"),
-    "2622": ("أمين|مكتبة", "librarian"), "2132": ("مهندس|زراعي", "agronomist"), "2113": ("كيميائي", "chemist"), "2514": ("مبرمج", "ICT application developer"), "2152": ("مهندس|إلكترونيات", "electronics engineer"),
-    "2153": ("مهندس|اتصالات", "telecommunications engineer"), "2211": ("طبيب|عام", "general practitioner"), "4132": ("مدخل|بيانات", "data entry clerk"),
-    "3422": ("مدرب|رياضي", "sports coach"), "2141": ("مهندس|إنتاج", "industrial engineer"), "2250": ("طبيب|بيطري", "specialised veterinarian"), "2146": ("مهندس|تعدين", "mine development engineer"),
+    "1120": ("مدير عام|ورئيس تنفيذي", ""), "1211": ("مدير|مالي", "financial manager"), "1219": ("مدير خدمات|أعمال", ""), "1221": ("مدير مبيعات|وتسويق", ""),
+    "1321": ("مدير|تصنيع", ""), "1324": ("مدير|توزيع", ""), "1345": ("مدير|تعليم", ""), "1412": ("مدير|مطعم", "restaurant manager"), "1420": ("مدير|تجارة", ""),
+    "1439": ("مدير خدمات|أخرى", ""), "2113": ("كيميائي", "chemist"), "2132": ("مهندس|زراعي", "agronomist"), "2141": ("مهندس|إنتاج", "industrial engineer"),
+    "2142": ("مهندس|مدني", "civil engineer"), "2144": ("مهندس|ميكانيكا", "mechanical engineer"), "2146": ("مهندس|تعدين", "mine development engineer"),
+    "2151": ("مهندس|كهرباء", "electrical engineer"), "2152": ("مهندس|إلكترونيات", "electronics engineer"), "2153": ("مهندس|اتصالات", "telecommunications engineer"),
+    "2161": ("مهندس|معماري", "architect"), "2211": ("طبيب|عام", "general practitioner"), "2212": ("طبيب|أخصائي", "specialised doctor"),
+    "2221": ("ممرض", "nurse responsible for general care"), "2240": ("علوم طبية|مساعدة", ""), "2250": ("طبيب|بيطري", "specialised veterinarian"),
+    "2261": ("طبيب|أسنان", "dental practitioner"), "2262": ("صيدلاني", "pharmacist"), "2310": ("أستاذ|جامعي", ""), "2320": ("مدرس|تعليم فني", ""),
+    "2330": ("مدرس|ثانوي", "secondary school teacher"), "2341": ("مدرس|ابتدائي", "primary school teacher"), "2342": ("معلم|حضانة", "early years teacher"),
+    "2351": ("أساليب|تعليم", ""), "2359": ("أخصائي|تعليم", ""), "2411": ("محاسب", "accountant"), "2423": ("موارد|بشرية", ""), "2514": ("مبرمج", "ICT application developer"),
+    "2611": ("محامٍ", "lawyer"), "2619": ("أخصائي|قانوني", ""), "2622": ("أمين|مكتبة", "librarian"), "2634": ("أخصائي|نفسي", "psychologist"),
+    "2635": ("أخصائي|اجتماعي", "social worker"), "2636": ("أخصائي|ديني", ""), "3413": ("مساعد|ديني", ""), "3422": ("مدرب|رياضي", "sports coach"),
+    "3511": ("فني|تقنية", ""), "4132": ("مدخل|بيانات", "data entry clerk"), "4211": ("صراف|بنك", "bank teller"), "5329": ("معاون|صحي", ""),
 }
+
+
+def graduate_codes(eg: pd.DataFrame) -> list:
+    """كل مهنة لها توقع مصري وتطلب تعليمًا عاليًا في ملف الوزارة، أو من فئة الأخصائيين (الكود 2). بلا استثناء."""
+    rows = eg[(eg["forecast"] != "") & (eg["education"].str.contains("عالي") | eg["isco"].str.startswith("2"))]
+    missing = set(rows["isco"]) ^ set(BUBBLES)
+    assert not missing, f"راجع أسماء الدوائر: {sorted(missing)}"
+    return sorted(rows["isco"], key=lambda c: -rows.set_index("isco")["workers"][c])
 
 
 def pack(sizes: list) -> list:
@@ -254,7 +268,7 @@ def bubbles(eg: pd.DataFrame, jobs: list) -> list:
     from engine.atlas import FORECAST
 
     ids, data = {j[2]: j[0] for j in jobs}, eg.set_index("isco")
-    codes = sorted((c for c in BUBBLES if data["forecast"][c]), key=lambda c: -data["workers"][c])
+    codes = graduate_codes(eg)
     spots = pack([math.sqrt(data["workers"][c]) + 75 for c in codes])
     left, right = min(x - r for x, _, r in spots), max(x + r for x, _, r in spots)
     top, bottom = min(y - r for _, y, r in spots), max(y + r for _, y, r in spots)
@@ -262,7 +276,7 @@ def bubbles(eg: pd.DataFrame, jobs: list) -> list:
     out = []
     for code, (x, y, r) in zip(codes, spots):
         say, tone = FORECAST[data["forecast"][code]]
-        out.append({"id": ids[BUBBLES[code][1]], "isco": code, "label": BUBBLES[code][0], "tone": tone, "say": say,
+        out.append({"id": ids.get(BUBBLES[code][1], ""), "isco": code, "label": BUBBLES[code][0], "name": data["name"][code], "tone": tone, "say": say,
                     "workers": int(data["workers"][code]), "x": round((x - cx) * scale, 1), "y": round((y - cy) * scale, 1), "r": round(r * scale - 2, 1)})
     return out
 

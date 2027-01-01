@@ -53,17 +53,15 @@ if st.session_state["page"] == "plans":  # الاشتراكات تبويب دا�
 if st.session_state["page"] not in PAGES:
     st.session_state["page"] = "home"
 page = st.session_state["page"]
-# القائمة: العنوان، ثم روابطه (الاسم، الصفحة، التبويب داخلها). عنصر واحد بلا قائمة منسدلة.
+# التبويبات الأفقية: العنوان، ثم روابطه (الاسم، الصفحة، التبويب داخلها). «للجامعات» وحدها قائمة منسدلة.
 MENU = [
-    ("المهن", [("تصفّح المهن", "guide", {}), ("وظائف 2030 وأدلتها", "future", {}), ("تأثير الذكاء الاصطناعي", "ai", {}), ("جرّب مهنة", "trial", {})]),
-    ("الطالب", [("بعد الثانوية: اختر كليتك", "school", {}), ("طريقي: خطة تعلم", "path", {}), ("ملفي المهني", "passport", {})]),
-    ("الصناعات الإبداعية", [(name, "creative", {"studio": name}) for name in studio.TABS[:3]]),
-    ("الجامعات", [("فحص المناهج", "university", {"campus": views.CAMPUS[0]}), ("الاشتراكات", "university", {"campus": views.CAMPUS[1]}),
-                  ("مختبر الإبداع", "creative", {"studio": studio.TABS[3]})]),
-    ("المصادر", [("المصادر", "evidence", {})]),
+    ("الرئيسية", [("الرئيسية", "home", {})]), ("المهن", [("المهن", "guide", {})]), ("بعد الثانوية", [("بعد الثانوية", "school", {})]),
+    ("الصناعات الإبداعية", [("الصناعات الإبداعية", "creative", {})]), ("وظائف 2030", [("وظائف 2030", "future", {})]),
+    ("تأثير الذكاء الاصطناعي", [("تأثير الذكاء الاصطناعي", "ai", {})]), ("جرّب مهنة", [("جرّب مهنة", "trial", {})]),
+    ("طريقي", [("طريقي", "path", {})]), ("ملفي المهني", [("ملفي المهني", "passport", {})]),
+    ("للجامعات", [(name, "university", {"campus": name}) for name in views.CAMPUS]),
 ]
-LINKS = [link for _, links in MENU for link in links]
-PHONE = [f"{group}: {link[0]}" if group == "الصناعات الإبداعية" else link[0] for group, links in MENU for link in links]
+LINKS = [*(link for _, links in MENU for link in links), ("المصادر", "evidence", {})]
 
 
 def follow(links: list, widget: str) -> None:
@@ -74,8 +72,8 @@ def follow(links: list, widget: str) -> None:
 
 def open_page(target: str, state: dict) -> None:
     if target in ("guide", "home"):  # يفتح أول الصفحة لا آخر مهنة
-        st.session_state.pop("job", None)
-        st.session_state.pop("field", None)
+        for key in ("job", "field", "group"):
+            st.session_state.pop(key, None)
     views.go(target, **state)
 
 
@@ -87,21 +85,21 @@ if IS_ADMIN:  # الزائر لا يرى شريطًا جانبيًا
 with st.container(key="bar"):
     with st.container(key="tap_logo"):
         ui.html(ui.logo(42))
-        st.button("الرئيسية", key="go_home", on_click=open_page, args=("home", {}))
-    here = st.session_state.get("campus", views.CAMPUS[0]) if page == "university" else st.session_state.get("studio", studio.TABS[0])
+        st.button("افتح الرئيسية", key="go_home", on_click=open_page, args=("home", {}))
+    ui.html(f'<span class="tagline">{escape(config.BRAND_TAGLINE)}</span>')
+    if IS_ADMIN:
+        st.button("الإدارة", key="nav_admin", type="tertiary", on_click=open_page, args=("admin", {}))
+    st.button("وظائف متاحة", key="nav_board", type="primary", on_click=open_page, args=("board", {}))
+    with st.container(key="menu_phone"):  # على الهاتف: زر واحد يفتح كل الروابط
+        st.menu_button("القائمة", range(len(LINKS)), key="nav_phone", format_func=lambda i: LINKS[i][0], on_click=follow, args=(LINKS, "nav_phone"))
+with st.container(key="tabs"):
     for number, (name, links) in enumerate(MENU):
-        inside = any(target == page and (not state or here in state.values()) for _, target, state in links)
-        with st.container(key=f"menu_{'on' if inside else 'off'}_{number}"):
+        with st.container(key=f"menu_{'on' if links[0][1] == page else 'off'}_{number}"):
             if len(links) == 1:
                 st.button(name, key=f"nav_{number}", type="tertiary", on_click=open_page, args=links[0][1:])
             else:
                 st.menu_button(name, range(len(links)), key=f"nav_{number}", type="tertiary", format_func=lambda i, links=links: links[i][0],
                                on_click=follow, args=(links, f"nav_{number}"))
-    if IS_ADMIN:
-        st.button("الإدارة", key="nav_admin", type="tertiary", on_click=open_page, args=("admin", {}))
-    st.button("وظائف متاحة", key="nav_board", type="primary", on_click=open_page, args=("board", {}))
-    with st.container(key="menu_phone"):  # على الهاتف: زر واحد يفتح كل الروابط
-        st.menu_button("القائمة", range(len(LINKS)), key="nav_phone", format_func=lambda i: PHONE[i], on_click=follow, args=(LINKS, "nav_phone"))
 PAGES[page][1]()
 
 if page != "admin":  # صفحة الإدارة تعرض تذييلها مع إسناد المكنز
@@ -120,7 +118,7 @@ if page != "admin":  # صفحة الإدارة تعرض تذييلها مع إس
             st.button("المصادر والبحث", key="foot_sources", type="tertiary", on_click=open_page, args=("evidence", {}))
             if not IS_ADMIN:
                 auth.sidebar_panel()
-place = f"{page} {st.session_state.get('job', '')} {st.session_state.get('field', '')}" if page == "guide" else page
+place = f"{page} {st.session_state.get('job', '')} {st.session_state.get('field', '')} {st.session_state.get('group', '')}" if page == "guide" else page
 if st.session_state.get("shown") != place:  # روابط أسفل الصفحة تفتح الصفحة الجديدة من أولها
     first, st.session_state["shown"] = "shown" not in st.session_state, place
     if not first:

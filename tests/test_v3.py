@@ -182,20 +182,28 @@ def test_admin_page_is_unreachable_for_visitors():
     assert app.session_state["page"] == "home" and len(app.toggle) == 0
 
 
-def test_every_menu_link_opens_its_page():
+def test_main_tabs_are_visible_and_only_one_is_a_dropdown():
     app = _open("home")
-    menus = _menus(app)
-    assert list(menus) == ["المهن", "الطالب", "الصناعات الإبداعية", "الجامعات", "القائمة"]
+    tabs = [b.label for b in app.button if str(b.key).startswith("nav_")]
+    assert {"الرئيسية", "المهن", "بعد الثانوية", "الصناعات الإبداعية", "وظائف 2030", "تأثير الذكاء الاصطناعي", "جرّب مهنة", "طريقي", "ملفي المهني",
+            "وظائف متاحة"} <= set(tabs)
+    assert list(_menus(app)) == ["القائمة", "للجامعات"]  # «القائمة» للهاتف وحده
+    for key, page in (("nav_1", "guide"), ("nav_2", "school"), ("nav_3", "creative"), ("nav_4", "future"), ("nav_5", "ai"), ("nav_6", "trial"), ("nav_7", "path"),
+                      ("nav_8", "passport"), ("nav_0", "home")):
+        next(b for b in app.button if b.key == key).click().run()
+        assert app.session_state["page"] == page and not app.exception
+    _menus(app)["للجامعات"].click("الاشتراكات").run()
+    assert (app.session_state["page"], app.session_state["campus"]) == ("university", "الاشتراكات")
+
+
+def test_phone_menu_reaches_every_page():
     seen = set()
-    for link in menus["القائمة"].options:
+    for link in _menus(_open("home"))["القائمة"].options:
         app = _open("home")
         _menus(app)["القائمة"].click(link).run()
-        assert not app.exception and app.session_state["page"] != "home", link
+        assert not app.exception, link
         seen.add(app.session_state["page"])
-    assert seen == {"guide", "future", "ai", "trial", "school", "path", "passport", "creative", "university", "evidence"}
-    app = _open("home")
-    _menus(app)["الجامعات"].click("مختبر الإبداع").run()
-    assert (app.session_state["page"], app.session_state["studio"]) == ("creative", "للجامعات")
+    assert seen == {"home", "guide", "future", "ai", "trial", "school", "path", "passport", "creative", "university", "evidence"}
 
 
 def test_creative_path_carries_into_my_path():
@@ -819,7 +827,7 @@ def test_home_speaks_to_everyone_and_sidebar_is_closed():
     from streamlit.testing.v1 import AppTest
     app = AppTest.from_file(str(config.ROOT / "app.py"), default_timeout=60).run()
     text = " ".join(h.body for h in app.get("html")) + " ".join(b.label for b in app.button)
-    assert not app.exception and {"المهن", "الطالب", "الجامعات"} <= set(_menus(app))
+    assert not app.exception and "للجامعات" in _menus(app)
     assert "ابنك" not in text and "بالدليل" not in text and not app.sidebar.children
     assert 'initial_sidebar_state="collapsed"' in (config.ROOT / "app.py").read_text(encoding="utf-8")
 

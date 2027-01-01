@@ -50,16 +50,25 @@ def field(code: str) -> str:
 
 
 @lru_cache(maxsize=1)
+def _spots() -> list:
+    return json.loads((config.ROOT / "data" / "atlas" / "bubbles.json").read_text(encoding="utf-8"))
+
+
+def count() -> int:
+    return len(_spots())
+
+
+@lru_cache(maxsize=1)
 def bubbles() -> str:
-    """كل دائرة مهنة: الحجم لعدد العاملين، واللون لاتجاه الطلب في مصر حتى 2030."""
+    """كل دائرة مهنة: تكبر مع عدد العاملين، واللون لاتجاه الطلب في مصر حتى 2030."""
     out = ""
-    for b in json.loads((config.ROOT / "data" / "atlas" / "bubbles.json").read_text(encoding="utf-8")):
+    for b in _spots():
         lines = b["label"].split("|")
-        size = min(29, b["r"] * (.36 if len(lines) > 1 or len(b["label"]) < 6 else .30))
+        size = min(27, b["r"] * min(.40, 2.9 / max(len(t) for t in lines)))
         text = "".join(f'<text x="{b["x"]}" y="{b["y"] + (i - (len(lines) - 1) / 2) * size * 1.12 + size * .32:.1f}" font-size="{size:.1f}">{escape(t)}</text>'
                        for i, t in enumerate(lines))
-        say = f'{b["label"].replace("|", " ")}: {b["workers"]:,} يعملون بها، {b["say"]}'
-        out += (f'<g data-id="{b["id"]}" role="button" tabindex="0" aria-label="{escape(say)}"><title>{escape(say)}</title>'
+        say = f'{b["name"]}: {b["workers"]:,} يعملون بها، {b["say"]}'
+        out += (f'<g data-id="{b["id"] or b["isco"]}" role="button" tabindex="0" aria-label="{escape(say)}"><title>{escape(say)}</title>'
                 f'<circle cx="{b["x"]}" cy="{b["y"]}" r="{b["r"]}" fill="{TONE[b["tone"]]}"/>{text}</g>')
     return f'<svg viewBox="-312 -312 624 624" xmlns="http://www.w3.org/2000/svg">{out}</svg>'
 

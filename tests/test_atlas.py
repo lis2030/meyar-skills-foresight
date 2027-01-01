@@ -89,17 +89,28 @@ def test_every_kind_of_job_page_opens():
         assert not _open(page="guide", job=job["id"]).exception, job["en"]
 
 
-def test_bubbles_match_the_ministry_data_and_hide_nothing_declining():
+def test_bubbles_show_every_graduate_occupation_in_the_ministry_file():
     import json
     from engine import art
-    spots = json.loads((atlas.DIR / "bubbles.json").read_text(encoding="utf-8"))
-    for b in spots:
-        job, row = atlas.jobs()[b["id"]], atlas._egypt()[b["isco"]]
-        assert job["isco"] == b["isco"] and b["workers"] == int(row["workers"]) and b["tone"] == atlas.FORECAST[row["forecast"]][1]
-    assert {b["tone"] for b in spots} == {"up", "slow", "down"} and sum(b["tone"] == "down" for b in spots) >= 4
-    assert not {"2310", "1120"} & {b["isco"] for b in spots} and art.bubbles().count("<g data-id") == len(spots)
-    for i, a in enumerate(spots):  # لا تتداخل دائرتان
-        assert all((a["x"] - b["x"]) ** 2 + (a["y"] - b["y"]) ** 2 >= (a["r"] + b["r"]) ** 2 for b in spots[i + 1:])
+    spots = {b["isco"]: b for b in json.loads((atlas.DIR / "bubbles.json").read_text(encoding="utf-8"))}
+    expected = {c for c, r in atlas._egypt().items() if r["forecast"] and ("عالي" in r["education"] or c.startswith("2"))}
+    assert set(spots) == expected and {"2310", "1120", "1345"} <= expected  # لا استثناء لهيئة التدريس ولا للمناصب الإدارية
+    for code, b in spots.items():
+        row = atlas._egypt()[code]
+        assert b["workers"] == int(row["workers"]) and b["tone"] == atlas.FORECAST[row["forecast"]][1] and b["name"] == row["name"]
+        assert atlas.jobs()[b["id"]]["isco"] == code if b["id"] else atlas.group(code)
+    assert spots["2310"]["tone"] == "down" and art.bubbles().count("<g data-id") == len(spots) == art.count()
+    found = list(spots.values())
+    for i, a in enumerate(found):  # لا تتداخل دائرتان
+        assert all((a["x"] - b["x"]) ** 2 + (a["y"] - b["y"]) ** 2 >= (a["r"] + b["r"]) ** 2 for b in found[i + 1:])
+
+
+def test_group_page_shows_the_ministry_numbers():
+    page = _page(_open(page="guide", group="2310"))
+    assert "أعضاء هيئة التدريس" in page and "تتراجع" in page and "81,020" in page and "8,384 جنيه" in page
+    empty = _open(page="guide", group="2240")
+    assert not empty.exception and "نعرض رقم الوزارة وحده" in " ".join(i.value for i in empty.info)
+    assert "ابدأ من المجال الذي تحبه" in _page(_open(page="guide", group="<x>"))
 
 
 def test_ring_closes_only_when_everything_is_known():
