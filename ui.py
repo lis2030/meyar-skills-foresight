@@ -73,6 +73,7 @@ def ltr(text) -> str:
 _UNITS = {  # مفرد، مثنى، جمع (3-10)، تمييز منصوب (11-99)
     "hour": ("ساعة", "ساعتان", "ساعات", "ساعة"),
     "skill": ("مهارة", "مهارتان", "مهارات", "مهارة"),
+    "job": ("مهنة", "مهنتان", "مهن", "مهنة"),
     "month": ("شهر", "شهران", "أشهر", "شهرًا"),
 }
 
@@ -92,6 +93,29 @@ def counted(number, unit: str) -> str:
 def isolate(text: str) -> str:
     """عزل اتجاه LTR داخل نص عربي عادي (LRI…PDI) حيث لا يمكن استخدام HTML."""
     return f"\u2066{text}\u2069"
+
+
+_CLICK = """
+export default function ({ parentElement, data, setTriggerValue }) {
+  const box = parentElement.querySelector('.draw');
+  if (box.innerHTML !== data.svg) box.innerHTML = data.svg;
+  const open = e => { const g = e.target.closest('[data-id]'); if (g) setTriggerValue('pick', g.dataset.id); };
+  box.onclick = open;
+  box.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(e); } };
+}
+"""
+_CLICK_CSS = """
+.draw { direction:ltr; } svg { width:100%; height:auto; display:block; overflow:visible; }
+text { font-family:Cairo, 'Segoe UI', Tahoma, sans-serif; text-anchor:middle; pointer-events:none; }
+[data-id] { cursor:pointer; outline:none; } [data-id]:hover, [data-id]:focus-visible { filter:brightness(1.12); }
+g[data-id]:hover circle, g[data-id]:focus-visible circle, circle[data-id]:focus-visible, circle[data-id]:hover { stroke:#fff; stroke-width:4; }
+.tall { display:none; } @media (max-width:760px) { .wide { display:none; } .tall { display:block; } }
+"""
+
+
+def clickable(name: str, svg: str, key: str, on_pick) -> None:
+    """رسم SVG، وكل عنصر فيه data-id يمكن ضغطه. الاختيار في st.session_state[key]["pick"]."""
+    st.components.v2.component(name, html='<div class="draw"></div>', css=_CLICK_CSS, js=_CLICK)(key=key, data={"svg": svg}, on_pick_change=on_pick)
 
 
 def section(title: str, icon_name: str) -> None:

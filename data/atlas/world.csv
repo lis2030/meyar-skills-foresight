@@ -1,0 +1,97 @@
+en,soc,title,workers,change,label
+software developer,15-1252,Software developers,1717.8,10.2,مطور|برمجيات
+data scientist,15-2051,Data scientists,275.6,34.6,عالم|بيانات
+ethical hacker,15-1212,Information security analysts,192.9,21.0,أمن|معلومات
+web developer,15-1254,Web developers,87.4,3.8,مطور|مواقع
+user interface designer,15-1255,Web and digital interface designers,132.7,6.0,مصمم|واجهات
+database administrator,15-1242,Database administrators,75.0,-0.1,قواعد|بيانات
+ICT network engineer,15-1241,Computer network architects,181.8,7.7,مهندس|شبكات
+accountant,13-2011,Accountants and auditors,1595.2,5.0,محاسب
+financial analyst,13-2051,Financial and investment analysts,377.2,7.2,محلل|مالي
+financial manager,11-3031,Financial managers,879.7,9.7,مدير|مالي
+marketing manager,11-2021,Marketing managers,421.6,6.9,مدير|تسويق
+sales manager,11-2022,Sales managers,650.1,4.5,مدير|مبيعات
+human resources manager,11-3121,Human resources managers,224.9,5.5,موارد|بشرية
+chief executive officer,11-1011,Chief executives,291.6,3.2,رئيس|تنفيذي
+investment adviser,13-2052,Personal financial advisors,299.4,1.4,
+tax advisor,13-2082,Tax preparers,95.8,4.7,
+public relations officer,27-3031,Public relations specialists,314.5,1.8,علاقات|عامة
+lawyer,23-1011,Lawyers,863.7,4.7,محامٍ
+economist,19-3011,Economists,18.6,4.7,اقتصادي
+general practitioner,29-1215,Family medicine physicians,114.3,3.3,طبيب|عام
+specialised doctor,29-1229,"Physicians, all other",367.4,3.4,طبيب|أخصائي
+dental practitioner,29-1021,"Dentists, general",141.9,5.7,طبيب|أسنان
+pharmacist,29-1051,Pharmacists,325.2,5.2,صيدلاني
+nurse responsible for general care,29-1141,Registered nurses,3465.4,5.6,ممرض
+advanced nurse practitioner,29-1171,Nurse practitioners,336.3,41.0,ممرض|متقدم
+midwife,29-1161,Nurse midwives,8.2,11.5,
+physiotherapist,29-1123,Physical therapists,283.7,11.9,علاج|طبيعي
+speech and language therapist,29-1127,Speech-language pathologists,193.4,16.6,أخصائي|تخاطب
+dietitian,29-1031,Dietitians and nutritionists,86.3,7.7,أخصائي|تغذية
+diagnostic radiographer,29-2034,Radiologic technologists and technicians,234.2,5.0,أخصائي|أشعة
+optometrist,29-1041,Optometrists,45.1,9.5,
+specialised veterinarian,29-1131,Veterinarians,91.1,9.4,طبيب|بيطري
+psychologist,19-3033,Clinical and counseling psychologists,81.3,11.7,أخصائي|نفسي
+social worker,21-1021,"Child, family, and school social workers",405.1,4.4,أخصائي|اجتماعي
+educational counsellor,21-1012,"Educational, guidance, and career counselors and advisors",389.5,2.9,مرشد|تربوي
+civil engineer,17-2051,Civil engineers,380.6,6.4,مهندس|مدني
+electrical engineer,17-2071,Electrical engineers,199.7,9.9,مهندس|كهرباء
+electronics engineer,17-2072,"Electronics engineers, except computer",98.2,3.7,مهندس|إلكترونيات
+mechanical engineer,17-2141,Mechanical engineers,298.5,11.2,مهندس|ميكانيكا
+industrial engineer,17-2112,Industrial engineers,365.1,12.4,مهندس|إنتاج
+chemical engineer,17-2041,Chemical engineers,21.9,4.7,مهندس|كيميائي
+petroleum engineer,17-2171,Petroleum engineers,18.5,2.0,مهندس|بترول
+biomedical engineer,17-2031,Bioengineers and biomedical engineers,23.8,7.6,مهندس|طبي
+agricultural engineer,17-2021,Agricultural engineers,1.5,6.9,
+architect,17-1011,"Architects, except landscape and naval",124.6,4.3,مهندس|معماري
+landscape architect,17-1012,Landscape architects,23.5,4.4,
+urban planner,19-3051,Urban and regional planners,45.8,3.9,مخطط|مدن
+solar energy technician,47-2231,Solar photovoltaic installers,31.1,36.5,فني طاقة|شمسية
+electrician,47-2111,Electricians,821.0,9.2,
+agronomist,19-1013,Soil and plant scientists,19.9,6.7,أخصائي|زراعي
+food technologist,19-1012,Food scientists and technologists,14.1,6.2,علوم|أغذية
+chemist,19-2031,Chemists,84.9,6.4,كيميائي
+physicist,19-2012,Physicists,23.2,7.2,فيزيائي
+geologist,19-2042,"Geoscientists, except hydrologists and geographers",25.4,5.1,جيولوجي
+biochemist,19-1021,Biochemists and biophysicists,35.2,12.3,كيمياء|حيوية
+microbiologist,19-1022,Microbiologists,20.1,6.2,
+environmental scientist,19-2041,Environmental scientists and specialists,93.4,6.1,علوم|بيئة
+statistician,15-2041,Statisticians,31.3,11.0,إحصائي
+mathematician,15-2021,Mathematicians,2.2,0.6,
+primary school teacher,25-2021,"Elementary school teachers, except special education",1419.3,-0.4,مدرس|ابتدائي
+secondary school teacher,25-2031,"Secondary school teachers, except special and career/technical education",1087.5,-0.2,مدرس|ثانوي
+early years teacher,25-2011,"Preschool teachers, except special education",583.2,4.5,معلم|حضانة
+instructional designer,25-9031,Instructional coordinators,248.7,1.6,مصمم|تعليمي
+librarian,25-4022,Librarians and media collections specialists,142.3,2.6,أمين|مكتبة
+archivist,25-4011,Archivists,10.3,3.4,أخصائي|أرشيف
+translator,27-3091,Interpreters and translators,73.9,2.0,مترجم
+interpreter,27-3091,Interpreters and translators,73.9,2.0,
+journalist,27-3023,"News analysts, reporters, and journalists",47.1,-5.9,صحفي
+presenter,27-3011,Broadcast announcers and radio disc jockeys,21.8,-7.6,مذيع
+writer,27-3043,Writers and authors,140.3,-0.3,كاتب
+graphic designer,27-1024,Graphic designers,253.1,-1.7,مصمم|جرافيك
+interior designer,27-1025,Interior designers,97.1,2.7,مصمم|داخلي
+fashion designer,27-1022,Fashion designers,32.7,0.1,مصمم|أزياء
+art director,27-1011,Art directors,140.2,4.2,مدير|فني
+animator,27-1014,Special effects artists and animators,51.9,-0.3,رسوم|متحركة
+photographer,27-4021,Photographers,145.0,-0.7,مصور
+video and motion picture director,27-2012,Producers and directors,181.0,4.0,مخرج
+composer,27-2041,Music directors and composers,51.1,1.2,ملحن
+sports coach,27-2022,Coaches and scouts,298.8,6.1,مدرب|رياضي
+archaeologist,19-3091,Anthropologists and archeologists,10.2,6.0,عالم|آثار
+anthropologist,19-3091,Anthropologists and archeologists,10.2,6.0,
+historian,19-3093,Historians,3.8,3.0,مؤرخ
+sociologist,19-3041,Sociologists,2.7,3.8,
+political scientist,19-3094,Political scientists,6.1,-2.0,
+tourist guide,39-7010,Tour and travel guides,62.2,6.3,مرشد|سياحي
+travel agent,41-3041,Travel agents,61.5,0.2,
+flight attendant,53-2031,Flight attendants,133.7,8.8,مضيف|طيران
+accommodation manager,11-9081,Lodging managers,54.8,3.8,مدير|فندق
+restaurant manager,11-9051,Food service managers,344.3,5.8,
+chef,35-1011,Chefs and head cooks,220.3,6.6,شيف
+event manager,13-1121,"Meeting, convention, and event planners",172.1,5.8,منظم|فعاليات
+bank teller,43-3071,Tellers,339.2,-13.2,صراف|بنك
+secretary,43-6014,"Secretaries and administrative assistants, except legal, medical, and executive",1889.8,-6.0,سكرتير
+data entry clerk,43-9021,Data entry keyers,131.8,-25.5,مدخل|بيانات
+bookkeeper,43-3031,"Bookkeeping, accounting, and auditing clerks",1532.4,-5.6,ماسك|دفاتر
+payroll clerk,43-3051,Payroll and timekeeping clerks,159.6,-15.9,

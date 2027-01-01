@@ -72,7 +72,7 @@ def follow(links: list, widget: str) -> None:
 
 def open_page(target: str, state: dict) -> None:
     if target in ("guide", "home"):  # يفتح أول الصفحة لا آخر مهنة
-        for key in ("job", "field", "group"):
+        for key in (*guide.KEYS, "said"):
             st.session_state.pop(key, None)
     views.go(target, **state)
 
@@ -112,13 +112,13 @@ if page != "admin":  # صفحة الإدارة تعرض تذييلها مع إس
             ui.html(f'<div class="site-footer"><b>{escape(BRAND)}</b><p>{escape(config.EVIDENCE_NOTICE)}</p></div>')
         with sources:
             ui.html('<div class="site-footer"><b>بيانات المهن</b>' + "".join(
-                f'<a href="{escape(url)}" target="_blank" rel="noopener">{escape(name)}</a>' for name, url in atlas.SOURCES.values()) + "</div>")
+                f'<a href="{escape(url)}" target="_blank" rel="noopener">{escape(name)}</a>' for key, (name, url) in atlas.SOURCES.items() if key != "egypt") + "</div>")
         with more, st.container(key="foot"):
             ui.html('<div class="site-footer"><b>المنصة</b></div>')
             st.button("المصادر والبحث", key="foot_sources", type="tertiary", on_click=open_page, args=("evidence", {}))
             if not IS_ADMIN:
                 auth.sidebar_panel()
-place = f"{page} {st.session_state.get('job', '')} {st.session_state.get('field', '')} {st.session_state.get('group', '')}" if page == "guide" else page
+place = " ".join([page, *(str(st.session_state.get(k, "")) for k in guide.KEYS)]) if page == "guide" else page
 if st.session_state.get("shown") != place:  # روابط أسفل الصفحة تفتح الصفحة الجديدة من أولها
     first, st.session_state["shown"] = "shown" not in st.session_state, place
     if not first:

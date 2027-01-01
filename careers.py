@@ -6,7 +6,7 @@ import streamlit as st
 
 import ui
 import views
-from engine import curriculum_gap, exposure, future, passport, paths, trials
+from engine import art, curriculum_gap, exposure, future, passport, paths, trials
 
 FEEL = {0: "لا تناسبني", 1: "محتار", 2: "أحببتها"}
 
@@ -42,18 +42,32 @@ def task_bars(items: list) -> str:
     return f'<div class="bars tasks">{out}</div>'
 
 
+def _dot_picked() -> None:
+    code = str(st.session_state["aicloud"].get("pick") or "")
+    if code.isdigit() and int(code) in exposure.table().index:
+        st.session_state["ai_code"] = int(code)
+
+
 def ai_jobs() -> None:
     views.banner("تأثير الذكاء الاصطناعي", "427 مهنة: أي مهامها تقدر عليها الأداة، وأيها يبقى لك. الأرقام من منظمة العمل الدولية.", "06")
-    st.caption(f"هذه الصفحة عن المهام داخل المهنة، لا عن الطلب عليها. اتجاه الطلب في «وظائف 2030»، وله أدلة عن {len(future.JOBS)} وظيفة.")
-    counts = exposure.counts()
-    ui.html('<div class="stats">' + views.stat(str(counts[0]), "مهنة من 427 تأثرها ضعيف جدًا", "ilo")
-            + views.stat(str(counts[5]), "مهنة فقط في أعلى مستوى تأثير", "ilo")
-            + views.stat("19%", "فجوة توظيف الشباب (22–25) في المهن الأكثر تأثرًا مقارنة بأقرانهم", "stanford")
-            + views.stat("لا فجوة", "مماثلة عند أصحاب الخبرة في المهن نفسها", "stanford") + "</div>")
-    ui.html('<div class="explain"><span><b>الخلاصة:</b> الخطر الأكبر على المبتدئ الذي ينفذ فقط. الخبرة العملية قد تحميك، فابدأ جمعها أثناء الدراسة. '
-            'دراسة ستانفورد تصف ما حدث على بيانات أمريكية غالبًا، ولا تثبت أن الذكاء الاصطناعي هو السبب.</span></div>')
-    frame = exposure.table()
-    code = st.selectbox("ابحث عن مهنة (اكتب أول حروفها)", list(frame["code"]), key="ai_code", index=list(frame["code"]).index(2622),
+    counts, frame = exposure.counts(), exposure.table()
+    st.session_state.setdefault("ai_code", 2622)
+    ordered = frame.sort_values("level", kind="stable")
+    link = lambda key: f'<a href="{escape(future.SOURCES[key][2])}" target="_blank" rel="noopener">{escape(future.SOURCES[key][0])}</a>'
+    with st.container(key="aimap"):
+        left, right = st.columns([2, 1], gap="medium")
+        with left, st.container(key="aidots"):
+            ui.html(f'<h3>كل دائرة مهنة، ولونها تأثير الأداة على مهامها</h3><p>{counts[0]} مهنة من {len(frame)} تأثرها ضعيف جدًا، و{counts[5]} فقط في أعلى مستوى. اضغط أي دائرة.</p>')
+            ui.clickable("nawa_dots", art.dots([(str(c), n, v) for c, n, v in zip(ordered["code"], ordered["ar"], ordered["level"])],
+                                                [level[3] for level in exposure.LEVELS], str(st.session_state["ai_code"])), "aicloud", _dot_picked)
+            ui.html('<div class="keys">' + "".join(f'<span><i style="background:{color}"></i>{word} <b>{counts[i]}</b></span>' for i, (word, _, _, color) in enumerate(exposure.LEVELS))
+                    + f'</div><small>المصدر: {link("ilo")}. التأثير على المهام، وليس على الطلب على المهنة.</small>')
+        with right:
+            ui.html(f'<div class="who"><h3>من يتأثر أكثر؟</h3><div><div>{ui.picture(art.person(.81, "#F0705A", "#fff"), "")}<b>فجوة 19%</b><span>الشباب 22–25 سنة</span></div>'
+                    f'<div>{ui.picture(art.person(1, "#2CC6A4", "#06302F"), "")}<b>لا فجوة مماثلة</b><span>أصحاب الخبرة</span></div></div>'
+                    f'<small>في التوظيف بالمهن الأكثر تأثرًا، مقارنة بأقرانهم. {link("stanford")}. بيانات أمريكية غالبًا، ولا تثبت أن الذكاء الاصطناعي هو السبب.</small></div>')
+    ui.html('<p class="tip"><b>الخلاصة:</b> الخطر الأكبر على المبتدئ الذي ينفذ فقط. الخبرة العملية قد تحميك، فابدأ جمعها أثناء الدراسة: تدريب، ومشروع، وعمل تطوعي.</p>')
+    code = st.selectbox("ابحث عن مهنة (اكتب أول حروفها)", list(frame["code"]), key="ai_code",
                         format_func=lambda c: frame.at[c, "ar"])
     job = exposure.get(code)
     word, meaning, advice, _ = exposure.LEVELS[job["level"]]
@@ -82,7 +96,7 @@ def ai_jobs() -> None:
             ui.section("واتجاه الطلب عليها", "radar")
             views.cards([views.job_card(j, full=False) for j in linked])
             st.caption("تأثير كبير لا يعني طلبًا أقل: مهنة قد تتغير مهامها ويزيد الطلب عليها معًا.")
-    views.title("خريطة المهن كلها", "كل مربع مهنة، وكلما غمق اللون زاد التأثير. اضغط عائلة لتكبيرها.")
+    views.title("خريطة المهن كلها", "كل مربع مهنة، من الأخضر (تأثير ضعيف جدًا) إلى الأحمر (الأعلى). اضغط عائلة لتكبيرها.")
     ui.html(ladder(-1))
     st.plotly_chart(treemap(), width="stretch", config={"displayModeBar": False}, key="ai_map")
     st.caption("مساحات المربعات متساوية، ولا تعبر عن عدد العاملين. " + exposure.ATTRIBUTION)

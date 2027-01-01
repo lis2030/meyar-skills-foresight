@@ -60,16 +60,19 @@ def count() -> int:
 
 @lru_cache(maxsize=1)
 def bubbles() -> str:
-    """كل دائرة مهنة: تكبر مع عدد العاملين، واللون لاتجاه الطلب في مصر حتى 2030."""
+    """كل دائرة مهنة: تكبر مع عدد العاملين، واللون لاتجاه الوظائف حتى 2035."""
+    from engine import atlas
+
     out = ""
     for b in _spots():
-        lines = b["label"].split("|")
-        size = min(27, b["r"] * min(.40, 2.9 / max(len(t) for t in lines)))
-        text = "".join(f'<text x="{b["x"]}" y="{b["y"] + (i - (len(lines) - 1) / 2) * size * 1.12 + size * .32:.1f}" font-size="{size:.1f}">{escape(t)}</text>'
+        job = atlas.jobs()[b["id"]]
+        now, lines = atlas.trend(job), b["label"].split("|")
+        size = min(25, b["r"] * min(.42, 3.3 / max(len(t) for t in lines)))
+        text = "".join(f'<text x="{b["x"]}" y="{b["y"] + (i - (len(lines) - 1) / 2) * size * 1.12 + size * .32:.1f}" font-size="{size:.1f}" font-weight="700" fill="#06302F" direction="rtl">{escape(t)}</text>'
                        for i, t in enumerate(lines))
-        say = f'{b["name"]}: {b["workers"]:,} يعملون بها، {b["say"]}'
-        out += (f'<g data-id="{b["id"] or b["isco"]}" role="button" tabindex="0" aria-label="{escape(say)}"><title>{escape(say)}</title>'
-                f'<circle cx="{b["x"]}" cy="{b["y"]}" r="{b["r"]}" fill="{TONE[b["tone"]]}"/>{text}</g>')
+        say = f'{job["ar"]}: {now["word"]}، {now["change"]:+g}%'
+        out += (f'<g data-id="{b["id"]}" role="button" tabindex="0" aria-label="{escape(say)}"><title>{escape(say)}</title>'
+                f'<circle cx="{b["x"]}" cy="{b["y"]}" r="{b["r"]}" fill="{TONE[now["tone"]]}"/>{text}</g>')
     return f'<svg viewBox="-312 -312 624 624" xmlns="http://www.w3.org/2000/svg">{out}</svg>'
 
 
@@ -89,3 +92,98 @@ def ring(total: int, known: int) -> str:
         if i < known:
             out += f'<path d="M{x - 6:.1f} {y:.1f}l4.5 5 8-10" fill="none" stroke="#06302F" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>'
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-152 -152 304 304">{out}<circle r="86" fill="#F7C548"/></svg>'
+
+
+def _words(text: str, width: int) -> list:
+    """سطران على الأكثر."""
+    lines = [""]
+    for word in text.split():
+        if lines[-1] and len(lines[-1]) + len(word) > width and len(lines) < 2:
+            lines.append("")
+        lines[-1] = f"{lines[-1]} {word}".strip()
+    return lines
+
+
+def _text(x: float, y: float, text: str, size: float, color: str, weight: int = 600, more: str = "") -> str:
+    return f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" font-weight="{weight}" fill="{color}" direction="rtl" {more}>{escape(text)}</text>'
+
+
+def horizon(items: list, chosen: str) -> str:
+    """خط الأفق: ما يكبر فوق الخط وما يتراجع تحته. items: [(المفتاح، الاسم، النسبة)] من مصدر واحد وفترة واحدة."""
+    step, wide, tall = 1180 / len(items), "", ""
+    top = max(v for *_, v in items)
+    for i, (key, name, value) in enumerate(items):
+        x, size = 1180 - (i + .5) * step, abs(value) * 190 / top
+        color = TONE["slow"] if key == chosen else TONE["up"] if value > 0 else TONE["down"]
+        y, word = (230 - size, 210 - size) if value > 0 else (230, 258 + size)
+        label, lines = f"{'+' if value > 0 else '−'}{abs(value):g}%", _words(name, 10)
+        say = f'<title>{escape(name)}: {label}</title>'
+        names = "".join(_text(x, 256 + n * 19 if value > 0 else 216 - (len(lines) - 1 - n) * 19, line, 13.5, "#D4E8E5") for n, line in enumerate(lines))
+        wide += (f'<g data-id="{key}" role="button" tabindex="0" aria-label="{escape(name)} {label}">{say}<rect x="{x - step / 2:.1f}" y="0" width="{step:.1f}" height="330" fill="transparent"/>'
+                 f'<rect x="{x - 27:.1f}" y="{y:.1f}" width="54" height="{size:.1f}" rx="10" fill="{color}"/>'
+                 f'<text x="{x:.1f}" y="{word - (0 if value > 0 else 4):.1f}" font-size="17" font-weight="800" fill="{color}" direction="ltr">{label}</text>{names}</g>')
+        row, width = i * 46, abs(value) * 300 / top
+        tall += (f'<g data-id="{key}" role="button" tabindex="0" aria-label="{escape(name)} {label}">{say}<rect x="0" y="{row}" width="360" height="44" fill="transparent"/>'
+                 f'<text x="360" y="{row + 16}" font-size="14" font-weight="600" fill="#D4E8E5" direction="rtl" style="text-anchor:start">{escape(name)}</text>'
+                 f'<rect x="{360 - width:.1f}" y="{row + 23}" width="{width:.1f}" height="12" rx="6" fill="{color}"/>'
+                 f'<text x="{334 - width:.1f}" y="{row + 34}" font-size="14" font-weight="800" fill="{color}" direction="ltr">{label}</text></g>')
+    return (f'<svg class="wide" viewBox="0 0 1180 330" xmlns="http://www.w3.org/2000/svg">{wide}<rect y="228.500" width="1180" height="3" rx="2" fill="#D4E8E5"/></svg>'
+            f'<svg class="tall" viewBox="0 0 360 {len(items) * 46}" xmlns="http://www.w3.org/2000/svg">{tall}</svg>')
+
+
+def dots(items: list, colors: list, chosen: int, rows: int = 11) -> str:
+    """كل دائرة مهنة. items: [(المفتاح، الاسم، المستوى)] مرتبة بالمستوى."""
+    columns, out = -(-len(items) // rows), ""
+    for n, (key, name, level) in enumerate(items):
+        x, y = (columns - 1 - n // rows) * 18 + 9, n % rows * 18 + 9
+        mark = ' stroke="#063B39" stroke-width="3"' if key == chosen else ""
+        out += f'<circle data-id="{key}" cx="{x}" cy="{y}" r="7.200" fill="{colors[level]}"{mark}><title>{escape(name)}</title></circle>'
+    return f'<svg viewBox="0 0 {columns * 18} {rows * 18}" role="img" xmlns="http://www.w3.org/2000/svg">{out}</svg>'
+
+
+def road(stops: list, start: str, end: str) -> str:
+    """طريق التعلم من اليمين إلى اليسار. stops: [(المهارة، سطر الوقت، تعرفها؟)]."""
+    count = len(stops) + 2
+    gap = 1010 / (count - 1)
+    spots = [(1085 - i * gap, 70 if i % 2 else 118) for i in range(count)]
+    line = f"M{spots[0][0]:.0f} {spots[0][1]}"
+    for (a, b), (c, d) in zip(spots, spots[1:]):
+        line += f"C{(a + c) / 2:.0f} {b} {(a + c) / 2:.0f} {d} {c:.0f} {d}"
+    out = (f'<path d="{line}" fill="none" stroke="#BFE3DA" stroke-width="30" stroke-linecap="round"/>'
+           f'<path d="{line}" fill="none" stroke="#fff" stroke-width="2.500" stroke-dasharray="9 11"/>')
+    x, y = spots[0]
+    out += (f'<circle cx="{x}" cy="{y}" r="38" fill="#063B39"/><circle cx="{x}" cy="{y - 11}" r="9" fill="#fff"/><path d="M{x - 18} {y + 20}a18 18 0 0 1 36 0z" fill="#fff"/>'
+            + _text(x, y + 64, "أنت الآن", 15, "#0C2B2A", 800) + _text(x, y + 85, start, 12.5, "#4A6361", 500))
+    first = next((i for i, s in enumerate(stops) if not s[2]), -1)
+    for i, ((x, y), (name, when, known)) in enumerate(zip(spots[1:], stops)):
+        fill = "#2CC6A4" if known else "#F7C548" if i == first else "#fff"
+        out += f'<circle cx="{x:.1f}" cy="{y}" r="27" fill="{fill}" stroke="{"#F7C548" if i == first else "#2CC6A4"}" stroke-width="4"/>'
+        out += (f'<path d="M{x - 10:.1f} {y}l7 8 13-16" fill="none" stroke="#06302F" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>' if known else
+                _text(x, y + 7, str(i + 1), 20, "#06302F", 800))
+        lines = _words(name, 14)
+        out += "".join(_text(x, y + 53 + n * 19, part, 14.5, "#0C2B2A", 700) for n, part in enumerate(lines)) + _text(x, y + 54 + len(lines) * 19, when, 12.5, "#4A6361", 500)
+    x, y = spots[-1]
+    out += (f'<circle cx="{x:.1f}" cy="{y}" r="40" fill="#F7C548"/><path d="M{x - 8:.1f} {y + 20}v-40M{x - 8:.1f} {y - 19}h24l-6 8 6 8h-24" fill="none" stroke="#06302F" stroke-width="4.500" '
+            f'stroke-linecap="round" stroke-linejoin="round"/>' + _text(x, y + 66, "مشروعك", 15, "#0C2B2A", 800) + _text(x, y + 87, end, 12.5, "#4A6361", 500))
+    return f'<svg viewBox="0 0 1160 222" xmlns="http://www.w3.org/2000/svg" font-family="Cairo, Segoe UI, Tahoma, sans-serif" text-anchor="middle">{out}</svg>'
+
+
+def person(size: float, color: str, ink: str) -> str:
+    """دائرة داخل إطار ثابت: الفرق بينهما هو الفجوة. size من 0 إلى 1 مساحة."""
+    return (f'<svg viewBox="-67 -67 134 134" xmlns="http://www.w3.org/2000/svg"><circle r="62" fill="none" stroke="{color}" stroke-width="2" stroke-dasharray="4 5"/>'
+            f'<circle r="{62 * math.sqrt(size):.1f}" fill="{color}"/><circle cy="-15" r="11" fill="{ink}"/><path d="M-21 24a21 21 0 0 1 42 0z" fill="{ink}"/></svg>')
+
+
+PLAN = {
+    "student": '<path d="M60 12L112 34 60 56 8 34z" fill="#F7C548"/><path d="M30 46v20c8 12 52 12 60 0V46L60 59z" fill="#fff"/><path d="M104 37v28" stroke="#F7C548" stroke-width="4" stroke-linecap="round"/><circle cx="104" cy="69" r="5" fill="#F0705A"/>',
+    "campus": '<path d="M12 32L56 6l44 26z" fill="#143F73"/>' + "".join(f'<rect x="{x}" y="38" width="12" height="34" rx="2" fill="#4B8EDB"/>' for x in (18, 39, 61, 82))
+                  + '<rect x="10" y="76" width="92" height="10" rx="3" fill="#143F73"/><circle cx="56" cy="23" r="5" fill="#F7C548"/>',
+    "employer": '<path d="M40 22v-9a6 6 0 0 1 6-6h20a6 6 0 0 1 6 6v9" fill="none" stroke="#7A3E00" stroke-width="6"/><rect x="12" y="21" width="88" height="62" rx="10" fill="#E08A1E"/>'
+                '<path d="M12 44c28 14 60 14 88 0V31a10 10 0 0 0-10-10H22a10 10 0 0 0-10 10z" fill="#7A3E00"/><rect x="49" y="45" width="14" height="15" rx="4" fill="#FFF6E6"/>',
+    "ministry": '<path d="M28 44a28 28 0 0 1 56 0z" fill="#2A9D8F"/><path d="M56 16V3l15 5-15 5" fill="#F0705A" stroke="#0B4F4A" stroke-width="3" stroke-linejoin="round"/><rect x="14" y="44" width="84" height="8" rx="3" fill="#0B4F4A"/>'
+                '<rect x="20" y="55" width="72" height="22" fill="#8CCFC2"/><path d="M34 55v22M56 55v22M78 55v22" stroke="#0B4F4A" stroke-width="6"/><rect x="10" y="78" width="92" height="9" rx="3" fill="#0B4F4A"/>',
+}
+
+
+def plan(key: str) -> str:
+    return f'<svg viewBox="0 0 120 90" xmlns="http://www.w3.org/2000/svg">{PLAN[key]}</svg>'

@@ -1,5 +1,6 @@
 """صفحات الزوار: لغة بسيطة، وكل رقم فيها منقول عن مصدر منشور. لا تظهر هنا أي بيانات استرشادية."""
 import os
+import re
 from datetime import date
 from html import escape
 
@@ -45,13 +46,13 @@ def job_card(job: dict, full: bool = True) -> str:
     head = (f'<div class="job-head"><b>{escape(job["name"])}</b>{ui.pill(f"{mark} {word}", tone)}</div>'
             f'<p>{escape(job["what"])}</p>')
     if not full:
-        return f'<div class="job {tone}">{head}<small>{escape(job["evidence"][0]["text"])}</small></div>'
+        return f'<div class="job slim {tone}">{head}{proof_rows([(job["evidence"][0]["source"], job["evidence"][0]["text"])], future.SOURCES)}</div>'
     move = f'<p class="move"><b>البديل الأذكى:</b> {escape(job["move"])}</p>' if job["move"] else ""
     skills = "".join(ui.pill(s, "info") for s in job["skills"])
     near = exposure.get(exposure.NEAREST[next(k for k, j in future.JOBS.items() if j is job)])
     ai = (f'<p><b>تأثير الذكاء الاصطناعي على مهامها:</b> {exposure.LEVELS[near["level"]][0]} '
           f'<small>(أقرب مهنة في مؤشر منظمة العمل الدولية: {escape(near["ar"])})</small></p>')
-    return (f'<div class="job {tone}">{head}<div class="job-label">لماذا نقول ذلك؟</div>{evidence_html(job)}'
+    return (f'<div class="job {tone}">{head}<div class="job-label">لماذا نقول ذلك؟</div>{proof_rows([(e["source"], e["text"]) for e in job["evidence"]], future.SOURCES)}'
             f'<div class="strength"><b>{strength}:</b> {escape(why)}</div>{ai}{move}'
             f'<div class="job-label">تعلّم</div><div class="chips">{skills}</div>'
             f'<a class="more" href="{escape(research.scholar_link(job["query"]))}" target="_blank" rel="noopener">'
@@ -71,7 +72,7 @@ def stat(value: str, text: str, source: str = "") -> str:
     if source:
         publisher, _, url, _ = future.SOURCES[source]
         link = f'<a href="{escape(url)}" target="_blank" rel="noopener">{escape(publisher)}</a>'
-    return f'<div class="stat"><b>{escape(value)}</b><span>{escape(text)}</span>{link}</div>'
+    return f'<div class="stat"><b>{escape(value)}</b><span>{escape(text)}{link}</span></div>'
 
 
 def banner(text: str, sub: str, field: str) -> None:
@@ -82,16 +83,35 @@ def banner(text: str, sub: str, field: str) -> None:
                 f'{ui.picture(art.field(field), "art")}</div>')
 
 
-# ---------- بعد الثانوية ----------
-def signal_html(signals: list) -> str:
+_GROWTH = re.compile(r"^(.+?): (نمو|تراجع) متوقع ([\d.]+)%[،,.]?\s*(.*)$")
+
+
+def growth(text: str) -> tuple | None:
+    """'مهندسو كذا: نمو متوقع 93%.' -> (الاسم، 93.0، بقية الجملة)."""
+    found = _GROWTH.match(text)
+    return (found[1], float(found[3]) * (1 if found[2] == "نمو" else -1), found[4]) if found else None
+
+
+def signed(value: float) -> str:
+    return f'<bdi dir="ltr">{"+" if value > 0 else "−"}{abs(value):g}%</bdi>'
+
+
+def proof_rows(items: list, sources: dict) -> str:
+    """الأدلة صفوفًا: الرقم أولًا، ثم الجملة ومصدرها ونطاقه. items: [(المصدر، النص)]."""
     out = ""
-    for source, text in signals:
-        publisher, name, url, scope = horizon.SOURCES[source]
-        out += (f'<li>{escape(text)} <a href="{escape(url)}" target="_blank" rel="noopener" title="{escape(name)}">'
-                f'{escape(publisher)}</a> <small>({escape(scope)})</small></li>')
-    return f'<ul class="proof">{out}</ul>'
+    for key, text in items:
+        publisher, title, url, scope = sources[key]
+        link = (f'<small><a href="{escape(url)}" target="_blank" rel="noopener" title="{escape(title)}">{escape(publisher)}</a>، {escape(scope)}</small>')
+        number = growth(text)
+        if number:
+            name, value, rest = number
+            out += f'<div class="{"down" if value < 0 else ""}"><b>{signed(value)}</b><p>{escape(name)}{"، " + escape(rest) if rest else ""}{link}</p></div>'
+        else:
+            out += f'<div><i></i><p>{escape(text)}{link}</p></div>'
+    return f'<div class="rows">{out}</div>'
 
 
+# ---------- بعد الثانوية ----------
 def journey(start: int, end: int) -> str:
     stops = [("cap", "الثانوية ثم الكلية", start), ("building", "أول تدريب", start + 2), ("route", "مشروع التخرج", end - 1), ("bag", "التخرج", end)]
     return '<div class="journey">' + "".join(
@@ -99,11 +119,11 @@ def journey(start: int, end: int) -> str:
 
 
 def level(name: str, signals: list) -> str:
-    body = signal_html(signals) if signals else \
+    body = proof_rows(signals, horizon.SOURCES) if signals else \
         '<p class="none">لا نعرض رقمًا لهذا المجال هنا بعد، ولا نخمّن.</p>'
     if name == "في مصر":
         body += outlook_link()
-    return f'<div class="level"><h3>{name}</h3>{body}</div>'
+    return f'<div class="level {"egypt" if name == "في مصر" else "arab"}"><h3>{name}</h3>{body}</div>'
 
 
 def outlook_link() -> str:
@@ -130,14 +150,14 @@ def after_school() -> None:
     world = [(e["source"], e["text"]) for k in info["jobs"]
              for i, e in enumerate(future.JOBS[k]["evidence"]) if i == 0 or e["sign"] < 0]  # الدليل المعاكس لا يُخفى
     ui.html(journey(year - horizon.COLLEGES[college]["years"], year))
-    ui.html('<div class="levels">' + level("في مصر", info["egypt"]) + level("في الدول العربية", info["arab"])
-            + f'<div class="level"><h3>في العالم</h3>{world_html(world)}</div></div>')
+    ui.html(f'<div class="levels"><div class="world"><h3>في العالم</h3>{world_html(world)}</div>'
+            + level("في الدول العربية", info["arab"]) + level("في مصر", info["egypt"]) + "</div>")
     title("الوظائف التي قد تعمل بها", "")
     cards([job_card(future.JOBS[k], full=False) for k in info["jobs"]])
     title("ما يواجهه كل خريج في مصر", "مهما كانت الكلية")
     ui.html('<div class="stats">' + "".join(
-        f'<div class="stat"><b>{v}</b><span>{escape(t)}</span><a href="{escape(horizon.SOURCES[s][2])}" target="_blank" '
-        f'rel="noopener">{escape(horizon.SOURCES[s][0])}</a></div>' for s, v, t in horizon.EGYPT_FACTS) + "</div>")
+        f'<div class="stat"><b>{v}</b><span>{escape(t)}<a href="{escape(horizon.SOURCES[s][2])}" target="_blank" '
+        f'rel="noopener">{escape(horizon.SOURCES[s][0])}</a></span></div>' for s, v, t in horizon.EGYPT_FACTS) + "</div>")
     title("كيف يسبق غيره؟", "الشهادة وحدها لا تكفي، فالخبرة تبدأ أثناء الدراسة")
     ui.html('<ol class="steps"><li><b>قبل الكلية:</b> جرّب مهارة واحدة بدورة قصيرة ومشروع صغير.</li>'
             '<li><b>السنتان الأوليان:</b> لغة إنجليزية، وتحليل بيانات، واستخدام الذكاء الاصطناعي في تخصصك.</li>'
@@ -168,11 +188,24 @@ def compare(college: str) -> None:
 
 
 def world_html(items: list) -> str:
-    out = ""
+    """أشرطة لكل مصدر على حدة: لا نقارن نسبًا من فترات مختلفة في رسم واحد، والمصدر يُكتب مرة واحدة."""
+    groups, out = {}, ""
     for source, text in items:
+        groups.setdefault(source, []).append(text)
+    for source, texts in groups.items():
         publisher, _, url, scope = future.SOURCES[source]
-        out += f'<li>{escape(text)} <a href="{escape(url)}" target="_blank" rel="noopener">{escape(publisher)}</a> <small>({escape(scope)})</small></li>'
-    return f'<ul class="proof">{out}</ul>'
+        texts.sort(key=lambda t: -(growth(t) or ("", -999))[1])
+        numbers = [growth(t) for t in texts]
+        top = max((abs(n[1]) for n in numbers if n), default=1)
+        for text, number in zip(texts, numbers):
+            if number:
+                name, value, _ = number
+                out += (f'<div class="bar{" down" if value < 0 else ""}"><span>{escape(name)}</span><i><em style="width:{abs(value) / top * 100:.0f}%"></em></i>'
+                        f'<b>{signed(value)}</b></div>')
+            else:
+                out += f'<p class="say">{escape(text)}</p>'
+        out += f'<small><a href="{escape(url)}" target="_blank" rel="noopener">{escape(publisher)}</a>، {escape(scope)}</small>'
+    return out
 
 
 def quiz() -> None:
@@ -263,23 +296,79 @@ def guide_download(key: str) -> None:
 
 
 # ---------- وظائف 2030 ----------
+GROUPS = {"up": "تكبر", "shift": "تتغيّر مهامها", "down": "تتراجع", "new": "فرص ناشئة"}
+
+
+def headline(job: dict) -> tuple | None:
+    """(النسبة، أين) لأول توقع منشور، للوظائف التي لها اتجاه واحد."""
+    if job["verdict"] not in ("up", "down"):
+        return None
+    for item in job["evidence"]:
+        number = growth(item["text"])
+        if number:
+            return number[1], "عالميًا" if item["source"] == "wef" else "أمريكا"
+    return None
+
+
+def _job_picked() -> None:
+    _pick_job(st.session_state["skyline"].get("pick"))
+
+
+def _pick_job(key: str) -> None:
+    if key in future.JOBS:
+        st.session_state.update(future_job=key, future_jump=True)
+
+
 def future_jobs() -> None:
-    banner("وظائف 2030", f"{len(future.JOBS)} وظيفة لها دليل منشور: إلى أين تتجه، ولماذا، ومن قال ذلك. اضغط اسم الجهة لفتح المصدر.", "04")
-    st.caption("هذه الصفحة عن الطلب على الوظيفة. أما «تأثير الذكاء الاصطناعي» فتقيس شيئًا آخر: كم من مهام 427 مهنة تقدر عليها الأداة.")
-    left, right = st.columns([3, 2])
-    names = {"all": "الكل", **{k: f"{v[2]} {v[0]}" for k, v in future.VERDICTS.items()}}
-    chosen = left.segmented_control("الاتجاه", list(names), default="all", format_func=names.get, key="verdict") or "all"
-    word = right.text_input("ابحث عن وظيفة", placeholder="مثال: مترجم", key="job_search")
-    only = st.checkbox("الوظائف الإبداعية فقط", key="only_creative")
-    found = future.jobs(None if chosen == "all" else chosen, True if only else None)
+    chosen = st.session_state.get("future_job")
+    chosen = chosen if chosen in future.JOBS else "bigdata"
+    skyline = []
+    for key, job in future.JOBS.items():  # مصدر واحد وفترة واحدة، لتصح المقارنة بين الأعمدة
+        number = next((n for n in (growth(e["text"]) for e in job["evidence"] if e["source"] == "wef") if n), None)
+        if number:
+            skyline.append((key, job["name"], number[1]))
+    skyline.sort(key=lambda item: -item[2])
+    with st.container(key="sky"):
+        ui.html('<div class="sky"><h1>وظائف 2030: ماذا يكبر، وماذا يتراجع؟</h1><p>اضغط أي وظيفة لتعرف السبب والمصدر وما تتعلمه لها.</p></div>')
+        ui.clickable("nawa_skyline", art.horizon(skyline, chosen), "skyline", _job_picked)
+        source = future.SOURCES["wef"]
+        ui.html(f'<p class="hero-src">النمو المتوقع عالميًا 2025–2030: <a href="{source[2]}" target="_blank" rel="noopener">{source[0]}</a>، استطلاع أكثر من 1,000 صاحب عمل كبير في 55 اقتصادًا. '
+                f'الرسم يضم {len(skyline)} وظيفة يقيسها المصدر نفسه، والباقي في القائمة.</p>')
+    left, right = st.columns([3, 2], vertical_alignment="bottom")
+    names = {"all": f"الكل {len(future.JOBS)}", **GROUPS}
+    kind = left.segmented_control("الاتجاه", list(names), default="all", format_func=names.get, key="verdict", label_visibility="collapsed") or "all"
+    word = right.text_input("ابحث عن وظيفة", placeholder="ابحث عن وظيفة، مثل: مترجم", key="job_search", label_visibility="collapsed")
+    only = left.checkbox("الوظائف الإبداعية فقط", key="only_creative")
+    found = future.jobs(None if kind == "all" else kind, True if only else None)
     if word.strip():
         match = future.match_job(word)
         found = {k: j for k, j in found.items() if k == match or word.strip() in j["name"]}
     if not found:
         st.info("لا نملك بعد دليلًا منشورًا عن هذه الوظيفة، فلا نعطيك تخمينًا. جرّب اسمًا آخر أو أزل التصفية.")
-    cards([job_card(j) for j in found.values()])
-    st.caption("النسب من مصادر مختلفة وفترات مختلفة، فلا تقارن رقمًا برقم. المهم هو الاتجاه وعدد الجهات التي تتفق عليه.")
-    ui.html(outlook_link())
+    elif chosen not in found:
+        chosen = next(iter(found))
+    if found:
+        listed, panel = st.columns([8, 5], gap="large")
+        with listed:
+            for verdict, name in GROUPS.items():
+                inside = [(k, j) for k, j in found.items() if j["verdict"] == verdict]
+                if not inside:
+                    continue
+                ui.html(f'<h3 class="group {verdict}">{name} <i>{len(inside)}</i></h3>')
+                with st.container(key=f"grid_{verdict}"):
+                    for key, job in inside:
+                        number = headline(job)
+                        side = f'<span><b>{signed(number[0])}</b><small>{number[1]}</small></span>' if number else ""
+                        with st.container(key=f"tap_j{key}"):
+                            ui.html(f'<div class="mini {verdict}{" on" if key == chosen else ""}"><em>{escape(job["name"])}</em>{side}</div>')
+                            st.button(f"افتح {job['name']}", key=f"pick_{key}", on_click=_pick_job, args=(key,))
+        with panel, st.container(key="job_panel"):
+            ui.html(job_card(future.JOBS[chosen]))
+    if st.session_state.pop("future_jump", False):  # على الهاتف تظهر اللوحة تحت القائمة، فننتقل إليها
+        st.html(f"<script>/* {chosen} */if(innerWidth<900)document.querySelector('.st-key-job_panel')?.scrollIntoView({{behavior:'smooth'}})</script>",
+                unsafe_allow_javascript=True)
+    st.caption("النسب من مصادر مختلفة وفترات مختلفة، فلا تقارن رقمًا عالميًا برقم أمريكي. المهم هو الاتجاه وعدد الجهات التي تتفق عليه. "
+               "الطلب على الوظيفة شيء، وما تقدر عليه الأداة من مهامها شيء آخر تجده في «تأثير الذكاء الاصطناعي».")
     guide_download("future_guide")
 
 
@@ -356,13 +445,18 @@ def my_path() -> None:
                     + "، ".join(f"<b>{escape(paths.PATHS[k]['name'])}</b> ({m}%)" for k, m in near) + "</span></div>")
     path = paths.PATHS[goal]
     result = paths.recommend(path, owned)
-    ui.kpi_row(
-        ui.render_kpi_card("تملك الآن", f"{result['match']}%", "من مهارات المسار", "up", "، ".join(result["have"]) or "لم تختر مهارة من هذا المسار بعد"),
-        ui.render_kpi_card("ينقصك", ui.counted(len(result["missing"]), "skill") if result["missing"] else "لا شيء",
-                           "نبدأ بها", "warn", "، ".join(result["missing"])),
-        ui.render_kpi_card("الوقت التقريبي", ui.counted(max(1, round(len(result["missing"]) * 30 / hours / 4.33)), "month")
-                           if result["missing"] else "ابدأ المشروع", f"{ui.counted(int(hours), 'hour')} أسبوعيًا", "info",
-                           f"بافتراض 30 ساعة لكل مهارة. مستوى المسار: {paths.LEVELS[path['difficulty']]}"))
+    missing, per = result["missing"], 30 / hours  # بافتراض 30 ساعة لكل مهارة
+    span = lambda n: (round(n * per) + 1, max(round((n + 1) * per), round(n * per) + 1))
+    when = lambda n: "الأسبوع {}".format(span(n)[0]) if span(n)[0] == span(n)[1] else "الأسبوع {}–{}".format(*span(n))
+    stops = [(s, "تعرفها", True) for s in result["have"]] + [(s, when(n), False) for n, s in enumerate(missing)]
+    months = ui.counted(max(1, round(len(missing) * per / 4.33)), "month")
+    lacking = f"، وينقصك {ui.counted(len(missing), 'skill')}" if missing else ""
+    start, end = f"{result['match']}% من مهارات المسار", f"بعد {months} تقريبًا" if missing else "ابدأه الآن"
+    ui.html(f'<div class="road"><h2>طريقك إلى {escape(path["name"])}</h2>{ui.picture(art.road(stops, start, end), "wide-road")}'
+            '<ol class="tall-road">' + "".join(f'<li class="{"known" if known else ""}"><b>{escape(name)}</b><span>{w}</span></li>' for name, w, known in stops)
+            + f'<li class="end"><b>مشروعك</b><span>{end}</span></li></ol>'
+            f'<p>تملك {start}{lacking}. المستوى: {paths.LEVELS[path["difficulty"]]}. '
+            f'التقدير بافتراض 30 ساعة لكل مهارة، و{ui.counted(int(hours), "hour")} في الأسبوع.</p></div>')
     plan = learning_plan(path, result["missing"], frames)
     left, right = st.columns([3, 2], gap="large")
     with left:
@@ -639,10 +733,10 @@ def board() -> None:
 # ---------- الاشتراكات ----------
 def plans() -> None:
     title("الاشتراكات", "المعلومات الأساسية مجانية للطلاب دائمًا. الاشتراك للمؤسسات.")
-    ui.html('<div class="jobs"><div class="plan"><h3>الطلاب وأولياء الأمور</h3><b>مجاني</b><p>بعد الثانوية، ووظائف 2030، '
-            'ومسار التعلم، والدليل السنوي، وإعلانات الوظائف عند نشرها.</p></div>'
-            + "".join(f'<div class="plan paid"><h3>{escape(n)}</h3><b>حسب حجم المؤسسة</b><p>{escape(d)}.</p></div>'
-                      for n, d in store.PLANS.values()) + "</div>")
+    ui.html(f'<div class="free">{ui.picture(art.plan("student"), "")}<div><h3>الطلاب وأولياء الأمور</h3><p>المهن والتخصصات، وبعد الثانوية، ووظائف 2030، '
+            'ومسار التعلم، والدليل السنوي، وإعلانات الوظائف عند نشرها.</p></div><b>مجاني دائمًا</b></div><div class="plans">'
+            + "".join(f'<div class="{key}">{ui.picture(art.plan(key), "")}<h3>{escape(name)}</h3><p>{escape(text)}.</p></div>' for key, (name, text) in store.PLANS.items())
+            + '</div><p class="sub">قيمة الاشتراك حسب حجم المؤسسة.</p>')
     left, right = st.columns(2, gap="large")
     with left:
         ui.section("عندي كود دخول", "layers")
@@ -714,13 +808,15 @@ def evidence() -> None:
         [ui.pill("الأدلة مختلفة", "warn"), "تختلف المصادر، فنعرض الرأيين."],
         [ui.pill("دليل أولي"), "يوجد نمو في السوق كله، ولا يوجد توقع منشور للوظيفة نفسها."]])
     ui.html('<div class="explain"><span><b>حدود الأدلة:</b> أغلب التوقعات التي نبني عليها الأحكام عالمية أو أمريكية. '
-            'التوقع المصري الرسمي يظهر في صفحة كل مهنة ولا يغيّرها، وقد يختلف عنها.</span></div>' + outlook_link())
+            'المؤشر المحلي لمصر يظهر داخل صفحة المهنة ولا يغيّر الحكم، وقد يختلف عنه.</span></div>' + outlook_link())
     ui.section("من أين تأتي بيانات المهن؟", "search")
     ui.table(["المصدر", "ماذا نأخذ منه", "حدوده"], [
         [f'<a href="{escape(atlas.SOURCES[k][1])}" target="_blank" rel="noopener">{escape(atlas.SOURCES[k][0])}</a>', what, limit] for k, what, limit in (
             ("esco", "المهن ومهاراتها وأسماؤها العربية (الإصدار 1.2.1)", "أوروبي، ولا يقيس الطلب. صوّبنا بعض ترجماته واخترنا المعروض."),
             ("onet", "البرامج المطلوبة في كل مهنة", "أمريكي، ويُربط بالمهن بجدول رسمي تقريبي."),
-            ("egypt", "الطلب حتى 2030 والأجر في مصر", "التوقع من بيانات 2020–2023، ولا يرصد المهن المستحدثة. الأجور لعام 2023."))])
+            ("us", "عدد العاملين واتجاه الوظائف 2025–2035 لنحو 100 مهنة، وهو حجم الدوائر ولونها في الرئيسية", "أمريكي. طابقنا أسماء المهن يدويًا، والمهنة بلا مطابقة لا نعطيها رقمًا."),
+            ("eu", "مؤشر التوسع في الوظائف حتى 2035، من 1 إلى 4", "لمجموعات مهنية واسعة، ومبني على توقعات 2023."),
+            ("egypt", "مؤشر محلي داخل صفحة المهنة: الطلب حتى 2030 والأجر", "التوقع من بيانات 2020–2023، ولا يرصد المهن المستحدثة. الأجور لعام 2023."))])
     ui.html(f'<p class="source">{escape(atlas.NOTICE)}</p>')
     ui.section("كل المصادر", "layers")
     ui.table(["الجهة", "المصدر", "النطاق"], [

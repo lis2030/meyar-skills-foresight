@@ -70,15 +70,37 @@ def test_job_page_counts_what_the_student_knows_and_keeps_it():
 
 
 def test_no_verdict_is_invented():
-    page = _page(_open(page="guide", job=atlas.by_english("accountant")["id"]))
-    assert "لا نعطي حكمًا بلا دليل منشور" in page
+    plain = next(j for j in atlas.jobs().values() if not atlas.trend(j) and atlas.europe(j) and j["en"] not in atlas.WORLD)
+    page = _page(_open(page="guide", job=plain["id"]))
+    assert "عدد الوظائف حتى 2035" not in page and "حكم نواة" not in page and "وليس لهذه المهنة وحدها" in page
     page = _page(_open(page="guide", job=atlas.by_english("translator")["id"]))
-    assert "لم تنشر المنصة توقعًا لهذه المجموعة" in page and "2020–2023" not in page.split("source")[0]
+    assert "نمو بطيء أو ثبات" in page and "الطلب حتى 2030" not in page  # لا توقع مصري لهذه المجموعة
+
+
+@pytest.mark.parametrize("english, change, tone", [  # من جدول BLS 1.2 مباشرة
+    ("accountant", 5.0, "up"), ("data scientist", 34.6, "up"), ("bank teller", -13.2, "down"), ("primary school teacher", -0.4, "slow"),
+    ("graphic designer", -1.7, "down"), ("librarian", 2.6, "slow"), ("journalist", -5.9, "down"), ("pharmacist", 5.2, "up")])
+def test_international_trend_matches_the_published_table(english, change, tone):
+    found = atlas.trend(atlas.by_english(english))
+    assert (found["change"], found["tone"]) == (change, tone)
+
+
+def test_trend_file_is_complete_and_world_comes_before_egypt():
+    names = {j["en"] for j in atlas.jobs().values()}
+    for row in atlas.rows("world.csv"):
+        assert row["en"] in names and float(row["workers"]) > 0 and -50 < float(row["change"]) < 50
+    page = _page(_open(page="guide", job=atlas.by_english("accountant")["id"]))
+    assert page.index("عدد الوظائف حتى 2035") < page.index("مؤشر محلي: مصر") and "وزارة التخطيط" in page
+
+
+def test_home_is_international_and_never_mentions_the_ministry():
+    page = " ".join(h.body for h in _open(page="home").get("html") if "<style>" not in h.body)
+    assert "في العالم؟" in page and "وزارة التخطيط" not in page and "آفاق المهن" not in page and "مصر" not in page
 
 
 def test_bad_job_id_returns_to_the_index():
     app = _open(page="guide", job="<x>")
-    assert not app.exception and "ابدأ من المجال الذي تحبه" in _page(app)
+    assert not app.exception and "ابحث عن تخصصك، أو ابدأ من مجال" in _page(app)
 
 
 def test_every_kind_of_job_page_opens():
@@ -89,28 +111,45 @@ def test_every_kind_of_job_page_opens():
         assert not _open(page="guide", job=job["id"]).exception, job["en"]
 
 
-def test_bubbles_show_every_graduate_occupation_in_the_ministry_file():
+def test_bubbles_follow_the_trend_file_and_never_overlap():
     import json
     from engine import art
-    spots = {b["isco"]: b for b in json.loads((atlas.DIR / "bubbles.json").read_text(encoding="utf-8"))}
-    expected = {c for c, r in atlas._egypt().items() if r["forecast"] and ("عالي" in r["education"] or c.startswith("2"))}
-    assert set(spots) == expected and {"2310", "1120", "1345"} <= expected  # لا استثناء لهيئة التدريس ولا للمناصب الإدارية
-    for code, b in spots.items():
-        row = atlas._egypt()[code]
-        assert b["workers"] == int(row["workers"]) and b["tone"] == atlas.FORECAST[row["forecast"]][1] and b["name"] == row["name"]
-        assert atlas.jobs()[b["id"]]["isco"] == code if b["id"] else atlas.group(code)
-    assert spots["2310"]["tone"] == "down" and art.bubbles().count("<g data-id") == len(spots) == art.count()
-    found = list(spots.values())
-    for i, a in enumerate(found):  # لا تتداخل دائرتان
+    found = json.loads((atlas.DIR / "bubbles.json").read_text(encoding="utf-8"))
+    assert {atlas.jobs()[b["id"]]["en"] for b in found} == {r["en"] for r in atlas.rows("world.csv") if r["label"]}
+    assert art.bubbles().count("<g data-id") == len(found) == art.count() >= 80
+    for i, a in enumerate(found):
         assert all((a["x"] - b["x"]) ** 2 + (a["y"] - b["y"]) ** 2 >= (a["r"] + b["r"]) ** 2 for b in found[i + 1:])
 
 
-def test_group_page_shows_the_ministry_numbers():
-    page = _page(_open(page="guide", group="2310"))
-    assert "أعضاء هيئة التدريس" in page and "تتراجع" in page and "81,020" in page and "8,384 جنيه" in page
-    empty = _open(page="guide", group="2240")
-    assert not empty.exception and "نعرض رقم الوزارة وحده" in " ".join(i.value for i in empty.info)
-    assert "ابدأ من المجال الذي تحبه" in _page(_open(page="guide", group="<x>"))
+@pytest.mark.parametrize("said, code", [("آثار", "0222"), ("تمريض", "0913"), ("صيدله", "0916"), ("كلية الحقوق", "0421"), ("بيطرى", "0841"), ("مكتبات", "0322"),
+                                        ("علم نفس", "0313"), ("تمريظ", "0913"), ("هندسة مدنية", "0732"), ("سياحه", "1015"), ("حاسبات", "0613")])
+def test_students_find_their_specialty_by_their_own_words(said, code):
+    assert atlas.find_specialty(said)[0] == code
+
+
+def test_specialty_pages():
+    from engine import isced
+    assert len(atlas.by_specialty()) > 70 and set(atlas.SPECIALTY) <= set(isced.DETAILED) and atlas.find_specialty("xx") == []
+    assert atlas.find_field("كلية الهندسة".replace("ال", "")) == "07" and len(atlas.by_specialty()["0916"]) < 10
+    app = _open(page="guide", spec="0916")
+    assert not app.exception and "صيدلاني" in _page(app) and "معارف هذا التخصص" in _page(app)
+    app = _open(page="guide", all=True, said="<b>زخرفة")
+    assert not app.exception and "لم نجد" in " ".join(i.value for i in app.info)
+
+
+def test_future_page_compares_one_source_only_and_opens_any_job():
+    from engine import art
+    app = _open(page="future", future_job="writer")
+    page = _page(app)
+    assert not app.exception and "كاتب محتوى" in page and "الرسم يضم 13 وظيفة" in page
+    assert art.horizon([("a", "مهنة", 50.0), ("b", "<x>", -20.0)], "a").count("data-id=") == 4 and "<x>" not in art.horizon([("b", "<x>", 5.0)], "")
+
+
+def test_ai_dots_cover_every_occupation():
+    from engine import art
+    frame = exposure.table()
+    drawn = art.dots([(str(c), n, v) for c, n, v in zip(frame["code"], frame["ar"], frame["level"])], [x[3] for x in exposure.LEVELS], "2622")
+    assert drawn.count("<circle") == len(frame) == 427
 
 
 def test_ring_closes_only_when_everything_is_known():

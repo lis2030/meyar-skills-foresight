@@ -9,6 +9,7 @@
 import json
 import math
 import re
+import sys
 from collections import Counter, defaultdict
 
 import pandas as pd
@@ -216,33 +217,6 @@ def tools(titles: dict) -> dict:
     return out
 
 
-# أسماء مختصرة لدوائر الرئيسية: (الاسم، مهنة ESCO المطابقة). المجموعات الواسعة بلا مهنة واحدة مطابقة تفتح قائمة مهنها.
-# القائمة أسماء فقط. أما الاختيار فتحدده البيانات في graduate_codes، ويتوقف البناء إن نقص اسم.
-BUBBLES = {
-    "1120": ("مدير عام|ورئيس تنفيذي", ""), "1211": ("مدير|مالي", "financial manager"), "1219": ("مدير خدمات|أعمال", ""), "1221": ("مدير مبيعات|وتسويق", ""),
-    "1321": ("مدير|تصنيع", ""), "1324": ("مدير|توزيع", ""), "1345": ("مدير|تعليم", ""), "1412": ("مدير|مطعم", "restaurant manager"), "1420": ("مدير|تجارة", ""),
-    "1439": ("مدير خدمات|أخرى", ""), "2113": ("كيميائي", "chemist"), "2132": ("مهندس|زراعي", "agronomist"), "2141": ("مهندس|إنتاج", "industrial engineer"),
-    "2142": ("مهندس|مدني", "civil engineer"), "2144": ("مهندس|ميكانيكا", "mechanical engineer"), "2146": ("مهندس|تعدين", "mine development engineer"),
-    "2151": ("مهندس|كهرباء", "electrical engineer"), "2152": ("مهندس|إلكترونيات", "electronics engineer"), "2153": ("مهندس|اتصالات", "telecommunications engineer"),
-    "2161": ("مهندس|معماري", "architect"), "2211": ("طبيب|عام", "general practitioner"), "2212": ("طبيب|أخصائي", "specialised doctor"),
-    "2221": ("ممرض", "nurse responsible for general care"), "2240": ("علوم طبية|مساعدة", ""), "2250": ("طبيب|بيطري", "specialised veterinarian"),
-    "2261": ("طبيب|أسنان", "dental practitioner"), "2262": ("صيدلاني", "pharmacist"), "2310": ("أستاذ|جامعي", ""), "2320": ("مدرس|تعليم فني", ""),
-    "2330": ("مدرس|ثانوي", "secondary school teacher"), "2341": ("مدرس|ابتدائي", "primary school teacher"), "2342": ("معلم|حضانة", "early years teacher"),
-    "2351": ("أساليب|تعليم", ""), "2359": ("أخصائي|تعليم", ""), "2411": ("محاسب", "accountant"), "2423": ("موارد|بشرية", ""), "2514": ("مبرمج", "ICT application developer"),
-    "2611": ("محامٍ", "lawyer"), "2619": ("أخصائي|قانوني", ""), "2622": ("أمين|مكتبة", "librarian"), "2634": ("أخصائي|نفسي", "psychologist"),
-    "2635": ("أخصائي|اجتماعي", "social worker"), "2636": ("أخصائي|ديني", ""), "3413": ("مساعد|ديني", ""), "3422": ("مدرب|رياضي", "sports coach"),
-    "3511": ("فني|تقنية", ""), "4132": ("مدخل|بيانات", "data entry clerk"), "4211": ("صراف|بنك", "bank teller"), "5329": ("معاون|صحي", ""),
-}
-
-
-def graduate_codes(eg: pd.DataFrame) -> list:
-    """كل مهنة لها توقع مصري وتطلب تعليمًا عاليًا في ملف الوزارة، أو من فئة الأخصائيين (الكود 2). بلا استثناء."""
-    rows = eg[(eg["forecast"] != "") & (eg["education"].str.contains("عالي") | eg["isco"].str.startswith("2"))]
-    missing = set(rows["isco"]) ^ set(BUBBLES)
-    assert not missing, f"راجع أسماء الدوائر: {sorted(missing)}"
-    return sorted(rows["isco"], key=lambda c: -rows.set_index("isco")["workers"][c])
-
-
 def pack(sizes: list) -> list:
     """يرصّ الدوائر متلامسة حول المركز: كل دائرة تلامس اثنتين وتأخذ أقرب مكان خالٍ."""
     placed = []
@@ -264,21 +238,22 @@ def pack(sizes: list) -> list:
     return placed
 
 
-def bubbles(eg: pd.DataFrame, jobs: list) -> list:
-    from engine.atlas import FORECAST
+def bubbles() -> list:
+    """دوائر الرئيسية: مهن الجامعة التي لها اسم مختصر في world.csv. الحجم للعاملين، واللون لاتجاه الوظائف."""
+    from engine import atlas
 
-    ids, data = {j[2]: j[0] for j in jobs}, eg.set_index("isco")
-    codes = graduate_codes(eg)
-    spots = pack([math.sqrt(data["workers"][c]) + 75 for c in codes])
+    rows = sorted((r for r in atlas.rows("world.csv") if r["label"]), key=lambda r: -float(r["workers"]))
+    spots = pack([math.sqrt(float(r["workers"])) + 20 for r in rows])
     left, right = min(x - r for x, _, r in spots), max(x + r for x, _, r in spots)
     top, bottom = min(y - r for _, y, r in spots), max(y + r for _, y, r in spots)
     scale, cx, cy = 604 / max(right - left, bottom - top), (left + right) / 2, (top + bottom) / 2
-    out = []
-    for code, (x, y, r) in zip(codes, spots):
-        say, tone = FORECAST[data["forecast"][code]]
-        out.append({"id": ids.get(BUBBLES[code][1], ""), "isco": code, "label": BUBBLES[code][0], "name": data["name"][code], "tone": tone, "say": say,
-                    "workers": int(data["workers"][code]), "x": round((x - cx) * scale, 1), "y": round((y - cy) * scale, 1), "r": round(r * scale - 2, 1)})
-    return out
+    return [{"id": atlas.by_english(r["en"])["id"], "label": r["label"], "x": round((x - cx) * scale, 1), "y": round((y - cy) * scale, 1),
+             "r": round(s * scale - 1.5, 1)} for r, (x, y, s) in zip(rows, spots)]
+
+
+def draw() -> None:
+    """يكفي وحده بعد تعديل world.csv: python prep_atlas.py bubbles"""
+    (OUT / "bubbles.json").write_text(json.dumps(bubbles(), ensure_ascii=False, indent=0), encoding="utf-8")
 
 
 def main() -> None:
@@ -317,7 +292,7 @@ def main() -> None:
     pd.DataFrame(rows, columns=["id", "ar", "en", "isco", "what", "must", "extra", "tools", "search"]).to_csv(OUT / "occupations.csv.gz", index=False)
     eg = egypt()
     eg.to_csv(OUT / "egypt.csv", index=False)
-    (OUT / "bubbles.json").write_text(json.dumps(bubbles(eg, rows), ensure_ascii=False, indent=0), encoding="utf-8")
+    draw()
     meta = {"esco": config.ESCO_VERSION, "onet": "31.1", "egypt_file": "31 ديسمبر 2026", "occupations": len(rows), "skills": len(skills),
             "with_tools": sum(bool(r[7]) for r in rows), "egypt": len(eg), "egypt_forecast": int((eg["forecast"] != "").sum())}
     (OUT / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -325,4 +300,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    draw() if sys.argv[1:] == ["bubbles"] else main()

@@ -14,7 +14,7 @@ SOURCES = {
     "eces1": EVIDENCE["eces"],
     "capmas": ("الجهاز المركزي للتعبئة العامة والإحصاء", "بحث القوى العاملة، الربع الثالث 2026 (نقلًا عن فينتك جيت)",
                "http://www.fintechgate.net/257832", "مصر"),
-    "uae": ("ServiceNow وPearson", "توقعات مهارات القوى العاملة 2025: الإمارات",
+    "uae": ("ServiceNow مع Pearson", "توقعات مهارات القوى العاملة 2025: الإمارات",
             "https://www.intelligentcio.com/me/2025/12/17/uae-set-to-lead-global-workforce-growth-with-more-than-1m-new-jobs-by-2030-as-tech-roles-surge-by-54/",
             "الإمارات، حتى 2030"),
     "gulf": ("دراسة قوى عاملة عالمية 2025", "احتياج السعودية والإمارات من العمالة (نقلًا عن Profit)",

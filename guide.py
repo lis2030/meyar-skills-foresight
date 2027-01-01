@@ -4,27 +4,10 @@ from html import escape
 import streamlit as st
 
 import ui
-from engine import art, atlas, exposure, future, paths, store
+from engine import art, atlas, exposure, future, isced, paths, store
 
 SHOWN = 10  # نقاط الحلقة
 PER_PAGE = 30
-
-# دوائر قابلة للضغط: رسم SVG من data/atlas/bubbles.json، والضغط يفتح صفحة المهنة
-_BUBBLES = """
-export default function ({ parentElement, data, setTriggerValue }) {
-  const box = parentElement.querySelector('.cloud');
-  if (box.innerHTML !== data.svg) box.innerHTML = data.svg;
-  const open = e => { const g = e.target.closest('[data-id]'); if (g) setTriggerValue('job', g.dataset.id); };
-  box.onclick = open;
-  box.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(e); } };
-}
-"""
-_BUBBLES_CSS = """
-.cloud { direction:ltr; } svg { width:100%; height:auto; display:block; overflow:visible; }
-text { font-family:Cairo, 'Segoe UI', Tahoma, sans-serif; font-weight:700; fill:#06302F; text-anchor:middle; pointer-events:none; direction:rtl; }
-g { cursor:pointer; outline:none; } circle { transition:filter .15s; }
-g:hover circle, g:focus-visible circle { filter:brightness(1.1); stroke:#fff; stroke-width:4; }
-"""
 
 
 def go(page: str, **state) -> None:
@@ -33,36 +16,57 @@ def go(page: str, **state) -> None:
     views.go(page, **state)
 
 
-def open_job(job_id: str) -> None:
-    for key in ("field", "group"):
+KEYS = ("job", "field", "spec", "all")  # واحد منها فقط يحدد ما تعرضه صفحة «المهن»
+
+
+def _open(**state) -> None:
+    for key in KEYS:
         st.session_state.pop(key, None)
-    go("guide", job=job_id)
+    go("guide", **state)
+
+
+def open_job(job_id: str) -> None:
+    _open(job=job_id)
 
 
 def open_field(code: str) -> None:
-    for key in ("job", "group"):
-        st.session_state.pop(key, None)
-    go("guide", field=code, more=1)
+    _open(field=code, more=1)
 
 
-def open_group(isco: str) -> None:
-    for key in ("job", "field"):
-        st.session_state.pop(key, None)
-    go("guide", group=isco)
+def open_spec(code: str) -> None:
+    _open(spec=code, more=1)
+
+
+def open_all() -> None:
+    _open(all=True)
 
 
 def open_guide() -> None:
-    for key in ("job", "field", "group"):
-        st.session_state.pop(key, None)
-    go("guide")
+    _open()
 
 
 def _picked() -> None:
-    chosen = st.session_state["cloud"].get("job")
+    chosen = st.session_state["cloud"].get("pick")
     if chosen in atlas.jobs():
         open_job(chosen)
-    elif chosen and atlas.group(chosen):  # مجموعة واسعة في ملف الوزارة بلا مهنة واحدة مطابقة
-        open_group(chosen)
+
+
+def _studied() -> None:
+    """اختار الطالب تخصصه من القائمة، أو كتبه بكلماته."""
+    said = st.session_state["study"]
+    if not said:
+        return
+    if said in atlas.by_specialty():
+        open_spec(said)
+    elif atlas.find_field(said):
+        open_field(atlas.find_field(said))
+    else:
+        found = atlas.find_specialty(said)
+        if len(found) == 1:
+            open_spec(found[0])
+        else:
+            _open(all=True)
+            st.session_state["said"] = said
 
 
 def _asked(key: str) -> None:
@@ -78,20 +82,18 @@ def dot(tone: str) -> str:
     return f'<i class="dot-{tone}"></i>'
 
 
-def in_egypt(job: dict) -> str:
-    data = atlas.egypt(job)
-    if not data or not data["forecast"]:
-        return f'{dot("none")}لا توقع منشور'
-    word, tone = atlas.FORECAST[data["forecast"]]
-    return f"{dot(tone)}{word}"
+def direction(job: dict) -> str:
+    """سطر الاتجاه: رقم المهنة نفسها إن وُجد، وإلا فمؤشر مجموعتها."""
+    now, wide = atlas.trend(job), atlas.europe(job)
+    if now:
+        return f'{dot(now["tone"])}{now["word"]}'
+    return f'{dot("none")}مجموعتها في أوروبا: {wide[1]}' if wide else f'{dot("none")}لا رقم منشور'
 
 
 def tile(job: dict, key: str) -> None:
     """بطاقة مهنة كلها زر واحد."""
-    data = atlas.egypt(job)
-    wage = f'{data["wage"]:,} جنيه' if data and data["wage"] else ""
     with st.container(key=f"tap_{key}_{job['id']}"):
-        ui.html(f'<div class="tile"><b>{escape(job["ar"])}</b><span>{in_egypt(job)}</span><small>{wage or "&nbsp;"}</small></div>')
+        ui.html(f'<div class="tile"><b>{escape(job["ar"])}</b><span>{direction(job)}</span></div>')
         st.button(f"افتح {job['ar']}", key=f"go_{key}_{job['id']}", on_click=open_job, args=(job["id"],))
 
 
@@ -107,18 +109,17 @@ def home() -> None:
     with st.container(key="hero"):
         words, cloud = st.columns([10, 13], gap="large", vertical_alignment="center")
         with words:
-            ui.html('<div class="hero"><h1>إلى أين تتجه المهن في مصر حتى 2030؟</h1>'
-                    f'<p>{art.count()} مهنة جامعية من بيانات وزارة التخطيط. تكبر الدائرة كلما زاد العاملون فيها، ولونها اتجاه الطلب عليها. اضغط أي دائرة.</p></div>')
+            ui.html('<div class="hero"><h1>إلى أين تتجه المهن في العالم؟</h1>'
+                    f'<p>{art.count()} مهنة جامعية ببيانات دولية. تكبر الدائرة كلما زاد العاملون فيها، ولونها اتجاه الوظائف حتى 2035. اضغط أي دائرة.</p></div>')
             with st.container(key="ask_home_box"):
                 st.text_input("ابحث عن مهنتك", key="ask_home", placeholder="ابحث عن مهنتك بالعربية أو الإنجليزية", label_visibility="collapsed",
                               on_change=_asked, args=("ask_home",))
                 st.button("اعرض المهنة", key="ask_go", on_click=_asked, args=("ask_home",))
-            ui.html(f'<div class="legend"><span>{dot("up")}تنمو فوق المتوسط</span><span>{dot("slow")}تنمو ببطء</span><span>{dot("down")}تتراجع</span></div>'
-                    f'<p class="hero-src">المصدر: <a href="{atlas.SOURCES["egypt"][1]}" target="_blank" rel="noopener">آفاق المهن والتوظيف، وزارة التخطيط</a>. '
-                    'كل مهنة جامعية لها توقع في ملف الوزارة ظاهرة هنا، والتوقع من بيانات 2020–2023.</p>')
+            ui.html(f'<div class="legend"><span>{dot("up")}تنمو أسرع من المتوسط</span><span>{dot("slow")}نمو بطيء أو ثبات</span><span>{dot("down")}تتراجع</span></div>'
+                    f'<p class="hero-src">الحجم واللون من <a href="{atlas.SOURCES["us"][1]}" target="_blank" rel="noopener">إسقاطات مكتب إحصاءات العمل الأمريكي 2025–2035</a>. '
+                    f'وداخل كل مهنة نقارنها <a href="{atlas.SOURCES["eu"][1]}" target="_blank" rel="noopener">بمؤشر المفوضية الأوروبية</a>.</p>')
         with cloud:
-            st.components.v2.component("nawa_bubbles", html='<div class="cloud"></div>', css=_BUBBLES_CSS, js=_BUBBLES)(
-                key="cloud", data={"svg": art.bubbles()}, on_job_change=_picked)
+            ui.clickable("nawa_bubbles", art.bubbles(), "cloud", _picked)
     ads = store.public_jobs()[:3]
     if ads:
         with st.container(key="ads"):
@@ -134,7 +135,7 @@ def home() -> None:
         words, paper = st.columns([6, 5], gap="large", vertical_alignment="center")
         with words:
             ui.html('<h2>للجامعات: افحص توصيف المقرر، واعرف أين يقف من السوق</h2><ul class="ticks"><li>المهارات التي يقدمها المقرر</li>'
-                    '<li>المهارات التي تطلبها الوظائف الصاعدة وليست فيه</li><li>المهن التي يخدمها، والطلب عليها</li></ul>')
+                    '<li>المهارات التي تطلبها الوظائف الصاعدة وليست فيه</li><li>المحتوى الذي أصبح قديمًا، وما يحل محله</li></ul>')
             st.button("افحص توصيفًا", key="door_university", on_click=go, args=("university",), type="primary")
         with paper:
             weeks = ((5, "NoSQL", "#CFEBE4", 46), (6, "تصميم المخططات ERD", "#CFE3FB", 72), (8, "PostgreSQL", "#CFEBE4", 56), (12, "البيانات الضخمة", "#E5DBFA", 64),
@@ -146,14 +147,80 @@ def home() -> None:
             '<div><b>20</b>كلية في جامعة المنيا</div><div><b>91.7%</b>قيّموها «ممتاز» أو «ممتاز جدًا»</div></div>')
 
 
+def study() -> None:
+    """ما تخصصك؟ قائمة بكل التخصصات، وتقبل أي كلمة يكتبها الطالب."""
+    st.session_state["study"] = None
+    with st.container(key="study_box"):
+        box, more = st.columns([5, 2], vertical_alignment="bottom")
+        box.selectbox("ما تخصصك؟", list(atlas.by_specialty()), index=None, key="study", accept_new_options=True, on_change=_studied,
+                      format_func=lambda c: isced.FIELDS.get(c, c), placeholder="اكتب تخصصك: تمريض، آثار، محاسبة، نظم معلومات")
+        more.button(f"كل التخصصات ({len(atlas.by_specialty())})", key="all_specs", on_click=open_all, width="stretch")
+
+
 def fields() -> None:
-    ui.html(f'<h2 class="lead">ابدأ من المجال الذي تحبه</h2><p class="sub">{len(atlas.jobs()):,} مهنة بمهاراتها وبرامجها، في عشرة مجالات.</p>')
+    ui.html(f'<h2 class="lead">ابحث عن تخصصك، أو ابدأ من مجال</h2><p class="sub">{len(atlas.by_specialty())} تخصصًا، و{len(atlas.jobs()):,} مهنة بمهاراتها وبرامجها.</p>')
+    study()
     with st.container(key="fields"):
         for code, (name, title, back, colors) in art.FIELDS.items():
             with st.container(key=f"tap_f{code}"):
-                ui.html(f'<div class="field" style="background:{back};color:{colors[0]}"><b>{title}</b><span>{len(atlas.by_field()[code])} مهنة</span>'
+                ui.html(f'<div class="field" style="background:{back};color:{colors[0]}"><b>{title}</b><span>{atlas.EXAMPLES[code]}</span>'
                         f'{ui.picture(art.field(code), "art")}</div>')
                 st.button(f"افتح مجال {title}", key=f"field_{code}", on_click=open_field, args=(code,))
+
+
+def _chosen(key: str) -> None:
+    if st.session_state.get(key):
+        open_spec(st.session_state[key])
+
+
+def chips(codes: list, key: str) -> None:
+    st.session_state.pop(key, None)
+    st.pills("التخصصات", codes, key=key, format_func=isced.FIELDS.get, on_change=_chosen, args=(key,), label_visibility="collapsed")
+
+
+def everything() -> None:
+    """كل التخصصات مرتبة تحت مجالاتها."""
+    import views
+
+    views.banner("كل التخصصات", "اختر تخصصك وشاهد مهنه ومعارفه واتجاهها في العالم.", "01")
+    study()
+    said = st.session_state.get("said")
+    if said:
+        found = atlas.find_specialty(said)
+        if found:
+            ui.html(f'<h2 class="lead">الأقرب إلى «{escape(said)}»</h2>')
+            chips(found, "spec_near")
+        else:
+            st.info(f"لم نجد «{said}» باسمه. اختر أقرب تخصص من القائمة، أو اكتبه بكلمة أخرى.")
+    for code, (_, title, back, colors) in art.FIELDS.items():
+        inside = [c for c in atlas.by_specialty() if c[:2] == code]
+        with st.container(key=f"group_{code}"):
+            ui.html(f'<div class="spec-head">{ui.picture(art.field(code), "art")}<h3 style="color:{colors[0]}">{title}</h3></div>')
+            chips(inside, f"spec_{code}")
+
+
+def specialty(code: str) -> None:
+    import views
+
+    found, broad = atlas.by_specialty()[code], code[:2]
+    views.banner(isced.FIELDS[code], f"{ui.counted(len(found), 'job')} مرتبطة بهذا التخصص. ابدأ بالأشهر، ثم تصفّح الباقي." if len(found) > 2 else "المهن الأقرب إلى هذا التخصص.", broad)
+    st.button("كل التخصصات", key="all_fields", on_click=open_all, type="tertiary", icon=":material/arrow_forward:")
+    known = atlas.knowledge(code)
+    if known:
+        ui.html('<h2>معارف هذا التخصص في سوق العمل</h2><div class="tools mint">' + "".join(f'<span>{escape(s["ar"])}</span>' for s in known) + "</div>")
+    ui.html('<h2 class="lead">مهن هذا التخصص</h2><p class="sub">الربط بين التخصص والمهن إرشادي، وقد يفتح تخصصك مهنًا أخرى.</p>')
+    paged(found, "spec")
+    others = [c for c in atlas.by_specialty() if c[:2] == broad and c != code]
+    if others:
+        ui.html('<h2 class="lead">تخصصات قريبة</h2>')
+        chips(others, "spec_others")
+
+
+def paged(found: list, key: str) -> None:
+    shown = PER_PAGE * st.session_state.get("more", 1)
+    tiles(found[:shown], key)
+    if len(found) > shown:
+        st.button(f"اعرض المزيد ({len(found) - shown})", key="show_more", on_click=lambda: st.session_state.update(more=st.session_state.get("more", 1) + 1))
 
 
 def teaser() -> None:
@@ -176,28 +243,12 @@ def index() -> None:
     if code in art.FIELDS:
         _, title, back, _ = art.FIELDS[code]
         found = atlas.by_field()[code]
-        views.banner(title, f"{len(found)} مهنة. ابدأ بالمهن الشائعة، ثم تصفّح الباقي.", code)
+        views.banner(title, f"{ui.counted(len(found), 'job')}. اختر تخصصك، أو ابدأ بالمهن الشائعة.", code)
         st.button("كل المجالات", key="all_fields", on_click=open_guide, type="tertiary", icon=":material/arrow_forward:")
-        shown = PER_PAGE * st.session_state.get("more", 1)
-        tiles(found[:shown], "field")
-        if len(found) > shown:
-            st.button(f"اعرض المزيد ({len(found) - shown})", key="show_more", on_click=lambda: st.session_state.update(more=st.session_state.get("more", 1) + 1))
+        chips([c for c in atlas.by_specialty() if c[:2] == code], "spec_field")
+        paged(found, "field")
         return
-    found = atlas.group(st.session_state.get("group") or "")
-    if found:
-        word, tone = atlas.FORECAST[found["forecast"]]
-        views.banner(found["name"], f"مجموعة مهنية في ملف وزارة التخطيط، يعمل بها {int(found['workers']):,} شخص في المتوسط.", "04")
-        st.button("كل المهن", key="all_fields", on_click=open_guide, type="tertiary", icon=":material/arrow_forward:")
-        link = f'<a href="{atlas.SOURCES["egypt"][1]}" target="_blank" rel="noopener">{escape(atlas.SOURCES["egypt"][0])}</a>'
-        wage = fact("متوسط الأجر الشهري", f"{int(found['wage']):,} جنيه", "بيانات 2023، والأجور تغيّرت بعدها. " + link, "#FFE3B8") if found["wage"] else ""
-        ui.html(f'<div class="facts">{fact("الطلب في مصر حتى 2030", dot(tone) + word, escape(found["change"]) + ". توقع من بيانات 2020–2023. " + link, "#CFEBE4")}{wage}</div>')
-        if found["jobs"]:
-            ui.html(f'<h2 class="lead">مهن هذه المجموعة</h2><p class="sub">التوقع للمجموعة كلها، وليس لكل مهنة وحدها.</p>')
-            tiles(found["jobs"][:PER_PAGE], "group")
-        else:
-            st.info("لا توجد في تصنيف ESCO مهن تحمل كود هذه المجموعة، فنعرض رقم الوزارة وحده.")
-        return
-    views.banner("المهن", "ابحث عن أي مهنة، أو تصفّح مجالًا، وشاهد مهاراتها وبرامجها والطلب عليها في مصر.", "04")
+    views.banner("المهن", "ابحث عن أي مهنة، أو تصفّح مجالًا، وشاهد مهاراتها وبرامجها واتجاهها في العالم.", "04")
     text = st.text_input("ابحث عن مهنة", key="ask_guide", placeholder="محاسب، ممرض، مهندس مدني، data analyst")
     if text.strip():
         found = atlas.search(text, 12)
@@ -220,28 +271,46 @@ def fact(label: str, value: str, note: str, color: str) -> str:
     return f'<div style="background:{color}"><span>{label}</span><b>{value}</b><small>{note}</small></div>'
 
 
+def source(key: str) -> str:
+    return f'<a href="{atlas.SOURCES[key][1]}" target="_blank" rel="noopener">{escape(atlas.SOURCES[key][0])}</a>'
+
+
 def facts(job: dict) -> str:
-    link = lambda key: f'<a href="{atlas.SOURCES[key][1]}" target="_blank" rel="noopener">{escape(atlas.SOURCES[key][0])}</a>'
-    data, out = atlas.egypt(job), ""
-    if data:
-        group = f'لمجموعة «{escape(data["group"])}». '
-        note = f'{escape(data["change"])}. توقع من بيانات 2020–2023، ' if data["forecast"] else "لم تنشر المنصة توقعًا لهذه المجموعة. "
-        out += fact("الطلب في مصر حتى 2030", in_egypt(job), note + group + link("egypt"), "#CFEBE4")
-        if data["wage"]:
-            out += fact("متوسط الأجر الشهري", f'{data["wage"]:,} جنيه', "بيانات 2023، والأجور تغيّرت بعدها. " + link("egypt"), "#FFE3B8")
+    """العالم أولًا، ثم مؤشر محلي صغير لكل بلد نملك بياناته (مصر الآن)."""
+    now, wide, out = atlas.trend(job), atlas.europe(job), ""
+    if now:
+        out += fact("عدد الوظائف حتى 2035", dot(now["tone"]) + now["word"],
+                    f'{ui.ltr(f"{now['change']:+g}%")} في الولايات المتحدة 2025–2035، ومتوسط كل المهن {atlas.AVERAGE}%. أقرب مهنة هناك: {ui.ltr(now["title"])}. {source("us")}', "#CFEBE4")
+    if wide:
+        out += fact("في أوروبا حتى 2035", f"{dot(wide[2])}{wide[1]}", f'{wide[0]} من 4 في مؤشر التوسع، للمجموعة المهنية الأوسع وليس لهذه المهنة وحدها. {source("eu")}', "#CFE3FB")
     key = atlas.WORLD.get(job["en"])
     if key:
         proof, verdict = future.JOBS[key]["evidence"][0], future.VERDICTS[future.JOBS[key]["verdict"]]
         publisher, _, url, scope = future.SOURCES[proof["source"]]
-        out += fact("الطلب في العالم", dot({"up": "up", "down": "down"}.get(verdict[1], "slow")) + escape(verdict[0]),
-                    f'{escape(proof["text"])} <a href="{escape(url)}" target="_blank" rel="noopener">{escape(publisher)}</a> ({escape(scope)})', "#CFE3FB")
-    else:
-        out += fact("الطلب في العالم", f'{dot("none")}لا دليل بعد', "لا نعطي حكمًا بلا دليل منشور عن هذه المهنة بعينها.", "#CFE3FB")
+        out += fact("الدليل المنشور عنها", dot({"up": "up", "down": "down"}.get(verdict[1], "slow")) + escape(verdict[0]),
+                    f'{escape(proof["text"])} <a href="{escape(url)}" target="_blank" rel="noopener">{escape(publisher)}</a> ({escape(scope)})', "#FFE3B8")
     if int(job["isco"]) in exposure.table().index:
         near = exposure.get(int(job["isco"]))
         word, why, *_ = exposure.LEVELS[near["level"]]
         out += fact("تأثير الذكاء الاصطناعي", word, f'{why} لمجموعة «{escape(near["ar"])}». <a href="{exposure.SOURCE[2]}" target="_blank" rel="noopener">{exposure.SOURCE[0]}</a>', "#E5DBFA")
-    return f'<div class="facts">{out}</div>'
+    say = atlas.agreement(job)
+    head = f'<p class="agree"><b>حكم نواة:</b> {say}</p>' if say else ""
+    return f'{head}<div class="facts">{out}</div>{local(job)}'
+
+
+def local(job: dict) -> str:
+    """مؤشر محلي: سطر لكل بلد. تضاف بلدان أخرى هنا عند توفر بياناتها."""
+    data = atlas.egypt(job)
+    if not data:
+        return ""
+    parts = []
+    if data["forecast"]:
+        word, tone = atlas.FORECAST[data["forecast"]]
+        parts.append(f"<span>{dot(tone)}الطلب حتى 2030: <b>{word}</b></span>")
+    if data["wage"]:
+        parts.append(f'<span>متوسط الأجر الشهري في 2023: <b>{data["wage"]:,} جنيه</b></span>')
+    return (f'<div class="local"><b>مؤشر محلي: مصر</b>{"".join(parts)}<small>لمجموعة «{escape(data["group"])}». التوقع من بيانات 2020–2023، والأجور تغيّرت بعد 2023. '
+            f'{source("egypt")}</small></div>')
 
 
 def remember(job_id: str, shown: list) -> None:
@@ -299,9 +368,15 @@ def job_page(job: dict) -> None:
 
 
 def render() -> None:
-    job = atlas.jobs().get(st.session_state.get("job") or ("" if st.session_state.get("field") else st.query_params.get("job", "")))
+    state = st.session_state
+    job = atlas.jobs().get(state.get("job") or ("" if any(state.get(k) for k in KEYS) else st.query_params.get("job", "")))
     if job:
         job_page(job)
     else:
-        index()
+        if state.get("spec") in atlas.by_specialty():
+            specialty(state["spec"])
+        elif state.get("all"):
+            everything()
+        else:
+            index()
         ui.html(f'<p class="source">{escape(atlas.NOTICE)}</p>')
