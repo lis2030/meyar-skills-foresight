@@ -168,6 +168,26 @@ def road(stops: list, start: str, end: str) -> str:
     return f'<svg viewBox="0 0 1160 222" xmlns="http://www.w3.org/2000/svg" font-family="Cairo, Segoe UI, Tahoma, sans-serif" text-anchor="middle">{out}</svg>'
 
 
+def donut(percent: int) -> str:
+    size = 2 * math.pi * 50
+    return (f'<svg viewBox="-62 -62 124 124" xmlns="http://www.w3.org/2000/svg"><circle r="50" fill="none" stroke="#DCEAE6" stroke-width="15"/>'
+            f'<circle r="50" fill="none" stroke="{TONE["up"] if percent >= 60 else TONE["slow"] if percent >= 40 else TONE["down"]}" stroke-width="15" stroke-linecap="butt" '
+            f'stroke-dasharray="{size * percent / 100:.1f} {size:.1f}" transform="rotate(-90) scale(1 -1)"/></svg>')
+
+
+def venn(study: str, interest: str, jobs: list) -> str:
+    """دائرتان: كليتك والمجال الذي تحبه، والمهن في مساحة اللقاء."""
+    side = lambda x, text, color: "".join(_text(x, 158 - (len(_words(text, 11)) - 1) * 13 + n * 27, line, 19, color, 800) for n, line in enumerate(_words(text, 11)))
+    rows, y, middle = [_words(j, 16) for j in jobs], 0, ""
+    height = sum(len(r) * 19 for r in rows) + 13 * (len(rows) - 1)
+    for lines in rows:
+        middle += "".join(_text(300, 166 - height / 2 + y + n * 19, line, 14.5, "#06302F", 800) for n, line in enumerate(lines))
+        y += len(lines) * 19 + 13
+    return ('<svg viewBox="0 0 600 310" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="v"><circle cx="390" cy="155" r="150"/></clipPath></defs>'
+            '<circle cx="390" cy="155" r="150" fill="#2CC6A4"/><circle cx="210" cy="155" r="150" fill="#8FDCC9"/><circle cx="210" cy="155" r="150" fill="#F7C548" clip-path="url(#v)"/>'
+            f'{side(458, study, "#06302F")}{side(142, interest, "#06302F")}{middle}</svg>')
+
+
 def person(size: float, color: str, ink: str) -> str:
     """دائرة داخل إطار ثابت: الفرق بينهما هو الفجوة. size من 0 إلى 1 مساحة."""
     return (f'<svg viewBox="-67 -67 134 134" xmlns="http://www.w3.org/2000/svg"><circle r="62" fill="none" stroke="{color}" stroke-width="2" stroke-dasharray="4 5"/>'

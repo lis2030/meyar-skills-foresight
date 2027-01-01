@@ -131,6 +131,66 @@ troubleshoot=اكتشاف المشكلات وحلها
 JOB_NAMES = {"psychologist": "أخصائي نفسي", "librarian": "أمين مكتبة", "bank teller": "صراف بنك", "data entry clerk": "مدخل بيانات", "social worker": "أخصائي اجتماعي", "agronomist": "مهندس زراعي",
              "nurse responsible for general care": "ممرض رعاية عامة", "archivist": "أخصائي أرشيف", "lawyer": "محامٍ",
              "secondary school teacher": "مدرس ثانوي", "primary school teacher": "مدرس ابتدائي"}
+# تصويبات أضيفت مع المهن الهجينة (1 يناير 2027)
+LABELS |= dict(line.split("=") for line in """
+ICT environmental policies=السياسات البيئية لتقنية المعلومات
+ICT hardware specifications=مواصفات الأجهزة
+ICT network security risks=مخاطر أمن الشبكات
+ICT process quality models=نماذج جودة العمليات التقنية
+ICT project management=إدارة المشروعات التقنية
+ICT project management methodologies=منهجيات إدارة المشروعات التقنية
+ICT quality policy=سياسة جودة تقنية المعلومات
+ICT security legislation=تشريعات الأمن السيبراني
+ICT security standards=معايير أمن المعلومات
+ICT software specifications=مواصفات البرمجيات
+World Wide Web Consortium standards=معايير الويب W3C
+software UI design patterns=أنماط تصميم الواجهات
+3D texturing=إكساء النماذج ثلاثية الأبعاد
+business analysis=تحليل الأعمال
+business requirements techniques=تحديد متطلبات العمل
+commission evaluation=التكليف بالتقييم
+compile GIS-data=تجميع بيانات الخرائط الرقمية
+create SCORM packages=حزم المحتوى التعليمي SCORM
+develop code exploits=كتابة أكواد اختبار الثغرات
+digital content creation=إنشاء المحتوى الرقمي
+document management=إدارة الوثائق
+enhance website visibility=تحسين ظهور الموقع
+forensic intelligence=الاستدلال الجنائي
+information structure=بنية المعلومات
+green computing=الحوسبة الخضراء
+legal requirements of ICT products=المتطلبات القانونية للمنتجات التقنية
+perform forensic preservations of digital devices=حفظ الأدلة الرقمية من الأجهزة
+propose ICT solutions to business problems=اقتراح حلول تقنية لمشكلات العمل
+apply ICT terminology=المصطلحات التقنية
+create prototype of user experience solutions=نموذج أولي لتجربة المستخدم
+present exhibition=تقديم المعرض للجمهور
+resource description framework query language=لغة الاستعلام SPARQL
+software anomalies=أخطاء البرمجيات
+software interaction design=تصميم التفاعل
+survey techniques=تقنيات الاستبيان
+surveying=المساحة
+task algorithmisation=تحويل المهمة إلى خطوات خوارزمية
+teach digital literacy=تعليم المهارات الرقمية
+test procedures=إجراءات الاختبار
+trendwatching=رصد الاتجاهات
+use experience map=خريطة تجربة المستخدم
+utilise regular expressions=التعبيرات النمطية Regex
+web analytics=تحليلات المواقع
+web strategy assessment=تقييم استراتيجية الموقع
+integrate ICT data=دمج البيانات
+manage ICT data classification=تصنيف البيانات
+online ads campaign techniques=الحملات الإعلانية على الإنترنت
+statistical analysis system software=برنامج SAS الإحصائي
+application usability=سهولة الاستخدام
+captioning software=برامج الترجمة النصية
+digital twin technology=التوأم الرقمي
+interactive media=الوسائط التفاعلية
+keywords in digital content=الكلمات المفتاحية
+digital curation=التنظيم والحفظ الرقمي
+""".strip().splitlines())
+JOB_NAMES |= {"ethical hacker": "مختبر اختراق", "presenter": "مذيع ومقدم برامج", "urban planner": "مخطط مدن", "ICT network engineer": "مهندس شبكات", "chemist": "كيميائي", "physicist": "فيزيائي",
+              "economist": "اقتصادي", "archaeologist": "عالم آثار", "biochemist": "عالم كيمياء حيوية", "political scientist": "باحث علوم سياسية", "sociologist": "أخصائي اجتماع",
+              "chief executive officer": "رئيس تنفيذي", "diagnostic radiographer": "أخصائي أشعة", "data protection officer": "مسؤول حماية بيانات", "cybersecurity risk manager": "مدير مخاطر الأمن السيبراني"}
 # أدوات عامة يعرفها الجميع أو لا تخص المهنة، فلا تفيد الطالب
 _COMMON = re.compile(r"^(Microsoft (Office software|Outlook|Windows|Edge|Teams|Word|PowerPoint)|Apple (Safari|macOS|iOS)|Facebook|Google Chrome|Zoom|"
                      r"Mozilla Firefox|LinkedIn|YouTube|Instagram|Email|Tax software|Productivity software|Google Meet)")

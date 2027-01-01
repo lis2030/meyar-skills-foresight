@@ -452,11 +452,14 @@ def my_path() -> None:
     months = ui.counted(max(1, round(len(missing) * per / 4.33)), "month")
     lacking = f"، وينقصك {ui.counted(len(missing), 'skill')}" if missing else ""
     start, end = f"{result['match']}% من مهارات المسار", f"بعد {months} تقريبًا" if missing else "ابدأه الآن"
-    ui.html(f'<div class="road"><h2>طريقك إلى {escape(path["name"])}</h2>{ui.picture(art.road(stops, start, end), "wide-road")}'
-            '<ol class="tall-road">' + "".join(f'<li class="{"known" if known else ""}"><b>{escape(name)}</b><span>{w}</span></li>' for name, w, known in stops)
-            + f'<li class="end"><b>مشروعك</b><span>{end}</span></li></ol>'
-            f'<p>تملك {start}{lacking}. المستوى: {paths.LEVELS[path["difficulty"]]}. '
-            f'التقدير بافتراض 30 ساعة لكل مهارة، و{ui.counted(int(hours), "hour")} في الأسبوع.</p></div>')
+    with st.container(key="road"):
+        ui.html(f'<h2>طريقك إلى {escape(path["name"])}</h2>')
+        with st.container(key="wide_road"):
+            ui.inline("nawa_road", art.road(stops, start, end), "road_art")
+        ui.html('<ol class="tall-road">' + "".join(f'<li class="{"known" if known else ""}"><b>{escape(name)}</b><span>{w}</span></li>' for name, w, known in stops)
+                + f'<li class="end"><b>مشروعك</b><span>{end}</span></li></ol>'
+                f'<p>تملك {start}{lacking}. المستوى: {paths.LEVELS[path["difficulty"]]}. '
+                f'التقدير بافتراض 30 ساعة لكل مهارة، و{ui.counted(int(hours), "hour")} في الأسبوع.</p>')
     plan = learning_plan(path, result["missing"], frames)
     left, right = st.columns([3, 2], gap="large")
     with left:

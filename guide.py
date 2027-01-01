@@ -130,7 +130,11 @@ def home() -> None:
             ui.html('<div class="ads">' + "".join(
                 f'<div><b>{escape(i["title"])}</b><span>{escape("، ".join(x for x in (i["company"], i["place"]) if x))}</span></div>' for i in ads) + "</div>")
     fields()
+    import insight  # هنا لتجنب استيراد دائري
+
+    insight.hybrid_teaser()
     teaser()
+    insight.index_teaser()
     with st.container(key="uni"):
         words, paper = st.columns([6, 5], gap="large", vertical_alignment="center")
         with words:
@@ -138,11 +142,11 @@ def home() -> None:
                     '<li>المهارات التي تطلبها الوظائف الصاعدة وليست فيه</li><li>المحتوى الذي أصبح قديمًا، وما يحل محله</li></ul>')
             st.button("افحص توصيفًا", key="door_university", on_click=go, args=("university",), type="primary")
         with paper:
-            weeks = ((5, "NoSQL", "#CFEBE4", 46), (6, "تصميم المخططات ERD", "#CFE3FB", 72), (8, "PostgreSQL", "#CFEBE4", 56), (12, "البيانات الضخمة", "#E5DBFA", 64),
-                     (13, "ذكاء الأعمال", "#FFE3B8", 54))
-            ui.html('<div class="paper"><h3>نظم إدارة قواعد البيانات</h3>' + "".join(
-                f'<div><span>الأسبوع {n}</span><i style="background:{color};width:{width}%">{name}</i></div>' for n, name, color, width in weeks)
-                + "<p>مثال توضيحي لمهارات مقرر موزعة على أسابيعه</p></div>")
+            found = (("موجودة", "قواعد البيانات", "#CFEBE4", 52), ("موجودة", "تحليل البيانات", "#CFEBE4", 50), ("ناقصة", "حماية البيانات", "#FFE3B8", 50),
+                     ("ناقصة", "تصور البيانات", "#FFE3B8", 46), ("قديم", "أقراص التخزين المرنة", "#FDE3DC", 64))
+            ui.html('<div class="paper"><h3>نتيجة فحص مقرر</h3>' + "".join(
+                f'<div><span>{kind}</span><i style="background:{color};width:{width}%">{name}</i></div>' for kind, name, color, width in found)
+                + "<p>مثال توضيحي. الفحص اختياري ومجاني، والقرار للقسم العلمي.</p></div>")
     ui.html('<div class="figures"><p>بدأت نواة ببحث منشور، وجرّبها الطلاب قبل أن تكبر</p><div><b>156</b>طالبًا جربوا النسخة الأولى</div>'
             '<div><b>20</b>كلية في جامعة المنيا</div><div><b>91.7%</b>قيّموها «ممتاز» أو «ممتاز جدًا»</div></div>')
 

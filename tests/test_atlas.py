@@ -172,3 +172,46 @@ def test_every_field_has_jobs_and_a_drawing():
     assert set(atlas.by_field()) == set(art.FIELDS)
     for code in art.FIELDS:
         xml.dom.minidom.parseString(art.field(code))
+
+
+# ---------- المهن الهجينة ومؤشر نواة ----------
+def test_every_pair_gives_real_occupations():
+    from engine import hybrid
+    names = {j["en"] for j in atlas.jobs().values()}
+    for row in hybrid.catalog():
+        assert row["en"] in names and row["why"] and row["project"]
+        assert set(row["studies"]) <= {"*", *hybrid.STUDIES} and set(row["interests"]) <= set(hybrid.INTERESTS), row["en"]
+    for study in hybrid.STUDIES:
+        for interest, (_, _, goal, _) in hybrid.INTERESTS.items():
+            found = hybrid.find(study, interest)
+            assert found and goal in names and len({r["en"] for r in found}) == len(found)
+            assert all(hybrid.to_learn(r, interest) for r in found)
+
+
+def test_arts_graduate_who_likes_data_gets_a_bridge():
+    from engine import hybrid
+    names = [r["name"] for r in hybrid.find("history", "data")]
+    assert "محلل بيانات" in names and "أخصائي نظم معلومات جغرافية" in names
+    goal, shared, total = hybrid.reach(next(r for r in hybrid.catalog() if r["en"] == "data analyst"), "data")
+    assert goal["en"] == "data scientist" and 0 < shared < total
+
+
+def test_hybrid_page_opens_for_every_study():
+    from engine import hybrid
+    for study in hybrid.STUDIES:
+        app = _open(page="hybrid", hy_study=study, hy_interest="ai")
+        assert not app.exception and "لماذا أنت؟" in _page(app), study
+
+
+def test_index_numbers_come_from_the_trend_file():
+    from engine import barometer
+    total = barometer.totals()
+    assert total["jobs"] == len(atlas.rows("world.csv")) == total["up"] + total["slow"] + total["down"]
+    assert all(f["jobs"] >= barometer.MIN_JOBS or f["growth"] is None for f in barometer.fields())
+    assert all(count >= 5 for *_, count in barometer.skills())
+    app = _open(page="index")
+    page = _page(app)
+    assert not app.exception and "مؤشر نواة العربي" in page and "وليس توقعًا لبلدك" in page
+    import insight
+    report = insight.report()
+    assert "مؤشر نواة العربي" in report and "ما حدوده" in report and report.count("<tr>") > 20

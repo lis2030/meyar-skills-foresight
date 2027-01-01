@@ -118,6 +118,11 @@ def clickable(name: str, svg: str, key: str, on_pick) -> None:
     st.components.v2.component(name, html='<div class="draw"></div>', css=_CLICK_CSS, js=_CLICK)(key=key, data={"svg": svg}, on_pick_change=on_pick)
 
 
+def inline(name: str, svg: str, key: str) -> None:
+    """رسم فيه نص: يُرسم داخل الصفحة ليأخذ خط المنصة، لا كصورة."""
+    st.components.v2.component(name, html='<div class="draw"></div>', css=_CLICK_CSS, js=_CLICK)(key=key, data={"svg": svg})
+
+
 def section(title: str, icon_name: str) -> None:
     html(f'<div class="section">{icon(icon_name)}<span>{escape(title)}</span></div>')
 

@@ -8,6 +8,7 @@ import auth
 import careers
 import config
 import guide
+import insight
 import studio
 import ui
 import views
@@ -23,6 +24,8 @@ st.html(f"<style>{(config.ROOT / 'assets' / 'style.css').read_text(encoding='utf
 PAGES = {
     "home": ("الرئيسية", guide.home),
     "guide": ("المهن", guide.render),
+    "hybrid": ("المهن الهجينة", insight.hybrid_page),
+    "index": ("مؤشر نواة", insight.index_page),
     "school": ("بعد الثانوية", views.after_school),
     "creative": ("الصناعات الإبداعية", studio.render),
     "future": ("وظائف 2030", views.future_jobs),
@@ -55,13 +58,13 @@ if st.session_state["page"] not in PAGES:
 page = st.session_state["page"]
 # التبويبات الأفقية: العنوان، ثم روابطه (الاسم، الصفحة، التبويب داخلها). «للجامعات» وحدها قائمة منسدلة.
 MENU = [
-    ("الرئيسية", [("الرئيسية", "home", {})]), ("المهن", [("المهن", "guide", {})]), ("بعد الثانوية", [("بعد الثانوية", "school", {})]),
+    ("الرئيسية", [("الرئيسية", "home", {})]), ("المهن", [("المهن", "guide", {})]), ("المهن الهجينة", [("المهن الهجينة", "hybrid", {})]), ("بعد الثانوية", [("بعد الثانوية", "school", {})]),
     ("الصناعات الإبداعية", [("الصناعات الإبداعية", "creative", {})]), ("وظائف 2030", [("وظائف 2030", "future", {})]),
-    ("تأثير الذكاء الاصطناعي", [("تأثير الذكاء الاصطناعي", "ai", {})]), ("جرّب مهنة", [("جرّب مهنة", "trial", {})]),
+    ("الذكاء الاصطناعي", [("تأثير الذكاء الاصطناعي", "ai", {})]), ("جرّب مهنة", [("جرّب مهنة", "trial", {})]),
     ("طريقي", [("طريقي", "path", {})]), ("ملفي المهني", [("ملفي المهني", "passport", {})]),
     ("للجامعات", [(name, "university", {"campus": name}) for name in views.CAMPUS]),
 ]
-LINKS = [*(link for _, links in MENU for link in links), ("المصادر", "evidence", {})]
+LINKS = [*(link for _, links in MENU for link in links), ("مؤشر نواة", "index", {}), ("المصادر", "evidence", {})]
 
 
 def follow(links: list, widget: str) -> None:
@@ -89,6 +92,7 @@ with st.container(key="bar"):
     ui.html(f'<span class="tagline">{escape(config.BRAND_TAGLINE)}</span>')
     if IS_ADMIN:
         st.button("الإدارة", key="nav_admin", type="tertiary", on_click=open_page, args=("admin", {}))
+    st.button("مؤشر نواة", key="nav_index", type="tertiary", on_click=open_page, args=("index", {}))
     st.button("وظائف متاحة", key="nav_board", type="primary", on_click=open_page, args=("board", {}))
     with st.container(key="menu_phone"):  # على الهاتف: زر واحد يفتح كل الروابط
         st.menu_button("القائمة", range(len(LINKS)), key="nav_phone", format_func=lambda i: LINKS[i][0], on_click=follow, args=(LINKS, "nav_phone"))

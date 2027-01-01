@@ -185,11 +185,11 @@ def test_admin_page_is_unreachable_for_visitors():
 def test_main_tabs_are_visible_and_only_one_is_a_dropdown():
     app = _open("home")
     tabs = [b.label for b in app.button if str(b.key).startswith("nav_")]
-    assert {"الرئيسية", "المهن", "بعد الثانوية", "الصناعات الإبداعية", "وظائف 2030", "تأثير الذكاء الاصطناعي", "جرّب مهنة", "طريقي", "ملفي المهني",
+    assert {"الرئيسية", "المهن", "بعد الثانوية", "الصناعات الإبداعية", "وظائف 2030", "المهن الهجينة", "مؤشر نواة", "الذكاء الاصطناعي", "جرّب مهنة", "طريقي", "ملفي المهني",
             "وظائف متاحة"} <= set(tabs)
     assert list(_menus(app)) == ["القائمة", "للجامعات"]  # «القائمة» للهاتف وحده
-    for key, page in (("nav_1", "guide"), ("nav_2", "school"), ("nav_3", "creative"), ("nav_4", "future"), ("nav_5", "ai"), ("nav_6", "trial"), ("nav_7", "path"),
-                      ("nav_8", "passport"), ("nav_0", "home")):
+    for key, page in (("nav_1", "guide"), ("nav_2", "hybrid"), ("nav_3", "school"), ("nav_4", "creative"), ("nav_5", "future"), ("nav_6", "ai"), ("nav_7", "trial"), ("nav_8", "path"),
+                      ("nav_9", "passport"), ("nav_index", "index"), ("nav_0", "home")):
         next(b for b in app.button if b.key == key).click().run()
         assert app.session_state["page"] == page and not app.exception
     _menus(app)["للجامعات"].click("الاشتراكات").run()
@@ -203,7 +203,7 @@ def test_phone_menu_reaches_every_page():
         _menus(app)["القائمة"].click(link).run()
         assert not app.exception, link
         seen.add(app.session_state["page"])
-    assert seen == {"home", "guide", "future", "ai", "trial", "school", "path", "passport", "creative", "university", "evidence"}
+    assert seen == {"home", "guide", "hybrid", "index", "future", "ai", "trial", "school", "path", "passport", "creative", "university", "evidence"}
 
 
 def test_creative_path_carries_into_my_path():
