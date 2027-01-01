@@ -98,8 +98,8 @@ def waiting_posts() -> None:
             ui.html('<dl class="facts">' + "".join(f"<dt>{k}</dt><dd><bdi>{escape(v)}</bdi></dd>" for k, v in facts) + f'</dl><p class="adtext" dir="auto">{escape(p["text"])}</p>')
             st.caption("المهارات التي راجعها صاحب العمل: " + ("، ".join(json.loads(p["skills"] or "[]")) or "لا شيء"))
             left, right = st.columns(2)
-            known = left.checkbox("تحققت من الجهة بنفسي", value=bool(p["verified"]), key=f"post_ok_{p['id']}", help="تظهر بجانب إعلاناتها عبارة «جهة تحققنا منها».")
-            days = right.number_input("أيام التمييز في أول القائمة (0 بلا تمييز)", 0, 90, 0, key=f"post_star_{p['id']}")
+            known = left.checkbox("وثّق الشركة", value=bool(p["verified"]), key=f"post_ok_{p['id']}", help="بعد أن تتأكد منها بنفسك: تظهر بجانب إعلاناتها «شركة موثّقة»، وتُنشر إعلاناتها التالية فورًا بلا مراجعة.")
+            days = right.number_input("أيام التمييز في أول القائمة (0 بلا تمييز)", 0, 90, max(0, (date.fromisoformat(p["featured_until"]) - date.today()).days) if p["featured_until"] else 0, key=f"post_star_{p['id']}")
             reason = st.text_input("سبب الرفض، ويظهر لصاحب الإعلان", key=f"post_why_{p['id']}", max_chars=300)
             yes, no = st.columns(2)
             if yes.button("انشر", key=f"post_yes_{p['id']}", type="primary", width="stretch"):
@@ -120,16 +120,36 @@ def waiting_posts() -> None:
                 if right.button("أوقفه", key=f"post_stop_{p['id']}", width="stretch"):
                     store.review_post(p["id"], False, "أوقفته الإدارة بعد النشر. تواصل معنا لمعرفة السبب.")
                     _done("أُوقف الإعلان.")
-    known = {e["id"]: f"{e['name']}، {e['email']}" for e in store.employers()}
-    if known:
-        with st.expander("حذف جهة وبياناتها عند طلبها"), st.form("drop_employer", clear_on_submit=True):
-            who = st.selectbox("الجهة", list(known), index=None, format_func=known.get, placeholder="اختر")
-            sure = st.checkbox("أحذف الجهة وكل إعلاناتها نهائيًا")
+    accounts()
+
+
+def accounts() -> None:
+    """حسابات الشركات: توثيق مرة واحدة، وكود استعادة لمن نسي، وحذف عند الطلب."""
+    rows = {e["id"]: e for e in store.employers()}
+    if not rows:
+        return
+    new = sum(not e["verified"] for e in rows.values())
+    with st.expander(f"حسابات الشركات ({len(rows):,})، منها {new:,} في انتظار التوثيق"):
+        who = st.selectbox("الشركة", list(rows), index=None, placeholder="اختر شركة", key="account_pick", format_func=lambda i: f"{rows[i]['name']}، {rows[i]['email']}" + ("، موثّقة" if rows[i]["verified"] else ""))
+        if not who:
+            return
+        e = rows[who]
+        facts = (("البريد", f"{e['email']} ({'أثبت صاحبه ملكيته' if e['email_ok'] else 'لم نتحقق منه'})"), ("الموقع", e["website"] or "لم يُذكر"), ("الدخول", "بكلمة مرور" if e["login"] else "حساب قديم بالكود"), ("منذ", e["created"]))
+        ui.html('<dl class="facts">' + "".join(f"<dt>{k}</dt><dd><bdi>{escape(v)}</bdi></dd>" for k, v in facts) + "</dl>")
+        a, b = st.columns(2)
+        if a.button("ألغِ التوثيق" if e["verified"] else "وثّق الشركة", key=f"account_ok_{who}", type="secondary" if e["verified"] else "primary", width="stretch"):
+            store.verify_employer(who, not e["verified"])
+            _done("أُلغي التوثيق، وإعلاناتها التالية تنتظر مراجعتك." if e["verified"] else "وُثّقت الشركة، وإعلاناتها التالية تُنشر فورًا.")
+        if b.button("كود استعادة جديد", key=f"account_code_{who}", width="stretch", help="لمن نسي كلمة المرور وفقد كوده. تأكد من هويته أولًا، ثم أعطه الكود وحده."):
+            st.code(store.new_recovery(who), language=None)
+            st.caption("انسخه الآن. يعمل مرة واحدة مع بريد الشركة، من «نسيت كلمة المرور».")
+        with st.form(f"account_drop_{who}"):
+            sure = st.checkbox("أحذف الشركة وكل إعلاناتها وأرقامها نهائيًا")
             if st.form_submit_button("احذف"):
-                if who and sure:
+                if sure:
                     store.delete_employer(who)
-                    _done("حُذفت الجهة وإعلاناتها.")
-                st.error("اختر الجهة وأكّد الحذف.")
+                    _done("حُذفت الشركة وإعلاناتها.")
+                st.error("أكّد الحذف أولًا.")
 
 
 def one_ad() -> None:

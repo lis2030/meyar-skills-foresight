@@ -479,3 +479,10 @@ a.feedback { display:block; width:fit-content; margin:26px auto 0; padding:7px 2
 .full summary { cursor:pointer; color:#0B5A53; font-weight:700; font-size:.88rem; } .job .full p { white-space:pre-line; margin:8px 0 0; line-height:1.9; }
 [data-testid="stForm"] [data-testid="stMultiSelect"] input { background:transparent !important; }
 .facts { display:grid; grid-template-columns:max-content 1fr; gap:4px 16px; margin:0 0 12px; text-align:right; } .facts dt { color:var(--muted); } .facts dd { margin:0; font-weight:600; overflow-wrap:anywhere; } .adtext { white-space:pre-line; line-height:1.9; margin:0; overflow-wrap:anywhere; }
+.portal.slim { padding:18px 26px; } .portal.slim h2 { font-size:1.3rem; display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+[class*="st-key-mypost_"] { background:var(--wash); border-radius:18px; padding:18px 22px; } [class*="st-key-mypost_"] [data-testid="stExpander"] details { background:#fff; }
+.mine h3 { margin:0 0 6px; padding:0; font-size:1.12rem; } .mine small { color:var(--muted); display:block; margin-top:6px; } .mine .why { margin:8px 0 0; color:#9B2C2C; font-weight:600; }
+.nums { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; margin-top:12px; } .nums div { background:#fff; border-radius:12px; padding:10px 14px; } .nums b { display:block; font-size:1.25rem; color:#0B5A53; line-height:1.5; } .nums span { font-size:.84rem; color:var(--muted); }
+[class*="st-key-ad_"] { background:var(--wash); border-radius:18px; padding:0 0 16px; height:100%; } [class*="st-key-ad_"] .job { background:none; padding-bottom:0; } [class*="st-key-ad_"] .stButton { padding:0 20px; } .jobs.one { grid-template-columns:1fr; }
+[data-testid="stDialog"], [data-testid="stPopoverBody"] { direction:rtl; text-align:right; font-family:"Cairo", sans-serif; } [data-testid="stDialog"] :is(div,h1,h2,h3,p,button,a,span:not([data-testid="stIconMaterial"])) { font-family:"Cairo", sans-serif; }
+[class*="st-key-mypost_"] [data-testid="stPopover"] button { background:#E3F2EF; border-color:transparent; color:#0B5A53; }

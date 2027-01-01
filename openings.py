@@ -7,6 +7,7 @@ from html import escape
 
 import streamlit as st
 
+import auth
 import config
 import ui
 import views
@@ -43,6 +44,66 @@ def openings() -> list:
     return own + market.ads()
 
 
+def _count(rows: list) -> None:
+    """يعدّ الحدث مرة واحدة لكل زيارة. لا نحسب الإدارة ولا صاحب الإعلان."""
+    done = st.session_state.setdefault("counted_posts", set())
+    fresh = [r for r in rows if r not in done]
+    if fresh and not auth.is_admin():
+        done.update(fresh)
+        store.track(fresh)
+
+
+def _own_company(ad: dict) -> bool:
+    return (st.session_state.get("employer") or {}).get("id") == ad["employer_id"]
+
+
+def _opened(ad: dict, owned: set) -> None:
+    if _own_company(ad):
+        return
+    number = int(ad["id"].partition(":")[2])
+    rows = [(number, "open", "")]
+    if owned and (number, "fit", "") not in st.session_state.get("counted_posts", set()):
+        have, lack = market.match(ad, owned)
+        rows += [(number, "fit", ""), *((number, "have", s) for s in have), *((number, "lack", s) for s in lack)]
+    _count(rows)
+
+
+def _applied(ad: dict) -> None:
+    if not _own_company(ad):
+        _count([(int(ad["id"].partition(":")[2]), "apply", "")])
+
+
+@st.dialog("تفاصيل الوظيفة", width="large")
+def _read_ad(ad: dict, owned: set) -> None:
+    # النص نعرضه هنا، فرابط صاحب العمل قد يكون نموذج تقديم فقط. البريد والهاتف داخله يُحجبان: التقديم من الرابط وحده
+    ui.html(f'<div class="jobs one">{card(ad, owned, False)}</div><p class="adtext" dir="auto">{escape(redact_contacts(ad["text"]))}</p>')
+    st.link_button("التقديم على موقع الشركة", ad["link"], type="primary", on_click=_applied, args=(ad,), width="stretch")
+    st.caption("تنتقل إلى رابط الشركة. لا تدفع مالًا مقابل وظيفة.")
+
+
+def _direct(rows: list, owned: set) -> None:
+    """إعلانات الشركات على نواة: لكل منها زر يفتح نصها، فنعرف كم شخصًا قرأها."""
+    ui.section("من أصحاب الأعمال مباشرة", "building")
+    with st.container(key="direct"):
+        for start in range(0, len(rows), 3):
+            for box, ad in zip(st.columns(3), rows[start:start + 3]):
+                with box, st.container(key=f"ad_{ad['id'].partition(':')[2]}"):
+                    ui.html(card(ad, owned, False))
+                    if st.button("اقرأ الإعلان وقدّم", key=f"read_{ad['id']}", type="primary", width="stretch"):
+                        _opened(ad, owned)
+                        _read_ad(ad, owned)
+    _count([(int(ad["id"].partition(":")[2]), "seen", "") for ad in rows if not _own_company(ad)])
+
+
+def spread(rows: list, need: int, gap: int = 5) -> list:
+    """أول need إعلانًا بالترتيب نفسه، دون أن تتكرر الشركة قبل مرور gap إعلانات غيرها ما أمكن."""
+    rest, out = list(rows), []
+    while rest and len(out) < need:
+        near = {r["company"] for r in out[-gap:]}
+        out.append(rest.pop(next((i for i, r in enumerate(rest) if r["company"] not in near), 0)))
+    return out + rest
+
+
 def closing(ad: dict) -> str:
     if ad["closes"]:
         left = (date.fromisoformat(ad["closes"]) - date.today()).days
@@ -57,7 +118,7 @@ def _chip(name: str) -> str:
     return re.sub(r"[A-Za-z0-9.#+/&][A-Za-z0-9.#+/& -]*", lambda m: f'<bdi dir="ltr">{escape(m.group().rstrip())}</bdi>' + " " * (len(m.group()) - len(m.group().rstrip())), name)
 
 
-def card(ad: dict, owned: set) -> str:
+def card(ad: dict, owned: set, apply: bool = True) -> str:
     have, lack = market.match(ad, owned)
     job = future.JOBS.get(future.match_job(ad["title"]) or "")
     chips = "".join(f'<i class="have">✓ <bdi dir="rtl">{_chip(s)}</bdi></i>' for s in have) + "".join(f'<i><bdi dir="rtl">{_chip(s)}</bdi></i>' for s in lack[:max(3, 7 - len(have))])
@@ -67,13 +128,22 @@ def card(ad: dict, owned: set) -> str:
     need = ("خبرة سنة" if ad["years"] == 1 else "خبرة سنتين" if ad["years"] == 2 else f"خبرة من {ui.counted(ad['years'], 'year')}") if ad["years"] else "لا تشترط خبرة" if ad["years"] == 0 else adskills.LEVELS[ad["level"]] if ad["level"] else ""
     where = "، ".join(x for x in (_country(ad["country"]), ad["city"]) if x)
     own, star = ad["board"] == OWN, ad.get("star")
-    badge = (ui.pill("إعلان مميز", "warn") if star else "") + (ui.pill("جهة تحققنا منها" if ad["verified"] else "نشره صاحب العمل", "up" if ad["verified"] else "") if own else "")
-    # إعلان صاحب العمل نعرض نصه هنا، فرابطه قد يكون نموذج تقديم فقط. البريد والهاتف داخل النص يُحجبان: التقديم من الرابط وحده
-    body = f'<details class="full"><summary>اقرأ الإعلان</summary><p dir="auto">{escape(redact_contacts(ad["text"]))}</p></details>' if own else ""
+    badge = (ui.pill("إعلان مميز", "warn") if star else "") + (ui.pill("شركة موثّقة" if ad["verified"] else "نشره صاحب العمل", "up" if ad["verified"] else "") if own else "")
     return (f'<div class="job opening{" star" if star else ""}"><div class="job-head"><b dir="auto">{escape(ad["title"])}</b></div><small><bdi>{escape(ad["company"])}</bdi> · <bdi>{escape(where)}</bdi></small>'
             f'<div class="tags">{badge}{closing(ad)}{ui.pill(need) if need else ""}{trend}</div>'
-            + (f'<p class="fit">{fit}</p><div class="asks">{chips}{f"<i>+{more}</i>" if more > 0 else ""}</div>' if fit else "") + body
-            + f'<div class="row"><span></span><a class="apply" href="{escape(ad["link"])}" target="_blank" rel="noopener nofollow">التقديم على موقع الشركة</a></div></div>')
+            + (f'<p class="fit">{fit}</p><div class="asks">{chips}{f"<i>+{more}</i>" if more > 0 else ""}</div>' if fit else "")
+            + (f'<div class="row"><span></span><a class="apply" href="{escape(ad["link"])}" target="_blank" rel="noopener nofollow">التقديم على موقع الشركة</a></div>' if apply else "") + "</div>")
+
+
+def _picked(key: str) -> None:
+    st.session_state[f"{key}_kept"] = st.session_state[key]
+
+
+def _keep(key: str, known, first: str) -> None:
+    """يثبّت اختيار الزائر: وصول وظائف جديدة يغيّر أعداد القائمة، فتعيدها المكتبة إلى أولها بلا هذا."""
+    value = st.session_state.get(f"{key}_kept", st.session_state.get(key, first) if f"{key}_seen" not in st.session_state else first)
+    st.session_state[key] = value if not value or known[value] else ""
+    st.session_state[f"{key}_seen"] = True
 
 
 def figures(rows: list) -> str:
@@ -98,10 +168,14 @@ def page() -> None:
     st.multiselect("مهاراتك، لنرتب الوظائف الأقرب إليك", adskills.NAMES, key="market_skills", placeholder="اختر ما تعرفه، مثل: Excel، خدمة العملاء")
     owned = set(st.session_state["market_skills"])
     places, fields = Counter(r["country"] for r in rows), Counter(r["field"] for r in rows)
+    _keep("market_place", places, "eg")  # نبدأ بمصر، والزائر يغيّرها
+    _keep("market_field", fields, "")
+    junior = st.toggle("مناسبة لحديثي التخرج فقط", key="market_junior")
     a, b, c, d = st.columns([2, 3, 2, 3])
-    place = a.selectbox("الدولة", ["", *(k for k, _ in places.most_common())], format_func=lambda k: f"{_country(k)} ({places[k]:,})" if k else "كل الدول", key="market_place")
-    field = b.selectbox("المجال", ["", *(k for k in adskills.FIELDS if fields[k])], format_func=lambda k: f"{adskills.FIELDS[k]} ({fields[k]:,})" if k else "كل المجالات", key="market_field")
-    level = c.selectbox("الخبرة", list(LEVELS), format_func=LEVELS.get, key="market_level")
+    place = a.selectbox("الدولة", ["", *(k for k, _ in places.most_common())], format_func=lambda k: f"{_country(k)} ({places[k]:,})" if k else "كل الدول", key="market_place", on_change=_picked, args=("market_place",))
+    field = b.selectbox("المجال", ["", *(k for k in adskills.FIELDS if fields[k])], format_func=lambda k: f"{adskills.FIELDS[k]} ({fields[k]:,})" if k else "كل المجالات", key="market_field", on_change=_picked, args=("market_field",))
+    level = c.selectbox("الخبرة", list(LEVELS), format_func=LEVELS.get, key="market_level", disabled=junior)
+    level = "entry" if junior else level
     word = d.text_input("ابحث بالإنجليزية أو باسم الشركة", placeholder="accountant, Cairo, SGS", key="market_word", max_chars=80).lower().split()
     found = [r for r in rows if (not place or r["country"] == place) and (not field or r["field"] == field) and (level == "all" or r["level"] == level)
              and all(w in f"{r['title']} {r['company']} {r['city']}".lower() for w in word)]
@@ -122,14 +196,21 @@ def page() -> None:
         if st.session_state.get("market_view") != picked:
             st.session_state.update(market_view=picked, market_shown=PAGE)
         shown = st.session_state["market_shown"]
-        ui.html('<div class="jobs">' + "".join(card(r, owned) for r in found[:shown]) + "</div>")
-        if len(found) > shown:
-            st.button(f"اعرض المزيد ({len(found) - shown:,})", key="market_more", on_click=lambda: st.session_state.update(market_shown=shown + PAGE), width="stretch")
+        own, rest = [r for r in found if r["board"] == OWN], [r for r in found if r["board"] != OWN]
+        if own:
+            _direct(own[:shown], owned)
+            if rest:
+                ui.section("من صفحات توظيف الشركات", "file")
+        if sort == "new":
+            rest = spread(rest, shown)
+        ui.html('<div class="jobs">' + "".join(card(r, owned) for r in rest[:shown]) + "</div>")
+        if max(len(own), len(rest)) > shown:
+            st.button(f"اعرض المزيد ({max(len(own) - shown, 0) + max(len(rest) - shown, 0):,})", key="market_more", on_click=lambda: st.session_state.update(market_shown=shown + PAGE), width="stretch")
     if running:
         _gathering(len(rows))
     when = market.updated()[0]
     st.caption((f"آخر تحديث: {views.ago(when)}. " if when else "") + f"المصدر صفحات التوظيف الرسمية للشركات، والتقديم عليها مباشرة. نخفي ما انتهى موعده، وما زاد عمره على {market.MAX_AGE} يومًا بلا تاريخ إغلاق. "
-               "المجال والمهارات نستخرجها آليًا من نص الإعلان، فراجع الإعلان نفسه قبل التقديم. ولا تدفع مالًا مقابل وظيفة.")
+               "المجال والمهارات نستخرجها آليًا من نص الإعلان، فراجع الإعلان نفسه قبل التقديم. ولا تدفع مالًا مقابل وظيفة. في إعلانات أصحاب الأعمال على نواة نعدّ مرات الفتح والضغط ومهارات من فتحوها أرقامًا مجمعة، ولا نحفظ من هم.")
 
 
 def gap(found: list, owned: set) -> None:
