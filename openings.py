@@ -1,5 +1,6 @@
 """صفحتا الوظائف المفتوحة ونبض السوق: من مستودع engine/market.py."""
 import json
+import re
 from collections import Counter
 from datetime import date, timedelta
 from html import escape
@@ -51,10 +52,15 @@ def closing(ad: dict) -> str:
     return ui.pill("نُشرت اليوم" if days < 1 else "نُشرت أمس" if days == 1 else f"نُشرت {_day(ad['posted'])}، بلا تاريخ إغلاق")
 
 
+def _chip(name: str) -> str:
+    """اسم المهارة بترتيبه الصحيح: «.NET وC#» تنقلب نقطتها وعلامتها داخل السطر العربي بلا عزل."""
+    return re.sub(r"[A-Za-z0-9.#+/&][A-Za-z0-9.#+/& -]*", lambda m: f'<bdi dir="ltr">{escape(m.group().rstrip())}</bdi>' + " " * (len(m.group()) - len(m.group().rstrip())), name)
+
+
 def card(ad: dict, owned: set) -> str:
     have, lack = market.match(ad, owned)
     job = future.JOBS.get(future.match_job(ad["title"]) or "")
-    chips = "".join(f'<i class="have">✓ {escape(s)}</i>' for s in have) + "".join(f"<i>{escape(s)}</i>" for s in lack[:max(3, 7 - len(have))])
+    chips = "".join(f'<i class="have">✓ <bdi dir="rtl">{_chip(s)}</bdi></i>' for s in have) + "".join(f'<i><bdi dir="rtl">{_chip(s)}</bdi></i>' for s in lack[:max(3, 7 - len(have))])
     more = len(lack) - max(3, 7 - len(have))
     fit = f"<b>عندك {len(have)} من {len(have) + len(lack)}</b> مهارات ذكرها الإعلان" if owned and ad["skills"] else "مهارات ذكرها الإعلان" if ad["skills"] else ""
     trend = ui.pill(" ".join(future.VERDICTS[job["verdict"]][::2][::-1]), future.VERDICTS[job["verdict"]][1]) if job else ""

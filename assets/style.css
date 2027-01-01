@@ -478,3 +478,4 @@ a.feedback { display:block; width:fit-content; margin:26px auto 0; padding:7px 2
 .portal li::before { content:counter(step); position:absolute; inset-inline-start:0; top:1px; width:27px; height:27px; border-radius:50%; background:var(--gold); color:#3A2A00; font-weight:800; display:grid; place-items:center; } .portal li b { color:#fff; }
 .full summary { cursor:pointer; color:#0B5A53; font-weight:700; font-size:.88rem; } .job .full p { white-space:pre-line; margin:8px 0 0; line-height:1.9; }
 [data-testid="stForm"] [data-testid="stMultiSelect"] input { background:transparent !important; }
+.facts { display:grid; grid-template-columns:max-content 1fr; gap:4px 16px; margin:0 0 12px; text-align:right; } .facts dt { color:var(--muted); } .facts dd { margin:0; font-weight:600; overflow-wrap:anywhere; } .adtext { white-space:pre-line; line-height:1.9; margin:0; overflow-wrap:anywhere; }

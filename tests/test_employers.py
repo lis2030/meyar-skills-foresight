@@ -95,6 +95,15 @@ def test_database_made_before_the_years_column_is_upgraded():
     assert store.add_post(who, post(title="ثالثة")) == "ok" and store.posts("waiting")[0]["years"] == 2
 
 
+def test_mixed_names_keep_their_order_and_review_text_is_escaped(monkeypatch):
+    import openings
+    assert openings._chip(".NET وC#") == '<bdi dir="ltr">.NET</bdi> و<bdi dir="ltr">C#</bdi>' and openings._chip("القيادة") == "القيادة"
+    who, _ = store.add_employer("أ", "a@a.com")
+    store.add_post(who, post(text=TEXT + "<script>x</script>"))
+    page = _page(_open(True, monkeypatch, page="admin", admin_tab=":material/campaign: الإعلانات", landed=True))
+    assert "سنتان على الأقل" in page and "&lt;script&gt;" in page and "<script>" not in page
+
+
 def test_no_experience_needed_is_said_on_the_card():
     import openings
     who, _ = store.add_employer("أ", "a@a.com")

@@ -1,6 +1,7 @@
 """لوحة الإدارة: كل ما يغذي المنصة في مكان واحد. لا تُستدعى إلا بعد دخول المشرف."""
 import json
 from datetime import date, timedelta
+from html import escape
 
 import pandas as pd
 import streamlit as st
@@ -92,8 +93,9 @@ def waiting_posts() -> None:
         with st.expander(f"{p['title']}، {p['company']}", expanded=len(waiting) == 1):
             for flag in employers.flags(p):
                 st.warning(flag)
-            st.text(f"البريد: {p['email']} ({'أثبت صاحبه ملكيته' if p['email_ok'] else 'لم نتحقق منه'})\nالموقع: {p['website'] or 'لم يُذكر'}\nالمكان: {config.COUNTRIES[p['country'].upper()]}، {p['city']}\nالخبرة: {employers.YEARS.get(p['years'], 'لم تُحدد')}\nيُغلق: {p['closes']}\nالتقديم: {p['link']}")
-            st.text(p["text"])
+            facts = (("البريد", f"{p['email']} ({'أثبت صاحبه ملكيته' if p['email_ok'] else 'لم نتحقق منه'})"), ("الموقع", p["website"] or "لم يُذكر"), ("المكان", f"{config.COUNTRIES[p['country'].upper()]}، {p['city']}"),
+                     ("الخبرة", employers.YEARS.get(p["years"], "لم تُحدد")), ("يُغلق", p["closes"]), ("التقديم", p["link"]))
+            ui.html('<dl class="facts">' + "".join(f"<dt>{k}</dt><dd><bdi>{escape(v)}</bdi></dd>" for k, v in facts) + f'</dl><p class="adtext" dir="auto">{escape(p["text"])}</p>')
             st.caption("المهارات التي راجعها صاحب العمل: " + ("، ".join(json.loads(p["skills"] or "[]")) or "لا شيء"))
             left, right = st.columns(2)
             known = left.checkbox("تحققت من الجهة بنفسي", value=bool(p["verified"]), key=f"post_ok_{p['id']}", help="تظهر بجانب إعلاناتها عبارة «جهة تحققنا منها».")
