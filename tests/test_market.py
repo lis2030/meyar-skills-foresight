@@ -212,3 +212,9 @@ def test_pulse_counts_ads_and_states_its_limits():
 def test_home_shows_collected_jobs():
     market.refresh(ALL, Net([posting(1)]))
     assert "Junior Data Analyst" in _open(page="home")[1]
+
+
+@pytest.mark.parametrize("text,need", [("خبرة سنتين في المحاسبة", 2), ("خبرة لا تقل عن ثلاث سنوات", 3), ("خبرة ٥ سنوات", 5), ("خبرة من 3 إلى 5 سنوات", 3), ("سنة خبرة على الأقل", 1), ("خبرة عملية لمدة عامين", 2),
+                                       ("لا يشترط خبرة", 0), ("بدون خبرة", 0), ("No experience required", 0), ("خبرة في المبيعات. مدة العقد سنة", None), ("محاسب عام بخبرة جيدة", None), ("تأسست الشركة عام 2010 وخبرة موظفينا كبيرة", None)])
+def test_arabic_experience_is_read(text, need):
+    assert adskills.years(text) == need

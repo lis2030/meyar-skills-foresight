@@ -115,7 +115,7 @@ _FIELDS = [(k, re.compile(p)) for k, p in (
     ("business", r"\b(project|program|programme|product|operations?|strategy|business|manager|director|consultant|analyst|coordinator|supervisor|specialist|research\w*)\b|مدير|مشروع"))]
 _ENTRY = re.compile(r"\b(junior|jr|intern|internship|trainee|graduate|fresh|entry[- ]level|apprentice|management trainee|new grad)\b|متدرب|حديث التخرج")
 _SENIOR = re.compile(r"\b(senior|sr|lead|leader|head|manager|director|chief|principal|staff|vp|vice president|executive chef|expert|supervisor)\b|رئيس|مدير")
-_YEARS = re.compile(r"(?<![\d.])(\d{1,2})\s*(?:\+|plus)?\s*(?:(?:-|–|to|or)\s*\d{1,2}\s*\+?\s*)?(?:years?|yrs?|سنوات|سنة|عام)")
+_YEARS = re.compile(r"(?<![\d.])(\d{1,2})\s*(?:\+|plus)?\s*(?:(?:-|–|to|or|إلى|الى|أو|او)\s*\d{1,2}\s*\+?\s*)?(?:years?|yrs?|سنوات|سنين|سنة|أعوام|اعوام|عام)")
 LEVELS = {"entry": "تناسب حديثي التخرج", "mid": "تحتاج خبرة", "senior": "خبرة متقدمة", "": "الخبرة غير مذكورة"}
 
 
@@ -163,9 +163,23 @@ def field(title: str, known: list = ()) -> str:
     return next((k for k, p in _FIELDS if p.search(low)), "other")
 
 
+_AR_COUNT = {"ثلاث": 3, "أربع": 4, "اربع": 4, "خمس": 5, "ست": 6, "سبع": 7, "ثمان": 8, "ثماني": 8, "تسع": 9, "عشر": 10}
+_AR_FEW = re.compile(r"(خبرة[^.\n\d]{0,25}?)\b([لو]?(?:سنتين|سنتان|عامين|عامان)|ل?سنة)\b|\b(سنتين|سنتان|عامين|عامان|سنة)(?= (?:واحدة )?(?:من ال)?خبرة)")
+_NO_NEED = re.compile(r"(?:بدون|بلا|دون|لا (?:يشترط|يلزم|تشترط|تلزم)(?: وجود)?|غير مشترط\w*) (?:ال)?خبرة|(?:ال)?خبرة (?:غير مطلوبة|غير مشترطة|ليست شرطا)|no (?:prior |previous )?experience (?:is )?(?:required|needed|necessary)")
+
+
+def _arabic_years(low: str) -> str:
+    """«سنتين» و«ثلاث سنوات» و«٣ سنوات» إلى أرقام يقرؤها النمط نفسه."""
+    low = low.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
+    low = re.sub(r"\b(ثلاث|[أا]ربع|خمس|ست|سبع|ثماني?|تسع|عشر)ة? (?=سنوات|[أا]عوام|سنين)", lambda m: f"{_AR_COUNT[m.group(1)]} ", low)
+    return _AR_FEW.sub(lambda m: f"{m.group(1) or ''} {1 if 'سنة' in (m.group(2) or m.group(3)) else 2} سنوات", low)
+
+
 def years(text: str) -> int | None:
-    """أقل سنوات خبرة يذكرها الإعلان، أو None."""
-    low = text.lower()
+    """أقل سنوات خبرة يذكرها الإعلان، وصفر إن قال إنها غير مشترطة، أو None."""
+    low = _arabic_years(text.lower())
+    if _NO_NEED.search(low):
+        return 0
     near = [int(m.group(1)) for m in _YEARS.finditer(low) if re.search(r"experience|exp\b|background|خبرة", low[max(0, m.start() - 90):m.end() + 90])]
     return min(near) if near and min(near) <= 25 else None
 
