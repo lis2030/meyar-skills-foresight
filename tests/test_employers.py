@@ -394,3 +394,11 @@ def test_first_page_mixes_companies():
     mixed = openings.spread(rows, 8)
     assert [r["company"] for r in mixed[:7]] == ["A", "B", "C", "D", "E", "F", "A"] and len(mixed) == len(rows)
     assert openings.spread([{"company": "A"}] * 3, 3) == [{"company": "A"}] * 3
+
+
+@pytest.mark.parametrize("number,country,link", [("01012345678", "eg", "https://wa.me/201012345678"), ("٠١٠ ١٢٣٤ ٥٦٧٨", "eg", "https://wa.me/201012345678"), ("+966 50 123 4567", "eg", "https://wa.me/966501234567"), ("0501234567", "sa", "https://wa.me/966501234567"),
+                                                 ("00201012345678", "sa", "https://wa.me/201012345678"), ("201012345678", "eg", "https://wa.me/201012345678"), ("123", "eg", ""), ("", "eg", ""), ("javascript:1", "eg", "")])
+def test_workshops_can_receive_applicants_on_whatsapp(number, country, link):
+    assert employers.whatsapp(number, country) == link
+    if link:
+        assert employers.problems({**post(link=link), "languages": []}) == [] and "واتساب" in employers.flags({**post(link=link), "email": "hr@nile.com", "website": "https://nile.com", "email_ok": 1})[0]

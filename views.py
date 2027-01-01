@@ -134,7 +134,7 @@ def outlook_link() -> str:
 
 
 def after_school() -> None:
-    banner("بعد الثانوية", "للطالب وولي الأمر: كيف قد يبدو السوق يوم التخرج، لا يوم التنسيق.", "01")
+    title("بعد الثانوية العامة", "للطالب وولي الأمر: كيف قد يبدو السوق يوم التخرج، لا يوم التنسيق.")
     with st.expander("لا أعرف أي كلية تناسبني: مقياس الميول (دقيقتان)", expanded=bool(st.session_state.get("quiz_open"))):
         quiz()
     left, right = st.columns([2, 3])

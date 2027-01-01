@@ -20,7 +20,7 @@ import config
 from engine import adskills, store
 from engine.thesaurus_search import redact_contacts
 
-VERSION = 2  # ارفعه عند تغيير طريقة القراءة، فتُقرأ الإعلانات المحفوظة من جديد
+VERSION = 3  # ارفعه عند تغيير طريقة القراءة، فتُقرأ الإعلانات المحفوظة من جديد
 FRESH, REST, MAX_AGE, DETAILS = 12 * 3600, 600, 60, 3000  # ثواني التحديث، والراحة بعد فشل كامل، وأقصى عمر بالأيام، وأقصى صفحات تفاصيل في المرة
 ARAB = {"eg": ("egypt", "cairo", "giza", "alexandria"), "sa": ("saudi arabia", "ksa", "riyadh", "jeddah", "dammam", "khobar", "neom"),
         "ae": ("united arab emirates", "uae", "dubai", "abu dhabi", "sharjah"), "qa": ("qatar", "doha"), "kw": ("kuwait",), "bh": ("bahrain", "manama"), "om": ("oman", "muscat"),

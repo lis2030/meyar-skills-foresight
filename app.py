@@ -7,6 +7,7 @@ import advanced
 import auth
 import careers
 import config
+import crafts
 import guide
 import insight
 import studio
@@ -27,7 +28,7 @@ PAGES = {
     "guide": ("المهن", guide.render),
     "hybrid": ("المهن الهجينة", insight.hybrid_page),
     "index": ("مؤشر نواة", insight.index_page),
-    "school": ("بعد الثانوية", views.after_school),
+    "school": ("اختر طريقك", crafts.render),
     "creative": ("الصناعات الإبداعية", studio.render),
     "future": ("وظائف 2030", views.future_jobs),
     "ai": ("تأثير الذكاء الاصطناعي", careers.ai_jobs),
@@ -61,7 +62,7 @@ if st.session_state["page"] not in PAGES:
 page = st.session_state["page"]
 # التبويبات الأفقية: العنوان، ثم روابطه (الاسم، الصفحة، التبويب داخلها). «للجامعات» وحدها قائمة منسدلة.
 MENU = [
-    ("الرئيسية", [("الرئيسية", "home", {})]), ("المهن", [("المهن", "guide", {})]), ("المهن الهجينة", [("المهن الهجينة", "hybrid", {})]), ("بعد الثانوية", [("بعد الثانوية", "school", {})]),
+    ("الرئيسية", [("الرئيسية", "home", {})]), ("المهن", [("المهن", "guide", {})]), ("المهن الهجينة", [("المهن الهجينة", "hybrid", {})]), ("اختر طريقك", [("اختر طريقك", "school", {})]),
     ("الصناعات الإبداعية", [("الصناعات الإبداعية", "creative", {})]), ("وظائف 2030", [("وظائف 2030", "future", {})]),
     ("الذكاء الاصطناعي", [("تأثير الذكاء الاصطناعي", "ai", {})]), ("جرّب مهنة", [("جرّب مهنة", "trial", {})]),
     ("طريقي", [("طريقي", "path", {})]), ("ملفي المهني", [("ملفي المهني", "passport", {})]),
@@ -79,6 +80,9 @@ def follow(links: list, widget: str) -> None:
 def open_page(target: str, state: dict) -> None:
     if target in ("guide", "home"):  # يفتح أول الصفحة لا آخر مهنة
         for key in (*guide.KEYS, "said"):
+            st.session_state.pop(key, None)
+    if target == "school":  # يبدأ من الأبواب الأربعة
+        for key in crafts.KEYS:
             st.session_state.pop(key, None)
     views.go(target, **state)
 

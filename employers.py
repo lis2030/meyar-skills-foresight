@@ -25,6 +25,8 @@ MIN_PASSWORD, SIGNUPS_A_DAY, ENOUGH = 10, 200, 5  # ENOUGH: أقل عدد مهت
 MINE, NEW, ACCOUNT = "إعلاناتي", "إعلان جديد", "الحساب"
 ARAB = {k.lower(): v for k, v in config.COUNTRIES.items()}
 YEARS = {0: "لا يشترط خبرة", 1: "سنة على الأقل", 2: "سنتان على الأقل", 3: "3 سنوات على الأقل", 4: "4 سنوات على الأقل", 5: "5 سنوات على الأقل", 7: "7 سنوات على الأقل", 10: "10 سنوات على الأقل"}
+DIAL = {"eg": "20", "sa": "966", "ae": "971", "qa": "974", "kw": "965", "bh": "973", "om": "968", "jo": "962", "lb": "961", "iq": "964", "ma": "212", "tn": "216", "dz": "213", "ly": "218", "ps": "970", "sy": "963", "ye": "967", "sd": "249"}
+CHAT = "https://wa.me/"
 LANGUAGES = [n for n in adskills.NAMES if n.startswith("اللغة ")]
 STATUS = {"waiting": ("قيد المراجعة", "warn"), "live": ("منشور", "up"), "paused": ("موقوف مؤقتًا", ""), "rejected": ("مرفوض", "down"), "withdrawn": ("سحبته", "")}
 PUBLIC_MAIL = {"gmail.com", "googlemail.com", "yahoo.com", "hotmail.com", "outlook.com", "live.com", "icloud.com", "aol.com", "protonmail.com", "proton.me", "mail.com", "yandex.com"}
@@ -36,12 +38,28 @@ def _domain(text: str) -> str:
     return host.lower().removeprefix("www.")
 
 
+def whatsapp(number: str, country: str) -> str:
+    """رابط محادثة من رقم محلي أو دولي، أو نص فارغ إن لم يكن رقمًا."""
+    digits = re.sub(r"[^\d+]", "", str(number).translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")))
+    code = DIAL.get(country, "")
+    if digits.startswith("+"):
+        digits = digits[1:]
+    elif digits.startswith("00"):
+        digits = digits[2:]
+    elif code and not (digits.startswith(code) and len(digits) > 10):
+        digits = code + digits.lstrip("0")
+    return f"{CHAT}{digits}" if digits.isdigit() and 10 <= len(digits) <= 15 else ""
+
+
 def flags(post: dict) -> list:
     """ما يستحق انتباه المشرف. إشارات للمراجعة وليست أحكامًا."""
     out, mail, link, site = [], _domain(post["email"]), _domain(post["link"]), _domain(post["website"] or "")
+    chat = post["link"].startswith(CHAT)
+    if chat:
+        out.append("التقديم على واتساب. اتصل بالرقم وتأكد من صاحبه قبل النشر.")
     if mail in PUBLIC_MAIL:
         out.append("البريد من خدمة عامة وليس من نطاق الشركة. تأكد من الجهة بالهاتف أو من موقعها.")
-    elif not any(h == mail or h.endswith("." + mail) or mail.endswith("." + h) for h in (link, site) if h):
+    elif not any(h == mail or h.endswith("." + mail) or mail.endswith("." + h) for h in ("" if chat else link, site) if h):
         out.append("نطاق البريد لا يطابق الموقع ولا رابط التقديم.")
     if not post["email_ok"]:
         out.append("لم يثبت صاحب الإعلان ملكيته للبريد.")
@@ -319,10 +337,13 @@ def write(me: dict) -> None:
         years = a.selectbox("سنوات الخبرة *", list(YEARS), index=list(YEARS).index(old["years"]) if old.get("years") in YEARS else None, format_func=YEARS.get, placeholder="اختر")
         languages = b.multiselect("اللغات المطلوبة", LANGUAGES, default=old.get("languages", []), format_func=lambda n: n.removeprefix("اللغة "), placeholder="اختر لغة أو أكثر، أو اتركها فارغة")
         text = st.text_area("المهام والشروط والشهادات المطلوبة *", old.get("text", ""), height=200, max_chars=6000, placeholder="اكتب مهام الوظيفة، وشروطها، والبرامج التي تستخدمها، والمؤهل أو الشهادات المطلوبة.")
-        link = st.text_input("رابط التقديم *", old.get("link", ""), max_chars=900, placeholder="https://company.com/careers/accountant", help="صفحة الوظيفة على موقعك، أو نموذج تقديم مثل Google Forms. لا نستقبل السير الذاتية.")
+        chat = old.get("link", "").startswith(CHAT)
+        a, b = st.columns([3, 2])
+        link = a.text_input("رابط التقديم", "" if chat else old.get("link", ""), max_chars=900, placeholder="https://company.com/careers/accountant", help="صفحة الوظيفة على موقعك، أو نموذج تقديم مثل Google Forms. لا نستقبل السير الذاتية.")
+        phone = b.text_input("أو رقم واتساب للتقديم", "+" + old["link"][len(CHAT):] if chat else old.get("phone", ""), max_chars=25, placeholder="01012345678", help="للورش والمحلات التي ليس لها موقع. يظهر للزوار، فاستخدم رقم العمل لا رقمك الشخصي.")
         if not st.form_submit_button("استخرج المهارات", type="primary"):
             return
-    draft = {"title": title, "kind": kind, "country": country, "city": city, "closes": closes.isoformat(), "text": text, "years": years, "languages": languages, "link": link.strip()}
+    draft = {"title": title, "kind": kind, "country": country, "city": city, "closes": closes.isoformat(), "text": text, "years": years, "languages": languages, "phone": phone, "link": link.strip() or whatsapp(phone, country)}
     draft = {k: v.strip() if isinstance(v, str) else v for k, v in draft.items()}
     wrong = problems(draft)
     if wrong:
@@ -347,7 +368,7 @@ def problems(d: dict) -> list:
     if len(d["text"]) < 80:
         out.append("الوصف قصير. اكتب المهام والشروط في 80 حرفًا على الأقل.")
     if not (store.safe_link(d["link"]) and "." in _domain(d["link"])):
-        out.append("رابط التقديم يبدأ بـ https:// ويفتح صفحة التقديم.")
+        out.append("اكتب رابط تقديم يبدأ بـ https:// أو رقم واتساب صحيحًا.")
     return out
 
 

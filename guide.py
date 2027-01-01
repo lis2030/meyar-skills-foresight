@@ -120,8 +120,11 @@ def home() -> None:
                     f'وداخل كل مهنة نقارنها <a href="{atlas.SOURCES["eu"][1]}" target="_blank" rel="noopener">بمؤشر المفوضية الأوروبية</a>.</p>')
         with cloud:
             ui.clickable("nawa_bubbles", art.bubbles(), "cloud", _picked)
-    import openings  # هنا لتجنب استيراد دائري
+    import crafts  # هنا لتجنب استيراد دائري
+    import openings
 
+    ui.html('<h2>ابدأ من حيث أنت</h2><p class="sub">الشهادة بداية واحدة من أربع.</p>')
+    crafts.doors("home")
     market.start()  # يبدأ الجمع من أول زائر، فتكون الوظائف جاهزة عند فتح صفحتها
     ads = (store.public_jobs()[:1] + openings.teaser())[:3]
     if ads:

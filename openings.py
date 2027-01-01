@@ -11,7 +11,7 @@ import auth
 import config
 import ui
 import views
-from engine import adskills, future, market, paths, store
+from engine import adskills, crafts, future, market, paths, store
 from engine.thesaurus_search import redact_contacts
 
 PAGE = 24
@@ -77,7 +77,7 @@ def _applied(ad: dict) -> None:
 def _read_ad(ad: dict, owned: set) -> None:
     # النص نعرضه هنا، فرابط صاحب العمل قد يكون نموذج تقديم فقط. البريد والهاتف داخله يُحجبان: التقديم من الرابط وحده
     ui.html(f'<div class="jobs one">{card(ad, owned, False)}</div><p class="adtext" dir="auto">{escape(redact_contacts(ad["text"]))}</p>')
-    st.link_button("التقديم على موقع الشركة", ad["link"], type="primary", on_click=_applied, args=(ad,), width="stretch")
+    st.link_button("تواصل على واتساب للتقديم" if ad["link"].startswith("https://wa.me/") else "التقديم على موقع الشركة", ad["link"], type="primary", on_click=_applied, args=(ad,), width="stretch")
     st.caption("تنتقل إلى رابط الشركة. لا تدفع مالًا مقابل وظيفة.")
 
 
@@ -167,6 +167,12 @@ def page() -> None:
         st.session_state["market_skills"] = _mine()
     st.multiselect("مهاراتك، لنرتب الوظائف الأقرب إليك", adskills.NAMES, key="market_skills", placeholder="اختر ما تعرفه، مثل: Excel، خدمة العملاء")
     owned = set(st.session_state["market_skills"])
+    craft = crafts.all_crafts().get(st.session_state.get("craft_words"))
+    if craft:
+        rows = crafts.openings(craft, rows)
+        a, b = st.columns([4, 1], vertical_alignment="center")
+        a.info(f"تعرض الآن وظائف «{craft['name']}» وحدها، في كل الدول.")
+        b.button("اعرض الكل", key="craft_clear", width="stretch", on_click=lambda: st.session_state.pop("craft_words", None))
     places, fields = Counter(r["country"] for r in rows), Counter(r["field"] for r in rows)
     _keep("market_place", places, "eg")  # نبدأ بمصر، والزائر يغيّرها
     _keep("market_field", fields, "")

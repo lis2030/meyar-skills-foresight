@@ -73,6 +73,15 @@ SKILLS = {
     "القانون والعقود": ("Contracts and Law", r"contract (?:management|drafting|administration|negotiation)|legal (?:advice|research|documents|drafting)|corporate law|litigation", "صياغة العقود|القانون"),
     "الأدوية والشؤون التنظيمية": ("Pharmaceuticals", r"pharmaceutical\w*|regulatory affairs|pharmacovigilance|medical representative|gmp", "الادوية|الصيدلة"),
     "رعاية المرضى": ("Patient Care", r"patient (?:care|safety)|clinical (?:care|practice|trials?|skills)|nursing|first aid|cpr", "رعاية المرضى|التمريض"),
+    "التركيبات الكهربائية": ("Electrical Installation", r"electrical (?:installation|wiring|maintenance|panels?)|wiring|circuit breakers?", "تركيبات كهربائية|التركيبات الكهربائية|لوحات كهرباء|تمديد الكهرباء|صيانة كهربائية"),
+    "السباكة": ("Plumbing", r"plumbing|pipe ?fitting|sanitary", "السباكة|سباكة|الصرف الصحي"),
+    "اللحام": ("Welding", r"welding|welds?|mig|tig|smaw|brazing", "اللحام|لحام"),
+    "التكييف والتبريد": ("HVAC and Refrigeration", r"hvac|air[- ]condition\w+|refrigeration|chillers?", "التكييف|التبريد"),
+    "صيانة السيارات": ("Vehicle Maintenance", r"(?:vehicle|automotive|car|fleet) (?:maintenance|repair|diagnos\w+)|engine repair", "صيانة السيارات|اصلاح السيارات"),
+    "أنظمة الطاقة الشمسية": ("Solar Energy Systems", r"solar (?:panels?|pv|energy|power|systems?)|photovoltaic", "الطاقة الشمسية|الواح شمسية"),
+    "النجارة": ("Carpentry and Woodworking", r"carpentry|woodwork\w*|joinery|cabinet making", "النجارة|نجارة"),
+    "الخياطة والتفصيل": ("Sewing and Tailoring", r"sewing|tailoring|pattern ?making|garment (?:making|construction)", "الخياطة|خياطة|تفصيل الملابس|باترون"),
+    "الأعمال اليدوية التراثية": ("Traditional Handicrafts", r"handicrafts?|pottery|hand ?weaving|leathercraft|jewel(?:le)?ry making", "خزف|حرف يدوية|الحرف اليدوية|نسيج يدوي|صناعة الحلي|منتجات جلدية"),
     "التدريس": ("Teaching", r"teaching|lesson plans?|curriculum|classroom|tutoring", "التدريس|المناهج"),
     "البحث العلمي": ("Research", r"(?:academic|scientific|qualitative|quantitative|user) research|research (?:methods?|projects?|skills)|literature review", "البحث العلمي"),
     "إدارة الوثائق والأرشفة": ("Document Management", r"document (?:control|management)|archiv\w+|records? management|filing", "الارشفة|ادارة الوثائق"),
@@ -99,7 +108,7 @@ _AR = {k: [normalize_ar(w) for w in v[2].split("|")] for k, v in SKILLS.items() 
 
 # المجال من المسمى أولًا. الترتيب مهم: الأدق قبل الأعم
 FIELDS = {
-    "hospitality": "السياحة والفنادق والمطاعم", "tech": "البرمجة والبيانات", "engineering": "الهندسة والتشييد", "health": "الصحة والدواء", "safety": "السلامة والجودة والمعامل",
+    "hospitality": "السياحة والفنادق والمطاعم", "tech": "البرمجة والبيانات", "engineering": "الهندسة والحرف الفنية", "health": "الصحة والدواء", "safety": "السلامة والجودة والمعامل",
     "finance": "المحاسبة والمالية", "hr": "الموارد البشرية والإدارة", "marketing": "التسويق والتصميم", "sales": "المبيعات", "service": "خدمة العملاء",
     "logistics": "الإمداد والمشتريات", "law": "القانون والامتثال", "education": "التعليم والتدريب", "business": "الإدارة والمشروعات", "other": "مجالات أخرى"}
 _FIELDS = [(k, re.compile(p)) for k, p in (
@@ -116,7 +125,7 @@ _FIELDS = [(k, re.compile(p)) for k, p in (
     ("sales", r"\b(sales|account (?:manager|executive)|business development|key account|acquisition|partnerships?|commercial|presales|merchant)\b|مبيعات"),
     ("service", r"\b(customer|client (?:service|support)|call cent\w*|contact cent\w*|support (?:agent|specialist|representative)|onboarding|care advisor|partner care|retention)\b|خدمة العملاء"),
     ("logistics", r"\b(logistics|supply|procurement|purchas\w*|warehouse|inventory|store ?keeper|buyer|fleet|driver|picker|dispatch\w*|import|export|customs|stock)\b|مخازن|مشتريات|سائق"),
-    ("engineering", r"\b(engineer\w*|architect\w*|civil|structural|mechanical|electrical|mep|construction|survey\w*|quantity|bim|draughts\w*|drafts\w*|cad|technician|maintenance|site|resident|planner|landscape|drilling|operator|plumber|electrician|carpenter|painter|geotechnical)\b|مهندس|فني|صيانة"),
+    ("engineering", r"\b(engineer\w*|architect\w*|civil|structural|mechanical|electrical|mep|construction|survey\w*|quantity|bim|draughts\w*|drafts\w*|cad|technician|maintenance|site|resident|planner|landscape|drilling|operator|plumber|electrician|carpenter|painter|geotechnical|weld\w*|hvac|mechanic|solar|tailor|seamstress|handyman)\b|مهندس|فني|صيانة|كهربائي|سباك|لحام|نجار|ميكانيكي|ترزي|خياط|نساج|خزاف|خزّاف"),
     ("business", r"\b(project|program|programme|product|operations?|strategy|business|manager|director|consultant|analyst|coordinator|supervisor|specialist|research\w*)\b|مدير|مشروع"))]
 _ENTRY = re.compile(r"\b(junior|jr|intern|internship|trainee|graduate|fresh|entry[- ]level|apprentice|management trainee|new grad)\b|متدرب|حديث التخرج")
 _SENIOR = re.compile(r"\b(senior|sr|lead|leader|head|manager|director|chief|principal|staff|vp|vice president|executive chef|expert|supervisor)\b|رئيس|مدير")

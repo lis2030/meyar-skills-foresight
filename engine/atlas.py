@@ -103,6 +103,14 @@ def _egypt() -> dict:
     return {row["isco"]: row for row in rows("egypt.csv")}
 
 
+def egypt_group(isco: str) -> dict | None:
+    return _egypt().get(isco)
+
+
+def egypt_groups() -> list:
+    return list(_egypt().values())
+
+
 def _first(job: dict) -> tuple:
     """ترتيب العرض: المهن الشائعة بين الطلاب، ثم التي لها رقم دولي، ثم الباقي."""
     return job["en"] not in COMMON, job["en"] not in FAMILIAR, not trend(job), not job["isco"].startswith("2"), len(job["ar"])

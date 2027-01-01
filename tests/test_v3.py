@@ -21,9 +21,11 @@ PASSWORD = "s3cret-سر"
 PUBLIC = ["home", "guide", "school", "future", "creative", "path", "board", "plans", "university", "evidence", "ai", "trial", "passport"]
 
 
-def _open(page, password=None):
+def _open(page, password=None, **state):
     app = _app(password)
     app.session_state["page"] = page
+    for key, value in state.items():
+        app.session_state[key] = value
     return app.run()
 
 
@@ -185,7 +187,7 @@ def test_admin_page_is_unreachable_for_visitors():
 def test_main_tabs_are_visible_and_only_one_is_a_dropdown():
     app = _open("home")
     tabs = [b.label for b in app.button if str(b.key).startswith("nav_")]
-    assert {"الرئيسية", "المهن", "بعد الثانوية", "الصناعات الإبداعية", "وظائف 2030", "المهن الهجينة", "مؤشر نواة", "الذكاء الاصطناعي", "جرّب مهنة", "طريقي", "ملفي المهني",
+    assert {"الرئيسية", "المهن", "اختر طريقك", "الصناعات الإبداعية", "وظائف 2030", "المهن الهجينة", "مؤشر نواة", "الذكاء الاصطناعي", "جرّب مهنة", "طريقي", "ملفي المهني",
             "وظائف متاحة"} <= set(tabs)
     assert list(_menus(app)) == ["القائمة", "للجامعات"]  # «القائمة» للهاتف وحده
     for key, page in (("nav_1", "guide"), ("nav_2", "hybrid"), ("nav_3", "school"), ("nav_4", "creative"), ("nav_5", "future"), ("nav_6", "ai"), ("nav_7", "trial"), ("nav_8", "path"),
@@ -312,13 +314,13 @@ def test_quiz_scores_and_suggestions():
 
 @pytest.mark.parametrize("college", list(horizon.COLLEGES))
 def test_every_college_page_renders(college):
-    app = _open("school")
+    app = _open("school", road="general")
     next(s for s in app.selectbox if s.key == "college").select(college).run()
     assert not app.exception and "التخرج المتوقع" in _page(app)
 
 
 def test_quiz_result_opens_the_college():
-    app = _open("school")
+    app = _open("school", road="general")
     for slider in app.select_slider:
         index = int(slider.key[1:])
         slider.set_value(3 if horizon.QUESTIONS[index][0] == "analyze" else 0)
@@ -501,7 +503,7 @@ def test_admin_module_refuses_visitors():
 
 
 def test_college_comparison():
-    app = _open("school")
+    app = _open("school", road="general")
     next(s for s in app.selectbox if s.key == "other_college").select("arts").run()
     assert not app.exception and "وظائف تتغير أو تتراجع" in _page(app)
 
