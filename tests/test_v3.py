@@ -224,13 +224,13 @@ def test_admin_page_is_unreachable_for_visitors():
 def test_main_tabs_are_visible_and_only_one_is_a_dropdown():
     app = _open("home")
     tabs = [b.label for b in app.button if str(b.key).startswith("nav_")]
-    assert {"الرئيسية", "المهن", "اختر طريقك", "الصناعات الإبداعية", "وظائف 2030", "المهن الهجينة", "مؤشر نواة", "الذكاء الاصطناعي", "طريقي", "ملفي المهني",
-            "وظائف متاحة"} <= set(tabs)
+    assert tabs[-7:] == ["الرئيسية", "المهن", "اختر طريقك", "الصناعات الإبداعية", "وظائف 2030", "الذكاء الاصطناعي", "أدواتي"] and {"مؤشر نواة", "وظائف متاحة"} <= set(tabs)
     assert list(_menus(app)) == ["القائمة", "للجامعات"]  # «القائمة» للهاتف وحده
-    for key, page in (("nav_1", "guide"), ("nav_2", "hybrid"), ("nav_3", "school"), ("nav_4", "creative"), ("nav_5", "future"), ("nav_6", "ai"), ("nav_7", "path"),
-                      ("nav_8", "passport"), ("nav_index", "index"), ("nav_0", "home")):
+    for key, page in (("nav_1", "guide"), ("sub_hybrid", "hybrid"), ("sub_guide", "guide"), ("nav_2", "school"), ("nav_3", "creative"), ("nav_4", "future"), ("nav_5", "ai"),
+                      ("nav_6", "path"), ("sub_passport", "passport"), ("sub_path", "path"), ("nav_index", "index"), ("nav_0", "home")):
         next(b for b in app.button if b.key == key).click().run()
         assert app.session_state["page"] == page and not app.exception
+        assert bool([b for b in app.button if str(b.key).startswith("sub_")]) == (page in ("guide", "hybrid", "path", "passport"))
     _menus(app)["للجامعات"].click("الاشتراكات").run()
     assert (app.session_state["page"], app.session_state["campus"]) == ("university", "الاشتراكات")
 

@@ -62,12 +62,11 @@ if st.session_state["page"] == "trial":  # تبويب أُلغي، ورابطه 
 if st.session_state["page"] not in PAGES:
     st.session_state["page"] = "home"
 page = st.session_state["page"]
-# التبويبات الأفقية: العنوان، ثم روابطه (الاسم، الصفحة، التبويب داخلها). «للجامعات» وحدها قائمة منسدلة.
+# التبويبات الأفقية: العنوان، ثم روابطه (الاسم، الصفحة، التبويب داخلها). المهن وأدواتي يفتحان أول صفحة، وتحتهما شريط ينقل بين صفحاتهما. للجامعات قائمة منسدلة.
 MENU = [
-    ("الرئيسية", [("الرئيسية", "home", {})]), ("المهن", [("المهن", "guide", {})]), ("المهن الهجينة", [("المهن الهجينة", "hybrid", {})]), ("اختر طريقك", [("اختر طريقك", "school", {})]),
+    ("الرئيسية", [("الرئيسية", "home", {})]), ("المهن", [("دليل المهن", "guide", {}), ("المهن الهجينة", "hybrid", {})]), ("اختر طريقك", [("اختر طريقك", "school", {})]),
     ("الصناعات الإبداعية", [("الصناعات الإبداعية", "creative", {})]), ("وظائف 2030", [("وظائف 2030", "future", {})]),
-    ("الذكاء الاصطناعي", [("تأثير الذكاء الاصطناعي", "ai", {})]),
-    ("طريقي", [("طريقي", "path", {})]), ("ملفي المهني", [("ملفي المهني", "passport", {})]),
+    ("الذكاء الاصطناعي", [("تأثير الذكاء الاصطناعي", "ai", {})]), ("أدواتي", [("طريقي", "path", {}), ("ملفي المهني", "passport", {})]),
     ("للجامعات", [(name, "university", {"campus": name}) for name in views.CAMPUS]),
 ]
 LINKS = [*(link for _, links in MENU for link in links), ("مؤشر نواة", "index", {}), ("انشر وظيفة", "board", {"board_tab": views.EMPLOYER}), ("المصادر", "evidence", {})]
@@ -107,12 +106,17 @@ with st.container(key="bar"):
         st.menu_button("القائمة", range(len(LINKS)), key="nav_phone", format_func=lambda i: LINKS[i][0], on_click=follow, args=(LINKS, "nav_phone"))
 with st.container(key="tabs"):
     for number, (name, links) in enumerate(MENU):
-        with st.container(key=f"menu_{'on' if links[0][1] == page else 'off'}_{number}"):
-            if len(links) == 1:
-                st.button(name, key=f"nav_{number}", type="tertiary", on_click=open_page, args=links[0][1:])
-            else:
+        with st.container(key=f"menu_{'on' if page in {link[1] for link in links} else 'off'}_{number}"):
+            if links[0][1] == "university":
                 st.menu_button(name, range(len(links)), key=f"nav_{number}", type="tertiary", format_func=lambda i, links=links: links[i][0],
                                on_click=follow, args=(links, f"nav_{number}"))
+            else:
+                st.button(name, key=f"nav_{number}", type="tertiary", on_click=open_page, args=links[0][1:])
+inside = next((links for _, links in MENU if len({link[1] for link in links}) > 1 and page in {link[1] for link in links}), [])
+if inside:
+    with st.container(key="subtabs"):
+        for name, target, state in inside:
+            st.button(name, key=f"sub_{target}", type="primary" if target == page else "tertiary", on_click=open_page, args=(target, state))
 PAGES[page][1]()
 
 if page != "admin":  # صفحة الإدارة تعرض تذييلها مع إسناد المكنز
