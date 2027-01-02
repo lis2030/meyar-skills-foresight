@@ -12,13 +12,13 @@ import prep_esco
 import prep_research
 import studio
 import views
-from engine import creative, curriculum_gap, exposure, foresight_radar, future, horizon, jobs_sheet, mailer, passport, paths, places, program, research, store, trials
+from engine import atlas, creative, curriculum_gap, exposure, foresight_radar, future, horizon, jobs_sheet, mailer, passport, paths, places, program, research, store, trials
 from engine.catalog import FUTURE_SKILLS
 from tests.test_engines import _app, _login
 from tests.test_v2 import KEY, _Counts, _page
 
 PASSWORD = "s3cret-سر"
-PUBLIC = ["home", "guide", "school", "future", "creative", "path", "board", "plans", "university", "evidence", "ai", "trial", "passport"]
+PUBLIC = ["home", "guide", "school", "future", "creative", "path", "board", "plans", "university", "evidence", "ai", "passport"]
 
 
 def _open(page, password=None, **state):
@@ -61,20 +61,57 @@ def test_match_job(text, job):
     assert future.match_job(text) == job
 
 
-# ---------- المسارات ----------
-def test_paths_follow_the_study():
-    assert len(paths.PATHS) == 51 and len(paths.creative_paths()) == 25
-    for path in paths.PATHS.values():
-        assert len(path["skills"]) >= 3 and set(path["jobs"]) <= set(future.JOBS)
-        assert not path["family"] or (path["family"] in paths.FAMILIES and path["project"] and path["sponsor"])
-    assert all(paths.creative_paths(f) for f in paths.FAMILIES)
+# ---------- طريقي على دليل المهن كله ----------
+_id = lambda name: atlas.by_english(name)["id"]
 
 
-def test_recommend_and_closest():
-    result = paths.recommend(paths.PATHS["film_tv"], ["التصوير السينمائي", "directing"])
-    assert result["have"] == ["التصوير السينمائي", "الإخراج"] and result["match"] == 40
-    assert paths.PATHS[paths.closest(["تحرير الفيديو", "تصميم الصوت"])[0][0]]["family"]
-    assert paths.closest([]) == []
+def test_the_old_fixed_paths_are_gone_everywhere():
+    """المنصة كلها تقوم على دليل المهن، ولا يبقى أثر لقائمة المسارات القديمة."""
+    assert not hasattr(paths, "PATHS") and atlas.size() == {"jobs": 2998, "specialties": 74, "skills": 13395, "must": 20, "tools": 195}
+    for page in PUBLIC:
+        text = _page(_open(page))
+        assert "51 مسار" not in text and "25 مسار" not in text, page
+    for file in [*config.ROOT.glob("*.py"), *(config.ROOT / "engine").glob("*.py")]:
+        assert "paths.PATHS" not in file.read_text(encoding="utf-8"), file.name
+
+
+def test_stages_follow_what_is_missing_not_a_fixed_number():
+    import way
+
+    job = atlas.by_english("accountant")
+    ids = [int(s["id"]) for s in atlas.must(job)]
+    parts = way.stages(job, set())
+    assert len(parts["first"]) == way.FIRST and len(parts["first"]) + len(parts["next"]) == len(ids) and 0 < len(parts["best"]) <= way.BEST
+    parts = way.stages(job, set(ids[:-2]))
+    assert [int(s["id"]) for s in parts["first"]] == ids[-2:] and not parts["next"]
+    assert not way.stages(job, set(ids))["first"]
+    assert [way.duration(n, h) for n, h in ((1, 30), (2, 30), (6, 30), (6, 10), (6, 6))] == ["أسبوع واحد", "أسبوعين", "6 أسابيع", "4 أشهر", "7 أشهر"]
+
+
+def test_road_grows_with_the_number_of_stops():
+    import xml.dom.minidom
+
+    from engine import art
+    heights = []
+    for count in (1, 2, 5, 6, 12, 18):
+        svg = art.road([f"مهارة <{n}>" for n in range(count)], "تعرف 0", "النهاية")
+        heights.append(float(xml.dom.minidom.parseString(svg).documentElement.getAttribute("viewBox").split()[3]))
+        assert svg.count('r="25"') == count and "<0>" not in svg
+    assert heights[0] == heights[2] == heights[3] < heights[4] < heights[5]
+
+
+def test_outlook_rule_is_applied_as_written():
+    from engine import outlook
+    for job in atlas.jobs().values():
+        tones = [s["tone"] for s in outlook.signals(job)]
+        way = outlook.way(job)
+        assert (way == "mixed") == ({"up", "down"} <= set(tones)) and (way == "") == (not tones)
+        assert way in ("mixed", "") or tones.count(way) == max(tones.count(t) for t in tones)
+    said = lambda name: outlook.way(atlas.by_english(name))
+    assert [said(n) for n in ("general practitioner", "translator", "librarian", "historian", "accountant", "journalist")] == ["up", "slow", "slow", "slow", "up", "mixed"]
+    assert set(outlook.homes()) == set(future.JOBS)  # كل وظيفة لها أدلة تفتح مهنة
+    assert outlook.way(atlas.by_english("graphic designer")) == "mixed"
+    assert sum(outlook.count(list(atlas.jobs().values())).values()) == 2998
 
 
 # ---------- ملف الوظائف ----------
@@ -187,11 +224,11 @@ def test_admin_page_is_unreachable_for_visitors():
 def test_main_tabs_are_visible_and_only_one_is_a_dropdown():
     app = _open("home")
     tabs = [b.label for b in app.button if str(b.key).startswith("nav_")]
-    assert {"الرئيسية", "المهن", "اختر طريقك", "الصناعات الإبداعية", "وظائف 2030", "المهن الهجينة", "مؤشر نواة", "الذكاء الاصطناعي", "جرّب مهنة", "طريقي", "ملفي المهني",
+    assert {"الرئيسية", "المهن", "اختر طريقك", "الصناعات الإبداعية", "وظائف 2030", "المهن الهجينة", "مؤشر نواة", "الذكاء الاصطناعي", "طريقي", "ملفي المهني",
             "وظائف متاحة"} <= set(tabs)
     assert list(_menus(app)) == ["القائمة", "للجامعات"]  # «القائمة» للهاتف وحده
-    for key, page in (("nav_1", "guide"), ("nav_2", "hybrid"), ("nav_3", "school"), ("nav_4", "creative"), ("nav_5", "future"), ("nav_6", "ai"), ("nav_7", "trial"), ("nav_8", "path"),
-                      ("nav_9", "passport"), ("nav_index", "index"), ("nav_0", "home")):
+    for key, page in (("nav_1", "guide"), ("nav_2", "hybrid"), ("nav_3", "school"), ("nav_4", "creative"), ("nav_5", "future"), ("nav_6", "ai"), ("nav_7", "path"),
+                      ("nav_8", "passport"), ("nav_index", "index"), ("nav_0", "home")):
         next(b for b in app.button if b.key == key).click().run()
         assert app.session_state["page"] == page and not app.exception
     _menus(app)["للجامعات"].click("الاشتراكات").run()
@@ -205,14 +242,18 @@ def test_phone_menu_reaches_every_page():
         _menus(app)["القائمة"].click(link).run()
         assert not app.exception, link
         seen.add(app.session_state["page"])
-    assert seen == {"home", "guide", "hybrid", "index", "future", "ai", "trial", "school", "path", "passport", "creative", "university", "evidence", "board"}
+    assert seen == {"home", "guide", "hybrid", "index", "future", "ai", "school", "path", "passport", "creative", "university", "evidence", "board"}
 
 
-def test_creative_path_carries_into_my_path():
-    app = _open("creative")
-    next(b for b in app.button if "ابنِ طريقي" in b.label).click()
-    app.run()
-    assert app.session_state["page"] == "path" and app.session_state["goal"] == "digital_heritage" and not app.exception
+def test_any_occupation_carries_what_you_know_into_my_path():
+    job = atlas.by_english("translator")
+    ids = [int(s["id"]) for s in atlas.must(job, 10)]
+    app = _open("guide", job=job["id"])
+    app.session_state[f"line_{job['id']}"] = ids[:2]
+    app.session_state["knows"] = set(ids[:2])
+    next(b for b in app.button if b.key == "job_path").click().run()
+    assert not app.exception and app.session_state["page"] == "path" and app.session_state["goal"] == job["id"]
+    assert f"تعرف 2 من {len(job['must'])} مهارة أساسية" in _page(app)
 
 
 def test_admin_sheet_is_reviewed_then_published():
@@ -253,12 +294,13 @@ def _study(name):
 
 def test_study_data_is_clean_and_linked():
     study, courses, linked, books = map(_study, ("paths_clean", "courses_clean", "path_courses", "resources_clean"))
-    assert set(study["path_id"]) == set(paths.PATHS) == set(books["path_id"])
+    skills = {r.path_id: [p.split("=")[0] for p in r.skills.split(";")] for r in study.itertuples()}
+    assert len(skills) == 51 and set(skills) == set(books["path_id"]) and set(prep_research.CREATIVE) <= set(skills)
     assert courses["course_url"].is_unique and courses["course_url"].str.startswith("https://www.").all()
     assert not courses["course_name"].str.contains(r"Ã|â€|╨|#NAME").any()
     assert set(linked["course_url"]) <= set(courses["course_url"])
     for (path, _), rows in linked.groupby(["path_id", "skill"]):
-        assert len(rows) <= prep_research.PER_SKILL and rows["skill"].iloc[0] in paths.PATHS[path]["skills"]
+        assert len(rows) <= prep_research.PER_SKILL and rows["skill"].iloc[0] in skills[path]
     assert linked["path_id"].nunique() == 51
     assert not books[books["status"] == "ok"]["resource"].str.contains(prep_research.ARABIC).any()
 
@@ -275,13 +317,15 @@ def test_mismatched_skills_stop_the_build():
         prep_research.split_skills("new_path", "أ، ب، One")
 
 
-def test_my_path_shows_study_courses():
+def test_my_path_finds_any_job_by_any_word():
     app = _open("path")
-    next(s for s in app.selectbox if s.key == "goal").select("music_audio").run()
-    page = _page(app)
-    assert not app.exception and "Developing Your Musicianship" in page and "ابحث بالعربية" in page
-    next(t for t in app.text_input if t.key == "course_word").input("<b>").run()
-    assert not app.exception
+    assert "تعرف" not in _page(app).split("طريقي")[-1] and [b for b in app.button if str(b.key).startswith("to_goal_")]
+    app = _open("path", goal="مبرمج")
+    assert not app.exception and "مطور برمجيات" in [b.label for b in app.button if str(b.key).startswith("to_goal_")]
+    app = _open("path", goal=_id("software developer"))
+    assert not app.exception and "coursera.org" in _page(app) and "طريقك إلى مطور برمجيات" in _page(app)
+    app = _open("path", goal="<b>قفقف")
+    assert not app.exception and "لم نجد" in " ".join(i.value for i in app.info)
 
 
 # ---------- بعد الثانوية والدليل ----------
@@ -289,8 +333,8 @@ def test_colleges_point_to_real_evidence():
     kinds = [k for k, _ in horizon.QUESTIONS]
     assert all(kinds.count(k) == 2 for k in horizon.LIKES)
     for college in horizon.COLLEGES.values():
-        assert college["jobs"] and set(college["jobs"]) <= set(future.JOBS) and set(college["paths"]) <= set(paths.PATHS)
-        assert set(college["likes"]) <= set(horizon.LIKES)
+        assert college["jobs"] and set(college["jobs"]) <= set(future.JOBS)
+        assert set(college["likes"]) <= set(horizon.LIKES) and set(college["fields"]) <= set(atlas.by_specialty())
         assert all(s in horizon.SOURCES for s, _ in college["egypt"] + college["arab"])
 
 
@@ -317,6 +361,10 @@ def test_every_college_page_renders(college):
     app = _open("school", road="general")
     next(s for s in app.selectbox if s.key == "college").select(college).run()
     assert not app.exception and "التخرج المتوقع" in _page(app)
+    first = horizon.careers(college, 1)[0]
+    assert first["ar"] in _page(app)
+    next(b for b in app.button if b.key == "college_path").click().run()
+    assert not app.exception and app.session_state["goal"] == first["id"] and "طريقك إلى" in _page(app)
 
 
 def test_quiz_result_opens_the_college():
@@ -335,7 +383,7 @@ def test_annual_guide_lists_every_job_with_sources():
     import views
 
     page = views.guide_html(2027)
-    assert all(j["name"] in page for j in future.JOBS.values()) and config.ESCO_ATTRIBUTION not in page
+    assert all(j["name"] in page for j in future.JOBS.values()) and "حسب مصدر واحد" not in page and "أشهر المهن في كل مجال" in page
     assert page.count("https://") > len(future.JOBS)
 
 
@@ -472,7 +520,7 @@ def test_mail_box_appears_only_when_configured(monkeypatch):
     for name in mailer.NEEDED:
         monkeypatch.setenv(name, "x@y.com")
     monkeypatch.setattr(mailer, "_connect", _Server)
-    app = _open("path")
+    app = _open("path", goal=_id("accountant"))
     assert has_box(app)
     next(t for t in app.text_input if "أرسلها إلى بريدك" in t.label).input("a@b.com")
     next(b for b in app.button if b.label == "أرسل").click().run()
@@ -537,15 +585,27 @@ def test_trials_have_one_professional_answer_each():
     assert places == {0, 1, 2}  # الإجابة الأفضل ليست في مكان ثابت
 
 
-def test_trial_reveals_step_by_step_and_reaches_the_passport():
-    app = _open("trial")
-    assert len(app.radio) == 1
-    for n, (_, options) in enumerate(trials.TRIALS["bigdata"]["steps"]):
-        app.radio[n].set_value([o[1] for o in options].index(2)).run()
-    assert not app.exception and "3 من 3" in _page(app)
-    app.session_state["feel_bigdata"] = 2
+def test_fit_asks_about_real_tasks_and_has_no_right_answer():
+    job = atlas.by_english("accountant")
+    app = _open("guide", job=job["id"])
+    tasks = atlas.doing(job)
+    assert "هل تناسبك؟" in _page(app) and "لا توجد إجابة صحيحة" in _page(app) and "رأي المحترفين" not in _page(app)
+    for n, task in enumerate(tasks):
+        app.session_state[f"fit_{job['id']}_{task['id']}"] = "yes" if n else "no"
     app.run()
-    assert app.session_state["passport"]["trials"] == {"bigdata": 2}
+    assert not app.exception and f"أحببت {len(tasks) - 1} من {len(tasks)}" in _page(app)
+    next(b for b in app.button if b.key == "fit_keep").click().run()
+    assert app.session_state["page"] == "passport" and app.session_state["passport"]["goal"] == job["ar"] and not app.exception
+    few = next(j for j in atlas.jobs().values() if len(atlas.doing(j)) < 5)
+    assert "<h2>هل تناسبك؟</h2>" not in _page(_open("guide", job=few["id"]))
+
+
+def test_passport_searches_every_skill():
+    app = _open("passport")
+    next(t for t in app.text_input if t.key == "pp_find").input("فوتوغرافي").run()
+    found = next(p for p in app.get("button_group") if p.key == "pp_found")
+    app.session_state["pp_found"] = None
+    assert not app.exception and len(found.options) > 3 and atlas.find_skills("nursing") and atlas.find_skills("x") == []
 
 
 def test_passport_code_round_trip_and_hostile_codes():
@@ -607,15 +667,31 @@ def test_exposure_build_rejects_incomplete_data():
 
 
 # ---------- استوديو الصناعات الإبداعية ----------
-def test_every_creative_path_is_aligned_with_sourced_strategies():
-    assert set(creative.ALIGN) == set(paths.creative_paths())
-    for path, keys in creative.ALIGN.items():
-        assert keys.split() and set(keys.split()) <= set(creative.STRATEGIES), path
+def test_every_creative_occupation_is_real_and_aligned_with_sourced_strategies():
+    found = creative.jobs()
+    assert len(found) == sum(creative.sizes().values()) == 272 and set(creative.sizes()) == set(creative.FAMILIES)
+    kinds = {creative.kind(j["id"]) for j in found}
+    assert kinds == set(creative.ALIGN) == set(creative.START) == set(places.ANGLES)
+    names = {j["en"] for j in atlas.jobs().values()}
+    assert {*creative._KIND, *creative._LEFT, *creative._SINGLES} <= names and not {j["en"] for j in found} & creative._LEFT
+    assert all(" / " not in j["ar"] for j in found) and len({atlas.label(j) for j in found}) == len(found)
+    for kind, keys in creative.ALIGN.items():
+        assert keys.split() and set(keys.split()) <= set(creative.STRATEGIES), kind
     used = {s[4] for s in creative.STRATEGIES.values()} | {f[2] for facts in creative.FACTS.values() for f in facts} | {"euromed"}
     assert used == set(creative.SOURCES)
     assert all(s[2].startswith("https://") for s in creative.SOURCES.values())
     assert set(creative.PLACES) <= set(creative.GOVERNORATES) and len(creative.GOVERNORATES) == 28
     assert all(set(names.split()) <= set(creative.ALIGN) for names in creative._CITY.values())
+
+
+def test_creative_occupation_page_carries_its_goals_into_a_project():
+    job = atlas.by_english("production potter")
+    app = _open("guide", job=job["id"])
+    assert "600 مليون $" in _page(app) and "مشروع تبدأ به" in _page(app)
+    assert "مشروع تبدأ به" not in _page(_open("guide", job=_id("accountant")))
+    next(b for b in app.button if b.key == "job_project").click().run()
+    assert not app.exception and (app.session_state["page"], app.session_state["pr_path"]) == ("creative", job["id"])
+    assert "مشروعك يخدم" in _page(app)
 
 
 def test_break_even_handles_loss_and_rounding():
@@ -626,7 +702,7 @@ def test_break_even_handles_loss_and_rounding():
 
 
 def test_project_dossier_escapes_input_and_never_claims_support():
-    data = {"path": "creative_marketing", "place": "قنا", "name": "<script>x</script>", "problem": "<img src=x>", "idea": "", "unique": "",
+    data = {"path": _id("visual merchandiser"), "place": "قنا", "name": "<script>x</script>", "problem": "<img src=x>", "idea": "", "unique": "",
             "markets": ["arab"], "start": 5000, "price": 100, "cost": 200}
     page = creative.dossier_html(data)
     assert "<script>" not in page and "<img" not in page
@@ -640,36 +716,36 @@ def _studio(app):
     return field, lambda label: next(b for b in app.button if b.label == label)
 
 
-def test_place_and_problem_follow_the_track():
-    app = _open("creative")
+def test_place_and_problem_follow_the_occupation():
+    app = _open("creative", pr_path=_id("museum scientist"))
     field, _ = _studio(app)
     assert field("place").value == "المنيا" and "تل العمارنة" in field("unique").value
     heritage, hint = field("unique").value, field("problem").placeholder
-    field("path").select("animation").run()
+    field("path").select(_id("animator")).run()
     assert "تل العمارنة" in field("unique").value and "شخصيات متحركة" in field("unique").value != heritage
     assert field("problem").placeholder != hint and "الرسوم" in field("problem").placeholder
-    field("path").select("creative_marketing").run()
+    field("path").select(_id("visual merchandiser")).run()
     assert "الكليم" in field("unique").value and "متجر" in field("unique").value
     field("place").select("قنا").run()
     assert "الفركة" in field("unique").value
     field("unique").input("حكاية جدي").run()
     field("place").select("الفيوم").run()
-    field("path").select("film_tv").run()
+    field("path").select(_id("video and motion picture director")).run()
     assert field("unique").value == "حكاية جدي"  # لا نمسح ما كتبه المستخدم
 
 
 def test_ready_example_fills_everything_then_adapts():
-    app = _open("creative")
+    app = _open("creative", pr_path=_id("museum scientist"))
     field, button = _studio(app)
     assert "2 / 5" in _page(app)
     button("املأ بمثال جاهز").click().run()
     assert not app.exception and "5 / 5" in _page(app) and "38 وحدة" in _page(app)
     assert field("name").value == "تل العمارنة من هاتفك"
     field("name").input("اسمي أنا").run()
-    field("path").select("animation").run()
+    field("path").select(_id("animator")).run()
     assert field("name").value == "اسمي أنا" and "رسوم متحركة" in field("idea").value and field("price").value == 3000
     button("ابدأ من جديد").click().run()
-    assert field("name").value == "" and field("price").value == 250 and field("path").value == "animation"
+    assert field("name").value == "" and field("price").value == 250 and field("path").value == _id("animator")
 
 
 def test_adding_to_profile_confirms_then_opens_it_and_keeps_the_draft():
@@ -688,7 +764,7 @@ def test_adding_to_profile_confirms_then_opens_it_and_keeps_the_draft():
 
 
 def test_all_governorates_have_a_site_a_craft_and_an_honest_source():
-    assert len(places.PLACES) == 27 and set(places.ANGLES) == set(paths.creative_paths())
+    assert len(places.PLACES) == 27 and set(places.ANGLES) == set(creative.START)
     for place in places.PLACES:
         for text, source in places.facts(place):
             assert text and (source is None or source[1].startswith("https://")), place
@@ -707,15 +783,21 @@ def test_every_example_is_complete_and_profitable():
 
 
 def test_plan_follows_the_students_own_idea():
-    assert "متجر للنسيج" in creative.plan("film_tv", "متجر للنسيج.")[1][1]
-    assert paths.PATHS["film_tv"]["project"] in creative.plan("film_tv")[1][1]
+    job = _id("video and motion picture director")
+    assert "متجر للنسيج" in creative.plan(job, "متجر للنسيج.")[1][1]
+    assert creative.start(job)["project"] in creative.plan(job)[1][1]
 
 
-def test_strategy_filter_shows_only_matching_tracks():
+def test_creative_filters_show_only_matching_occupations():
     app = _open("creative")
+    shown = lambda: {b.key[6:] for b in app.button if str(b.key).startswith("go_cr_")}
+    assert len(shown()) == 30
     next(s for s in app.selectbox if s.key == "strategy").select("games").run()
-    assert not app.exception
-    assert len(next(s for s in app.selectbox if s.key == "path_games").options) == len(creative.by_strategy("games")) == 5
+    games = {j["id"] for j in creative.jobs(goal="games")}
+    assert not app.exception and shown() and shown() <= games and _id("digital games designer") in games
+    next(s for s in app.selectbox if s.key == "strategy").select("").run()
+    next(t for t in app.text_input if t.key == "creative_search").input("خزف").run()
+    assert _id("ceramicist") in shown() and _id("accountant") not in shown()
 
 
 def test_campus_hub_download_needs_a_live_subscription():
@@ -726,7 +808,7 @@ def test_campus_hub_download_needs_a_live_subscription():
     app.session_state["page"], app.session_state["subscriber"] = "creative", 1
     app.run()
     assert label in [b.label for b in app.get("download_button")]
-    assert "جامعة المنيا" in creative.hub_html("جامعة المنيا", ["film_tv"])
+    assert "جامعة المنيا" in creative.hub_html("جامعة المنيا", [_id("graphic designer")])
 
 
 def test_profile_label_is_consistent():
@@ -740,17 +822,18 @@ def test_printable_pages_are_a4_rtl_with_embedded_cairo():
     assert 'dir="rtl"' in page and "size:A4" in page and page.count("data:font/woff2;base64,") == 2
     assert "&lt;x&gt;" in page and "&lt;جامعة&gt;" in page and config.BRAND_NAME in page
     assert "http" not in page.split("</style>")[0]  # لا يحتاج إنترنت
-    path = paths.PATHS["film_tv"]
-    plan = views.learning_plan(path, path["skills"], views.study_frames())
-    for html in (views.plan_html(path, paths.recommend(path, []), plan, 6), creative.hub_html("جامعة", ["film_tv"]),
-                 creative.dossier_html({**places.example("المنيا", "film_tv"), "path": "film_tv", "place": "المنيا", "markets": ["local"]})):
+    import way
+
+    job = atlas.by_english("video and motion picture director")
+    for html in (way.plan_html(job, [], way.stages(job, set()), 6), creative.hub_html("جامعة", [job["id"]]),
+                 creative.dossier_html({**places.example("المنيا", "film_tv"), "path": job["id"], "place": "المنيا", "markets": ["local"]})):
         assert 'class="facts"' in html and "window.print" in html and not any(d in html for d in "٠١٢٣٤٥٦٧٨٩")
 
 
 def test_mobile_menu_and_direct_links():
     from streamlit.testing.v1 import AppTest
 
-    for asked, expected in (("trial", "trial"), ("admin", "home"), ("<x>", "home")):
+    for asked, expected in (("trial", "guide"), ("path", "path"), ("admin", "home"), ("<x>", "home")):
         app = AppTest.from_file(str(config.ROOT / "app.py"), default_timeout=60)
         app.query_params["page"] = asked
         assert app.run().session_state["page"] == expected
@@ -764,17 +847,6 @@ def test_feedback_link_only_with_a_known_form(monkeypatch):
         assert views.feedback_url() == ""
     monkeypatch.setenv("FEEDBACK_FORM_URL", "https://forms.gle/abc")
     assert all(text in _page(_open(p)) for p in ("home", "creative"))
-
-
-def test_my_path_shows_real_courses():
-    linked = views.study_frames()["path_courses"]
-    have = set(zip(linked["path_id"], linked["skill"]))
-    skills = [(k, s) for k, p in paths.PATHS.items() for s in p["skills"]]
-    assert len(skills) == 260 and sum(k in have for k in skills) >= 251
-    app = _open("path")
-    assert "coursera.org" in _page(app) and "كل دورات المسار" in [e.label.split(" (")[0] for e in app.expander]
-    next(t for t in app.text_input if t.key == "course_word").input("تحليل البيانات").run()
-    assert "نتيجة" in _page(app) and "لا توجد دورة" not in _page(app)
 
 
 def test_confidence_counts_reports_and_bodies():
@@ -807,22 +879,12 @@ def test_percent_and_ranges_are_isolated_without_touching_tags():
 
 
 def test_project_file_wording_and_weeks():
-    text = " ".join(x for row in creative.plan("creative_marketing") for x in row).replace("\u00a0", " ")
+    text = " ".join(x for row in creative.plan(_id("visual merchandiser")) for x in row).replace("\u00a0", " ")
     assert "نموذجًا أوليًا صغيرًا" in text and "نموذجًا أول " not in text
     assert "الأسابيع 3 إلى 5" in text and "–" not in text
-    page = creative.dossier_html({"path": "creative_marketing", "place": "المنيا", "name": "", "problem": "", "idea": "", "unique": "",
+    page = creative.dossier_html({"path": _id("visual merchandiser"), "place": "المنيا", "name": "", "problem": "", "idea": "", "unique": "",
                                   "markets": ["arab"], "start": 5000, "price": 250, "cost": 150})
     assert '<bdi class="num" dir="ltr">5%</bdi> من الناتج المحلي' in page and "\u2060" not in page
-
-
-def test_one_name_for_each_skill():
-    names, meanings = {}, {}
-    for path in paths.PATHS.values():
-        for arabic, english in path["en"].items():
-            names.setdefault(english.lower(), set()).add(arabic)
-            meanings.setdefault(arabic, set()).add(english)
-    assert {k for k, v in names.items() if len(v) > 1} <= {"sound design", "manufacturing"}  # المسرح ومواد التصنيع أضيق عمدًا
-    assert {k for k, v in meanings.items() if len(v) > 1} == {"قواعد البيانات"}
 
 
 def test_home_speaks_to_everyone_and_sidebar_is_closed():
@@ -840,8 +902,8 @@ def test_evidence_page_numbers_come_from_the_files():
     app = AppTest.from_file(str(config.ROOT / "app.py"), default_timeout=60)
     app.session_state["page"] = "evidence"
     text = " ".join(h.body for h in app.run().get("html"))
-    courses = pd.read_csv(config.RESEARCH_DIR / "courses_clean.csv")
-    assert f"{len(courses):,}" in text and "2,958" not in text and "occupational-outlook.mped.gov.eg" in text
+    size = atlas.size()
+    assert all(f"{size[k]:,}" in text for k in ("jobs", "skills", "tools")) and "2,958" not in text and "occupational-outlook.mped.gov.eg" in text
     assert "لم نجد توقعات" not in text
 
 
@@ -867,12 +929,13 @@ def test_sources_and_plans_stay_reachable():
 def test_every_printed_file_carries_the_static_logo():
     import careers
     from engine import brand
-    path = paths.PATHS["film_tv"]
+    import way
+    job = atlas.by_english("video and motion picture director")
     result = curriculum_gap.analyze("تحليل البيانات", "0322", {}, future.skill_demand_map())
     sheet = program.analyze(pd.DataFrame({"المقرر": ["أ"], "الوصف": ["تحليل البيانات"]}), "0322", future.skill_demand_map())
-    pages = [views.plan_html(path, paths.recommend(path, []), [], 6), careers.passport_html(passport.empty()), views.guide_html(2027),
-             creative.hub_html("جامعة", ["film_tv"]), curriculum_gap.report_html(result, "مقرر", "", "evidence"), program.report_html(sheet, "برنامج", "جامعة"),
-             creative.dossier_html({**places.example("المنيا", "film_tv"), "path": "film_tv", "place": "المنيا", "markets": ["local"]})]
+    pages = [way.plan_html(job, [], way.stages(job, set()), 6), careers.passport_html(passport.empty()), views.guide_html(2027),
+             creative.hub_html("جامعة", [job["id"]]), curriculum_gap.report_html(result, "مقرر", "", "evidence"), program.report_html(sheet, "برنامج", "جامعة"),
+             creative.dossier_html({**places.example("المنيا", "film_tv"), "path": job["id"], "place": "المنيا", "markets": ["local"]})]
     assert all(page.count(brand.lockup()) == 1 and "@keyframes" not in page for page in pages)
 
 

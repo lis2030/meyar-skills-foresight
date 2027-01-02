@@ -375,7 +375,7 @@ a.feedback { display:block; width:fit-content; margin:26px auto 0; padding:7px 2
 .stat { flex:1 1 230px; flex-direction:row; align-items:center; gap:14px; background:none !important; padding:0 20px !important; } .stat b { font-size:1.45rem; color:var(--gold); white-space:nowrap; line-height:1.4; } .stat span { color:#CFE4E1; font-size:.87rem; line-height:1.65; } .stat a { display:block; color:#8FDCC9; font-weight:600; font-size:.84rem; }
 .rows > div { display:grid; grid-template-columns:64px minmax(0,1fr); gap:12px; padding:5px 0; align-items:start; } .rows b { font-size:1.06rem; font-weight:800; color:#0F766E; line-height:1.6; } .rows .down b { color:#B4402B; }
 .rows p { margin:0 !important; line-height:1.7; font-size:.94rem; } .rows small { display:block; font-size:.81rem; color:var(--muted); } .rows small a { color:#0F5F87; font-weight:600; } .rows > div:has(> i) { grid-template-columns:13px minmax(0,1fr); } .rows i { width:9px; height:9px; border-radius:50%; background:var(--mint); margin:9px 0 0; }
-.rows.goals > div { grid-template-columns:86px minmax(0,1fr); } .rows.goals p strong { display:block; color:var(--navy); }
+.rows.goals > div { grid-template-columns:108px minmax(0,1fr); } .rows.goals p strong { display:block; color:var(--navy); }
 .job, .card { font-size:.95rem; } .job-head b { font-size:1.08rem; } .pad h3, .card h3, .level h3 { font-size:1.06rem; font-weight:800; } .job .job-head .pill { background:#fff; border-radius:99px; padding:2px 12px; flex:none; font-size:.82rem; } .job .chips .pill { border-radius:99px; padding:2px 12px; font-size:.84rem; }
 .job .strength { border-radius:12px; margin:6px 0; } .kpi-value { font-size:1.35rem; } .pill { border-radius:99px; }
 
@@ -509,3 +509,19 @@ a.feedback { display:block; width:fit-content; margin:26px auto 0; padding:7px 2
 .st-key-venn button[kind="primary"] p { color:#fff !important; }
 @media (max-width:640px) { [class*="st-key-grid_"] .field { height:172px; } }
 @media (min-width:901px) { .hy { min-height:404px; box-sizing:border-box; } }
+
+/* وظائف 2030: صف لكل مهنة */
+.st-key-ways { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:10px; } .st-key-ways > * { width:auto !important; min-width:0; }
+.wayrow { background:var(--wash); border-radius:16px; padding:13px 18px; height:100%; box-sizing:border-box; transition:background .15s; } [class*="st-key-tap_w_"]:hover .wayrow { background:#DDF0EB; }
+.wayrow > div { display:flex; justify-content:space-between; align-items:center; gap:10px; } .wayrow b { font-size:1.05rem; font-weight:800; line-height:1.5; } .wayrow .pill { background:#fff; white-space:nowrap; } .wayrow.mixed .pill { background:#FFF3D6; }
+.wayrow p { display:flex; flex-wrap:wrap; gap:2px 18px; margin:5px 0 0 !important; font-size:.92rem; } .wayrow small { color:var(--muted); font-size:.82rem; margin-inline-end:6px; }
+.signals > div { display:grid; grid-template-columns:110px minmax(0,1fr) auto; gap:10px; align-items:center; background:var(--wash); border-radius:13px; padding:9px 16px; margin-top:7px; } .signals span, .signals small { color:var(--muted); font-size:.88rem; } .signals p { margin:0; }
+/* هل تناسبك؟ */
+.st-key-fit { background:#FFF3D6; border-radius:22px; padding:18px 24px 20px; margin:16px 0 8px; gap:8px; } .st-key-fit h2 { margin:0; padding:0; } .st-key-fit p { margin:2px 0 0; }
+.st-key-fitgrid { display:grid !important; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; } .st-key-fitgrid > * { width:auto !important; min-width:0; } [class*="st-key-fitcell_"] { background:#fff; border-radius:16px; padding:12px 16px; justify-content:space-between; height:100%; }
+[class*="st-key-fitcell_"] label p { font-size:.98rem !important; font-weight:700; line-height:1.6; white-space:normal; } .fit-say { background:#fff; border-radius:14px; padding:10px 18px; }
+.serve { padding-right:20px; margin:0; } .serve li { margin:4px 0; line-height:1.75; font-size:.95rem; }
+@media (max-width:900px) { .st-key-ways, .st-key-fitgrid { grid-template-columns:minmax(0,1fr); } .st-key-fit { padding:16px; } .signals > div { grid-template-columns:84px minmax(0,1fr); } .signals small { grid-column:2; } }
+.st-key-job_path button { background:var(--gold) !important; border:0 !important; margin-top:8px; } .st-key-job_path button p, .st-key-job_path button span { color:#06302F !important; font-weight:800 !important; }
+.source a, .serve a { color:#0F5F87; } .st-key-road [data-testid="stHtml"] > p.road-say { text-align:start; font-size:.98rem; }
+.st-key-waypick [data-testid="stButtonGroup"] button { background:#fff; border:0; } .st-key-waypick button[kind="pillsActive"], .st-key-waypick button[aria-checked="true"], .st-key-waypick button[aria-pressed="true"] { background:var(--mint) !important; } .st-key-waypick [data-testid="stButtonGroup"] button * { color:#06302F !important; }

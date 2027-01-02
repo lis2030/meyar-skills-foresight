@@ -12,7 +12,13 @@ from pathlib import Path
 import pandas as pd
 
 import config
-from engine.paths import creative_paths
+
+# المسارات الإبداعية في الدراسة
+CREATIVE = """
+digital_heritage creative_writing interactive_writing digital_storytelling digital_publishing digital_media creative_journalism film_tv advertising_pr
+creative_marketing photography visual_arts performing_arts music_audio digital_art generative_art animation fashion_design interior_design
+industrial_design graphic_design multimedia game_dev edu_game_design vr_ar
+""".split()
 
 ARABIC = re.compile(r"[\u0600-\u06ff]")
 PER_SKILL = 5
@@ -296,7 +302,7 @@ def link_courses(paths: pd.DataFrame, courses: pd.DataFrame) -> pd.DataFrame:
     usable = courses[~courses["course_name"].str.contains(FOREIGN)].reset_index(drop=True)
     names = [(_tokens(n), n == n.lower()) for n in usable["course_name"]]
     off = {t for w in OFF_TOPIC for t in _tokens(w)}
-    rows, creative = [], set(creative_paths())
+    rows, creative = [], set(CREATIVE)
     for path in paths.itertuples():
         used = set()
         for pair in path.skills.split(";"):

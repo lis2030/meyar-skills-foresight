@@ -1,4 +1,4 @@
-"""صفحات الزوار الجديدة: تأثير الذكاء الاصطناعي، وجرّب مهنة، وملفي المهني."""
+"""صفحات الزوار الجديدة: تأثير الذكاء الاصطناعي، وملفي المهني."""
 from html import escape
 
 import plotly.graph_objects as go
@@ -6,7 +6,7 @@ import streamlit as st
 
 import ui
 import views
-from engine import art, atlas, curriculum_gap, cvsheet, exposure, future, passport, paths, trials
+from engine import art, atlas, curriculum_gap, cvsheet, exposure, future, passport
 
 FEEL = {0: "لا تناسبني", 1: "محتار", 2: "أحببتها"}
 
@@ -102,38 +102,6 @@ def ai_jobs() -> None:
     st.caption("مساحات المربعات متساوية، ولا تعبر عن عدد العاملين. " + exposure.ATTRIBUTION)
 
 
-# ---------- جرّب مهنة ----------
-def try_job() -> None:
-    views.banner("جرّب مهنة", "عش 3 مواقف من يوم عمل حقيقي في 5 دقائق، ثم قرر: هل هذا يناسبني؟", "10")
-    key = st.segmented_control("اختر المهنة", list(trials.TRIALS), default="bigdata", key="trial",
-                               format_func=lambda k: future.JOBS[k]["name"]) or "bigdata"
-    trial, answers = trials.TRIALS[key], []
-    ui.html(f'<div class="answer up"><small>أنت الآن</small><b>{escape(future.JOBS[key]["name"])}</b><span>{escape(trial["scene"])}</span></div>')
-    for n, (question, options) in enumerate(trial["steps"]):
-        choice = st.radio(f"**الموقف {n + 1}:** {question}", range(len(options)), index=None, key=f"trial_{key}_{n}",
-                          format_func=lambda i, o=options: o[i][0])
-        answers.append(choice)
-        if choice is None:
-            st.caption("اختر لتعرف رأي المحترفين وتنتقل إلى الموقف التالي." if n < 2 else "اختر لترى النتيجة.")
-            return
-        _, grade, why = options[choice]
-        best = next(o[0] for o in options if o[1] == 2)
-        tone, word = {2: ("up", "قرار محترف"), 1: ("warn", "قرار مقبول"), 0: ("down", "فكر مرة أخرى")}[grade]
-        ui.html(f'<div class="verdict">{ui.pill(word, tone)} {escape(why)}'
-                + ("" if grade == 2 else f'<br><b>الأقرب للمحترفين:</b> {escape(best)}') + "</div>")
-    ui.html(f'<div class="card pad idea"><h3>{trials.score(key, answers)} من 3 قرارات تشبه قرارات المحترفين</h3>'
-            f'<p><b>الآن جرّبها في الواقع:</b> {escape(trial["task"])}</p></div>')
-    feel = st.segmented_control("هل استمتعت؟ هذا أهم من النتيجة", list(FEEL), format_func=FEEL.get, key=f"feel_{key}")
-    if feel is not None:
-        book()["trials"][key] = feel
-        st.success("سُجلت في ملفك المهني.")
-    left, right = st.columns(2)
-    left.button("افتح ملفي المهني", on_click=views.go, args=("passport",), type="primary", width="stretch")
-    right.button("شاهد أدلة هذه الوظيفة", on_click=views.go, args=("future",),
-                 kwargs={"job_search": future.JOBS[key]["name"], "verdict": "all"}, width="stretch")
-    st.caption("مواقف تعليمية مبسطة أعددناها، وليست اختبار قدرات أو توظيف.")
-
-
 # ---------- ملفي المهني ----------
 def book() -> dict:
     return st.session_state.setdefault("passport", passport.empty())
@@ -159,9 +127,11 @@ def _add_proof() -> None:
     st.session_state.update(pp_title="", pp_title_en="", pp_link="", pp_for=[])
 
 
-def keep_skills(skills: list) -> None:
-    """يضيف مهارات صفحة «طريقي» إلى الملف المهني."""
+def keep_goal(goal: str, skills: list = ()) -> None:
+    """يحفظ المهنة ومهاراتها التي يعرفها الزائر في الملف المهني، ثم يفتحه."""
     mine = book()
+    mine["goal"] = goal
+    st.session_state.pop("pp_goal", None)
     mine["skills"] = passport.clean({"skills": [*mine["skills"], *skills]})["skills"]
     st.session_state.pop("pp_skills", None)
     views.go("passport")
@@ -177,6 +147,25 @@ def _add_marked(names: list) -> None:
     mine = book()
     mine["skills"] = passport.clean({"skills": [*mine["skills"], *names]})["skills"]
     st.session_state.pop("pp_skills", None)
+
+
+def _take_skill() -> None:
+    chosen = st.session_state.get("pp_found")
+    if chosen:
+        _add_marked([chosen])
+        st.session_state["pp_find"] = ""
+
+
+def find_skill(mine: dict) -> None:
+    """بحث في كل مهارات الدليل، لأن قائمتها أطول من أن تُعرض كلها."""
+    text = st.text_input(f"ابحث في {atlas.size()['skills']:,} مهارة", key="pp_find", placeholder="مثال: تصوير، محاسبة، nursing")
+    if text.strip():
+        found = [s["ar"] for s in atlas.find_skills(text, 12) if s["ar"] not in mine["skills"]]
+        st.session_state.pop("pp_found", None)
+        if found:
+            st.pills("اضغط لتضيفها", list(dict.fromkeys(found)), key="pp_found", on_change=_take_skill)
+        else:
+            st.caption("لم نجدها. اكتبها في خانة «مهاراتي» كما تسميها أنت.")
 
 
 def skills_sheet(mine: dict) -> None:
@@ -225,10 +214,13 @@ def my_passport() -> None:
     with left:
         a, b = st.columns(2)
         mine["name"] = a.text_input("الاسم (اختياري)", mine["name"], max_chars=80, key="pp_name")
-        mine["goal"] = b.text_input("المهنة التي أريدها", mine["goal"], max_chars=80, key="pp_goal")
-        known = sorted({s for p in paths.PATHS.values() for s in p["skills"]} | set(mine["skills"]))
+        names = list(dict.fromkeys([*([mine["goal"]] if mine["goal"] else []), *(j["ar"] for j in atlas.common_first())]))
+        mine["goal"] = " ".join((b.selectbox("المهنة التي أريدها", names, index=0 if mine["goal"] else None, key="pp_goal", accept_new_options=True, placeholder="اكتب أي مهنة") or "").split())[:80]
+        target = next((j for j in atlas.common_first() if j["ar"] == mine["goal"]), None)
+        known = list(dict.fromkeys([*mine["skills"], *(s["ar"] for s in (atlas.must(target) if target else [])), *atlas.popular_skills()]))
         mine["skills"] = st.multiselect("مهاراتي", known, default=mine["skills"], key="pp_skills", accept_new_options=True,
-                                        placeholder="اختر أو اكتب مهارة")
+                                        placeholder="اختر أو اكتب مهارة", help="تظهر أولًا مهارات المهنة التي اخترتها")
+        find_skill(mine)
         marked = _marked(mine["skills"])
         if marked:
             st.button(f"أضف {ui.counted(len(marked), 'skill')} علّمت عليها في صفحات المهن", on_click=_add_marked, args=(marked,), key="pp_marked")
@@ -274,7 +266,6 @@ def my_passport() -> None:
         if mine["trials"]:
             ui.html('<div class="card pad"><h3>مهن جربتها</h3>' + "".join(
                 f'<p>{escape(future.JOBS[k]["name"])}: {FEEL[v]}</p>' for k, v in mine["trials"].items() if k in future.JOBS) + "</div>")
-        st.button("جرّب مهنة", on_click=views.go, args=("trial",), width="stretch")
         with st.expander("8 أسئلة لشخص يعمل في المجال"):
             ui.html("<ol>" + "".join(f"<li>{escape(q)}</li>" for q in passport.QUESTIONS) + "</ol>")
     skills_sheet(mine)
@@ -298,7 +289,7 @@ def passport_html(data: dict) -> str:
     body = (f"<p><b>الاسم:</b> {escape(data['name'] or '—')} — <b>المهنة المستهدفة:</b> {escape(data['goal'] or '—')}</p>"
             f"<h2>المهارات</h2>{listed([escape(s) for s in data['skills']])}<h2>أعمال</h2>{listed([proof(p) for p in data['proofs']])}"
             f"<h2>الاستعداد المهني</h2>{listed([f'{passport.GROUPS[g]}: {a} من {b}' for g, (a, b) in ready.items()])}"
-            f"<h2>خبرات</h2>{listed([escape(passport.STEPS[k][1]) for k in data['done']])}<h2>مهن جربها على نواة</h2>"
-            + listed([f"{escape(future.JOBS[k]['name'])}: {FEEL[v]}" for k, v in data["trials"].items() if k in future.JOBS])
+            f"<h2>خبرات</h2>{listed([escape(passport.STEPS[k][1]) for k in data['done']])}"
+            + ("<h2>مهن جربها على نواة</h2>" + listed([f"{escape(future.JOBS[k]['name'])}: {FEEL[v]}" for k, v in data["trials"].items() if k in future.JOBS]) if data["trials"] else "")
             + "<h2>تنبيه</h2><p>معلومات كتبها صاحب الملف بنفسه، ولم تتحقق منها نواة.</p>")
     return curriculum_gap.html_document("الملف المهني", body, mode="evidence")

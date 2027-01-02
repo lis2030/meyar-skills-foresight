@@ -2,6 +2,9 @@
 
 القاعدة: لا إشارة بلا مصدر. إن لم نجد بيانات منشورة لتخصص في نطاق ما نقول ذلك صراحة.
 """
+from itertools import zip_longest
+
+from engine import atlas
 from engine.future import JOBS
 from engine.future import SOURCES as EVIDENCE
 
@@ -49,41 +52,41 @@ _S = {  # إشارات قابلة لإعادة الاستخدام: (المصدر
 }
 
 
-def _c(name, years, jobs, egypt, arab, paths, likes, tip):
+def _c(name, years, jobs, egypt, arab, fields, likes, tip):  # fields: تخصصاتها في ISCED-F
     return {"name": name, "years": years, "jobs": jobs.split(), "egypt": [_S[k] for k in egypt.split()],
-            "arab": [_S[k] for k in arab.split()], "paths": paths.split(), "likes": likes, "tip": tip}
+            "arab": [_S[k] for k in arab.split()], "fields": fields.split(), "likes": likes, "tip": tip}
 
 
 # likes: أوزان الميول الستة. years: سنوات الدراسة الاسترشادية شاملة سنة الامتياز إن وجدت.
 COLLEGES = {
-    "cs": _c("الحاسبات والذكاء الاصطناعي", 4, "ai bigdata security software", "eg_it", "ar_it", "ai data_science cybersecurity",
+    "cs": _c("الحاسبات والذكاء الاصطناعي", 4, "ai bigdata security software", "eg_it", "ar_it", "0613 0612",
              {"analyze": 3, "build": 2, "organize": 1}, "ابنِ مشروعات منشورة على GitHub من السنة الأولى."),
-    "eng": _c("الهندسة", 5, "architect solar ev iot", "eg_ind", "ar_ind ar_build", "electrical_eng mechanical_eng civil_eng computer_engineering",
+    "eng": _c("الهندسة", 5, "architect solar ev iot", "eg_ind", "ar_ind ar_build", "0732 0713 0715 0731 0714",
               {"build": 3, "analyze": 2}, "تدريب صيفي في مصنع أو موقع كل سنة."),
-    "tech": _c("الجامعات التكنولوجية والمعاهد الفنية", 4, "solar ev iot", "eg_ind", "ar_ind ar_build", "electrical_eng mechanical_eng",
+    "tech": _c("الجامعات التكنولوجية والمعاهد الفنية", 4, "solar ev iot", "eg_ind", "ar_ind ar_build", "0713 0714 0716 0715",
                {"build": 3, "organize": 1}, "اختر برنامجًا مرتبطًا بمصنع يدربك أثناء الدراسة."),
-    "med": _c("الطب", 7, "nurse", "", "ar_med", "medical_sciences", {"people": 3, "analyze": 3}, "تعلم الصحة الرقمية وتحليل البيانات الطبية."),
-    "health": _c("التمريض والعلوم الصحية", 5, "nurse", "", "ar_med", "medical_sciences", {"people": 3, "organize": 1},
+    "med": _c("الطب", 7, "nurse", "", "ar_med", "0912", {"people": 3, "analyze": 3}, "تعلم الصحة الرقمية وتحليل البيانات الطبية."),
+    "health": _c("التمريض والعلوم الصحية", 5, "nurse", "", "ar_med", "0913 0914", {"people": 3, "organize": 1},
                  "أضف لغة أجنبية؛ الطلب على الرعاية الصحية يتجاوز حدود بلدك."),
-    "pharm": _c("الصيدلة", 6, "nurse bigdata", "", "ar_med", "medical_sciences chemistry", {"analyze": 3, "people": 1, "organize": 2},
+    "pharm": _c("الصيدلة", 6, "nurse bigdata", "", "ar_med", "0916", {"analyze": 3, "people": 1, "organize": 2},
                 "وسّع خياراتك: التصنيع الدوائي والبيانات بجانب الصيدلية."),
-    "sci": _c("العلوم", 4, "bigdata solar", "", "ar_ind", "statistics biology chemistry physics", {"analyze": 3, "build": 1},
+    "sci": _c("العلوم", 4, "bigdata solar", "", "ar_ind", "0511 0531 0533 0541", {"analyze": 3, "build": 1},
               "أضف الإحصاء والبرمجة إلى تخصصك العلمي."),
-    "com": _c("التجارة وإدارة الأعمال", 4, "fintech bigdata bookkeeper", "eg_mkt", "ar_fin ar_retail", "accounting marketing business_admin",
+    "com": _c("التجارة وإدارة الأعمال", 4, "fintech bigdata bookkeeper", "eg_mkt", "ar_fin ar_retail", "0411 0412 0413 0414",
               {"lead": 3, "organize": 2}, "ابتعد عن المحاسبة اليدوية، واتجه إلى التحليل المالي والتقنية المالية."),
-    "law": _c("الحقوق", 4, "security events", "", "", "law", {"lead": 2, "people": 2, "organize": 2},
+    "law": _c("الحقوق", 4, "security events", "", "", "0421", {"lead": 2, "people": 2, "organize": 2},
               "تخصص مبكرًا في حماية البيانات أو الملكية الفكرية للمبدعين."),
-    "lang": _c("الألسن واللغات", 4, "translator writer", "eg_mkt", "", "creative_writing digital_storytelling",
+    "lang": _c("الألسن واللغات", 4, "translator writer", "eg_mkt", "", "0231 0232",
                {"create": 2, "people": 2, "organize": 1}, "اللغة وحدها لا تكفي: أضف مراجعة الترجمة الآلية أو التسويق."),
-    "media": _c("الإعلام", 4, "producer writer ux", "eg_mkt", "", "digital_media creative_journalism advertising_pr film_tv",
+    "media": _c("الإعلام", 4, "producer writer ux", "eg_mkt", "", "0321 0211",
                 {"create": 3, "people": 2, "lead": 1}, "ابنِ جمهورًا أو معرض أعمال قبل التخرج."),
-    "arts": _c("الفنون الجميلة والتطبيقية", 5, "artdirector ux games graphic", "eg_mkt", "ar_skill", "graphic_design digital_art animation interior_design",
+    "arts": _c("الفنون الجميلة والتطبيقية", 5, "artdirector ux games graphic", "eg_mkt", "ar_skill", "0211 0212 0213",
                {"create": 3, "build": 2}, "انتقل من تنفيذ التصميم إلى الإخراج الفني وتجربة المستخدم."),
-    "human": _c("الآداب والآثار", 4, "heritage events translator", "", "ar_tour", "digital_heritage digital_publishing creative_writing",
+    "human": _c("الآداب والآثار", 4, "heritage events translator", "", "ar_tour", "0222 0322 0223 0314",
                 {"create": 2, "analyze": 1, "people": 2}, "حوّل المعرفة إلى منتج: تراث رقمي أو نشر أو جولات افتراضية."),
-    "edu": _c("التربية", 4, "games", "", "ar_edu", "education edu_game_design", {"people": 3, "organize": 1, "create": 1},
+    "edu": _c("التربية", 4, "games", "", "ar_edu", "0111 0113 0114 0112", {"people": 3, "organize": 1, "create": 1},
               "أضف تصميم التعلم الرقمي والألعاب التعليمية."),
-    "tour": _c("السياحة والفنادق", 4, "events heritage", "", "ar_tour ar_retail", "digital_heritage creative_marketing",
+    "tour": _c("السياحة والفنادق", 4, "events heritage", "", "ar_tour ar_retail", "1015 1013",
                {"people": 3, "lead": 2}, "لغتان وتسويق رقمي يفتحان لك السوق العربي."),
 }
 
@@ -119,6 +122,14 @@ def suggest(likes: dict, limit: int = 3) -> list:
     fit = {k: sum(likes[a] * w for a, w in c["likes"].items()) / sum(c["likes"].values()) for k, c in COLLEGES.items()}
     ranked = sorted(fit, key=lambda k: -fit[k])
     return [(k, round(fit[k])) for k in ranked if fit[k] > 0][:limit]
+
+
+def careers(college: str, limit: int | None = None) -> list:
+    """مهن الكلية من تخصصاتها، بالتناوب بين التخصصات حتى لا يبتلع أولها الباقي."""
+    lists = [atlas.by_specialty().get(code, []) for code in COLLEGES[college]["fields"]]
+    levels = {"tour": "1235", "tech": "1237"}.get(college, "123")  # مهن المؤهل، لا كل من يعمل في المكان
+    mixed = [job for row in zip_longest(*lists) for job in row if job and job["isco"][0] in levels]
+    return list({job["id"]: job for job in mixed}.values())[:limit]
 
 
 def outlook(college: str) -> str:

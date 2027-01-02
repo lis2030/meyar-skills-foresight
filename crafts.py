@@ -7,7 +7,7 @@ import streamlit as st
 import guide
 import ui
 import views
-from engine import art, craft_art, crafts, market, paths
+from engine import art, atlas, craft_art, crafts, market
 
 KEYS = ("road", "craft", "craft_family")
 
@@ -153,7 +153,8 @@ def plus(craft: dict) -> None:
             at = (st.segmented_control("المهارة", options, default=0, key=f"plus_pick_{craft['id']}", format_func=lambda i: craft["plus"][i][1], label_visibility="collapsed") or 0) if len(options) > 1 else 0
             name, short, why, _, goal = craft["plus"][at]
             ui.html(f"<p><b>{escape(name)}:</b> {escape(why)}</p>")
-            st.button(f"ابنِ طريقي في {paths.PATHS[goal]['name']}", key=f"plus_{craft['id']}_{goal}", type="primary", on_click=views.go, args=("path",), kwargs={"goal": goal})
+            goal = atlas.by_english(goal)
+            st.button(f"ابنِ طريقي إلى {goal['ar']}", key=f"plus_{craft['id']}_{at}", type="primary", on_click=views.go, args=("path",), kwargs={"goal": goal["id"]})
         with side:
             ui.inline("nawa_venn", art.venn(craft["name"], short, list(craft["plus"][at][3])), f"venn_{craft['id']}_{at}")
 

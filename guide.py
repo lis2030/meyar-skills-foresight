@@ -4,7 +4,7 @@ from html import escape
 import streamlit as st
 
 import ui
-from engine import art, atlas, exposure, future, isced, market, paths, store
+from engine import art, atlas, creative, exposure, future, isced, market, outlook, paths, places, store
 
 SHOWN = 10  # نقاط الحلقة
 PER_PAGE = 30
@@ -83,11 +83,10 @@ def dot(tone: str) -> str:
 
 
 def direction(job: dict) -> str:
-    """سطر الاتجاه: رقم المهنة نفسها إن وُجد، وإلا فمؤشر مجموعتها."""
-    now, wide = atlas.trend(job), atlas.europe(job)
-    if now:
-        return f'{dot(now["tone"])}{now["word"]}'
-    return f'{dot("none")}مجموعتها في أوروبا: {wide[1]}' if wide else f'{dot("none")}لا رقم منشور'
+    """سطر الاتجاه: الكلمة نفسها في كل صفحات المنصة، ونقول إن كانت عن المجموعة لا المهنة."""
+    found = outlook.signals(job)
+    word, tone = outlook.WAYS[outlook.way(job)]
+    return f'{dot({"warn": "none"}.get(tone, tone))}{word}' + ("" if not found or any(s["own"] for s in found) else " <small>(مجموعتها)</small>")
 
 
 def tile(job: dict, key: str) -> None:
@@ -303,7 +302,7 @@ def facts(job: dict) -> str:
         near = exposure.get(int(job["isco"]))
         word, why, *_ = exposure.LEVELS[near["level"]]
         out += fact("تأثير الذكاء الاصطناعي", word, f'{why} لمجموعة «{escape(near["ar"])}». <a href="{exposure.SOURCE[2]}" target="_blank" rel="noopener">{exposure.SOURCE[0]}</a>', "#E5DBFA")
-    say = atlas.agreement(job)
+    say = outlook.verdict(job)
     head = f'<p class="agree"><b>حكم نواة:</b> {say}</p>' if say else ""
     return f'{head}<div class="facts">{out}</div>{local(job)}'
 
@@ -321,6 +320,74 @@ def local(job: dict) -> str:
         parts.append(f'<span>متوسط الأجر الشهري في 2023: <b>{data["wage"]:,} جنيه</b></span>')
     return (f'<div class="local"><b>مؤشر محلي: مصر</b>{"".join(parts)}<small>لمجموعة «{escape(data["group"])}». التوقع من بيانات 2020–2023، والأجور تغيّرت بعد 2023. '
             f'{source("egypt")}</small></div>')
+
+
+def proofs(job: dict) -> None:
+    """الأدلة العالمية المفصلة للوظيفة نفسها أو لأقرب وظيفة منشورة."""
+    found = outlook.proof(job)
+    if not found:
+        return
+    import views  # هنا لتجنب استيراد دائري
+
+    about, (strength, why) = future.JOBS[found[0]], future.confidence(future.JOBS[found[0]])
+    with st.expander(f"كل الأدلة المنشورة عن «{about['name']}» ({len(about['evidence'])})"):
+        near = "" if found[1] else '<p class="sub">لا توجد في التصنيف مهنة بهذا الاسم، وهذه أقرب مهنة إليها حسب مطابقة نواة.</p>'
+        move = f'<p class="move"><b>البديل الأذكى:</b> {escape(about["move"])}</p>' if about["move"] else ""
+        ui.html(f'{near}{views.proof_rows([(e["source"], e["text"]) for e in about["evidence"]], future.SOURCES)}<p><b>{strength}:</b> {escape(why)}</p>{move}')
+
+
+def support(job: dict) -> None:
+    """للمهن الإبداعية: أهداف منشورة تخدمها المهنة، وفكرة مشروع منها."""
+    if not creative.is_creative(job["id"]):
+        return
+    link = lambda key: f'<a href="{escape(creative.SOURCES[key][2])}" target="_blank" rel="noopener">{escape(creative.SOURCES[key][0])}</a>'
+    goals = "".join(f"<div><b>{escape(s[2])}</b><p><strong>{escape(s[1])}</strong>{escape(s[3])}. <small>{link(s[4])}</small></p></div>" for s in creative.strategies(job["id"]))
+    towns = "".join(f"<p><b>{field}:</b> {'، '.join(found)}</p>" for field, found in creative.cities(job["id"]))
+    begin = creative.start(job["id"])
+    ui.html(f'<div class="pair"><div class="card"><h3>خطط وأسواق تدعم هذا المجال</h3><div class="rows goals">{goals}</div></div>'
+            f'<div class="card"><h3>مشروع تبدأ به</h3><p><b>{escape(begin["project"])}</b></p><p>جهات قد تهتم: {escape(begin["sponsor"])}.</p>'
+            + (f'<h3>مدن مبدعة في مجالك</h3>{towns}<p><small><a href="{places.UCCN[1]}" target="_blank" rel="noopener">شبكة اليونسكو للمدن المبدعة</a></small></p>' if towns else "") + "</div></div>")
+    st.button("ابنِ ملف مشروع لهذه المهنة", key="job_project", on_click=go, args=("creative",), kwargs={"studio": "ابنِ مشروعك", "pr_path": job["id"]}, icon=":material/edit_document:")
+    st.caption("ربط المهنة بالأهداف وفكرة المشروع والجهات اجتهاد من نواة، ولا يعني دعمًا رسميًا أو اتفاقًا قائمًا.")
+
+
+LIKE = {"yes": "أحب أن أعملها", "no": "ليست لي"}
+ENOUGH = 5  # أقل من ذلك لا يكفي ليعرف الزائر المهنة
+
+
+def _felt(job_id: str, skill: str) -> None:
+    st.session_state.setdefault("fits", {}).setdefault(job_id, {})[skill] = st.session_state[f"fit_{job_id}_{skill}"]
+
+
+def fit(job: dict) -> None:
+    """هل تناسبك؟ مهام من المهنة نفسها، ولا إجابة صحيحة أو خاطئة."""
+    tasks = atlas.doing(job)
+    if len(tasks) < ENOUGH:
+        return
+    before = st.session_state.get("fits", {}).get(job["id"], {})
+    with st.container(key="fit"):
+        ui.html(f"<h2>هل تناسبك؟</h2><p>{len(tasks)} أشياء يعملها صاحب هذه المهنة. قل رأيك في كل واحدة. لا توجد إجابة صحيحة.</p>")
+        said = []
+        with st.container(key="fitgrid"):
+            for task in tasks:
+                with st.container(key=f"fitcell_{task['id']}"):
+                    key = f"fit_{job['id']}_{task['id']}"
+                    if key not in st.session_state and before.get(task["id"]):
+                        st.session_state[key] = before[task["id"]]
+                    said.append(st.segmented_control(task["ar"], list(LIKE), key=key, format_func=LIKE.get, on_change=_felt, args=(job["id"], task["id"])))
+        told, liked = sum(s is not None for s in said), said.count("yes")
+        if told == len(tasks):
+            part = liked / told
+            text = ("أغلب شغلها يعجبك. الخطوة التالية: قابل شخصًا يعمل بها، واسأله كيف كان يوم أمس." if part >= 2 / 3 else
+                    "أغلب شغلها لا يعجبك، ومن الجيد أن تعرف ذلك الآن. شاهد المهن القريبة منها بالأسفل." if part <= 1 / 3 else
+                    "بعضها يعجبك وبعضها لا. اسأل من يعمل بها: كم يأخذ كل جزء من وقته؟")
+            ui.html(f'<p class="fit-say"><b>أحببت {liked} من {told}.</b> {text}</p>')
+            import careers  # هنا لتجنب استيراد دائري
+
+            if part > 1 / 3:
+                st.button("اجعلها هدفي في ملفي المهني", key="fit_keep", on_click=careers.keep_goal, args=(job["ar"],))
+        elif told:
+            ui.html(f'<p class="fit-say">بقي {len(tasks) - told}.</p>')
 
 
 def remember(job_id: str, shown: list) -> None:
@@ -345,6 +412,7 @@ def job_page(job: dict) -> None:
                     st.session_state[key] = [i for i in ids if i in knows]
                 picked = st.pills("علّم على ما تعرفه من مهاراتها الأساسية", ids, selection_mode="multi", key=key, format_func=names.get,
                                   on_change=remember, args=(job["id"], ids))
+                st.button("ابنِ طريقي إليها", key="job_path", on_click=go, args=("path",), kwargs={"goal": job["id"]}, type="primary", icon=":material/route:")
         with side:
             ui.html(ring(job, len(picked), len(ids)) if ids else "")
             left = len(ids) - len(picked)
@@ -352,6 +420,9 @@ def job_page(job: dict) -> None:
                 ui.html('<p class="ring-say">' + (f"ينقصك {left} من مهاراتها الأساسية." if picked and left else
                                                   "تعرف مهاراتها الأساسية. ابدأ مشروعًا يثبت ذلك." if not left else "اختر مهارة وشاهد الدائرة تكتمل.") + "</p>")
     ui.html(facts(job))
+    proofs(job)
+    support(job)
+    fit(job)
     missing = [s for s in shown if int(s["id"]) not in picked]
     main, side = st.columns([3, 2], gap="large")
     with main:

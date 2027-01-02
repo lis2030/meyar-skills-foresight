@@ -1,12 +1,13 @@
 """كشف المهارات للسيرة الذاتية: صفحة بالعربية وصفحة بالإنجليزية، كما صرّح بها صاحبها، ومعها دليله.
 
-الإنجليزية من أسماء ESCO أو مسارات نواة، أو مما كتبه الطالب. لا نخترع ترجمة: المهارة بلا اسم إنجليزي تظهر بالعربية ونطلبها منه.
+الإنجليزية من أسماء ESCO أو قائمة مهارات نواة، أو مما كتبه الطالب. لا نخترع ترجمة: المهارة بلا اسم إنجليزي تظهر بالعربية ونطلبها منه.
 """
 from datetime import date
 from functools import lru_cache
 from html import escape
 
-from engine import atlas, brand, hybrid, passport, paths
+from engine import atlas, brand, hybrid, passport
+from engine.catalog import FUTURE_SKILLS
 from engine.common import isolate_numbers, normalize_ar
 
 KINDS = {"project": ("مشروع", "Project"), "course": ("دورة", "Course"), "work": ("خبرة عمل أو تدريب", "Work or internship"),
@@ -26,9 +27,8 @@ _TEXT = {  # (العربية، الإنجليزية)
 
 @lru_cache(maxsize=1)
 def _english() -> dict:
-    """الاسم العربي -> الإنجليزي. أسماء مسارات نواة تسبق ESCO لأنها التي يختار منها الطالب."""
-    out = {normalize_ar(s["ar"]): s["en"] for s in atlas.skills() if s["ar"] and s["en"]}
-    return out | {normalize_ar(ar): en for p in paths.PATHS.values() for ar, en in p["en"].items() if en}
+    """الاسم العربي -> الإنجليزي."""
+    return {normalize_ar(s["ar"]): s["en"] for s in atlas.skills() if s["ar"] and s["en"]} | {normalize_ar(s["name"]): s["en"] for s in FUTURE_SKILLS}
 
 
 def english(skill: str, own: dict | None = None) -> str:

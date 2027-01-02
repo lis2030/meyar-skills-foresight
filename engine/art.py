@@ -1,6 +1,7 @@
 """رسومات نواة: عشرة مجالات، ودوائر المهن، وحلقة المهارات. كلها SVG أصلية بلا صور خارجية."""
 import json
 import math
+import textwrap
 from functools import lru_cache
 from html import escape
 
@@ -142,30 +143,33 @@ def dots(items: list, colors: list, chosen: int, rows: int = 11) -> str:
 
 
 def road(stops: list, start: str, end: str) -> str:
-    """طريق التعلم من اليمين إلى اليسار. stops: [(المهارة، سطر الوقت، تعرفها؟)]."""
+    """طريق التعلم من اليمين إلى اليسار، ويلتف إلى سطر جديد كلما زادت المحطات."""
     count = len(stops) + 2
-    gap = 1010 / (count - 1)
-    spots = [(1085 - i * gap, 70 if i % 2 else 118) for i in range(count)]
+    width = count if count <= 9 else 7
+    rows = -(-count // width)
+    gap = 1010 / (width - 1)
+    spots = []
+    for i in range(count):
+        row, at = divmod(i, width)
+        at = width - 1 - at if row % 2 else at  # السطر التالي يعود من حيث انتهى السابق
+        spots.append((1085 - at * gap, 64 + row * 186 + (0 if at % 2 else 34)))
     line = f"M{spots[0][0]:.0f} {spots[0][1]}"
-    for (a, b), (c, d) in zip(spots, spots[1:]):
-        line += f"C{(a + c) / 2:.0f} {b} {(a + c) / 2:.0f} {d} {c:.0f} {d}"
+    for i, ((a, b), (c, d)) in enumerate(zip(spots, spots[1:]), 1):
+        out = -52 if (i // width) % 2 else 52  # اللفة تخرج إلى جهة نهاية السطر
+        line += f"C{a + out:.0f} {b} {c + out:.0f} {d} {c:.0f} {d}" if i % width == 0 else f"C{(a + c) / 2:.0f} {b} {(a + c) / 2:.0f} {d} {c:.0f} {d}"
     out = (f'<path d="{line}" fill="none" stroke="#BFE3DA" stroke-width="30" stroke-linecap="round"/>'
            f'<path d="{line}" fill="none" stroke="#fff" stroke-width="2.500" stroke-dasharray="9 11"/>')
     x, y = spots[0]
     out += (f'<circle cx="{x}" cy="{y}" r="38" fill="#063B39"/><circle cx="{x}" cy="{y - 11}" r="9" fill="#fff"/><path d="M{x - 18} {y + 20}a18 18 0 0 1 36 0z" fill="#fff"/>'
-            + _text(x, y + 64, "أنت الآن", 15, "#0C2B2A", 800) + _text(x, y + 85, start, 12.5, "#4A6361", 500))
-    first = next((i for i, s in enumerate(stops) if not s[2]), -1)
-    for i, ((x, y), (name, when, known)) in enumerate(zip(spots[1:], stops)):
-        fill = "#2CC6A4" if known else "#F7C548" if i == first else "#fff"
-        out += f'<circle cx="{x:.1f}" cy="{y}" r="27" fill="{fill}" stroke="{"#F7C548" if i == first else "#2CC6A4"}" stroke-width="4"/>'
-        out += (f'<path d="M{x - 10:.1f} {y}l7 8 13-16" fill="none" stroke="#06302F" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>' if known else
-                _text(x, y + 7, str(i + 1), 20, "#06302F", 800))
-        lines = _words(name, 14)
-        out += "".join(_text(x, y + 53 + n * 19, part, 14.5, "#0C2B2A", 700) for n, part in enumerate(lines)) + _text(x, y + 54 + len(lines) * 19, when, 12.5, "#4A6361", 500)
+            + _text(x, y + 62, "أنت الآن", 15, "#0C2B2A", 800) + _text(x, y + 82, start, 12.5, "#4A6361", 500))
+    for i, ((x, y), name) in enumerate(zip(spots[1:], stops)):
+        out += f'<circle cx="{x:.1f}" cy="{y}" r="25" fill="{"#F7C548" if i == 0 else "#fff"}" stroke="{"#F7C548" if i == 0 else "#2CC6A4"}" stroke-width="4"/>' + _text(x, y + 7, str(i + 1), 19, "#06302F", 800)
+        lines = textwrap.wrap(name, 15 if width > 7 else 19, max_lines=3, placeholder="…", break_long_words=False)
+        out += f"<g><title>{escape(name)}</title>" + "".join(_text(x, y + 49 + n * 18, part, 13.5, "#0C2B2A", 700) for n, part in enumerate(lines)) + "</g>"
     x, y = spots[-1]
-    out += (f'<circle cx="{x:.1f}" cy="{y}" r="40" fill="#F7C548"/><path d="M{x - 8:.1f} {y + 20}v-40M{x - 8:.1f} {y - 19}h24l-6 8 6 8h-24" fill="none" stroke="#06302F" stroke-width="4.500" '
-            f'stroke-linecap="round" stroke-linejoin="round"/>' + _text(x, y + 66, "مشروعك", 15, "#0C2B2A", 800) + _text(x, y + 87, end, 12.5, "#4A6361", 500))
-    return f'<svg viewBox="0 0 1160 222" xmlns="http://www.w3.org/2000/svg" font-family="Cairo, Segoe UI, Tahoma, sans-serif" text-anchor="middle">{out}</svg>'
+    out += (f'<circle cx="{x:.1f}" cy="{y}" r="38" fill="#F7C548"/><path d="M{x - 8:.1f} {y + 20}v-40M{x - 8:.1f} {y - 19}h24l-6 8 6 8h-24" fill="none" stroke="#06302F" stroke-width="4.500" '
+            f'stroke-linecap="round" stroke-linejoin="round"/>' + _text(x, y + 62, end, 15, "#0C2B2A", 800))
+    return f'<svg viewBox="0 0 1160 {rows * 186 + 22}" xmlns="http://www.w3.org/2000/svg" font-family="Cairo, Segoe UI, Tahoma, sans-serif" text-anchor="middle">{out}</svg>'
 
 
 def donut(percent: int) -> str:

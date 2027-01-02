@@ -6,7 +6,7 @@ import streamlit as st
 import guide
 import ui
 import views
-from engine import art, atlas, barometer, curriculum_gap, hybrid, paths
+from engine import art, atlas, barometer, curriculum_gap, hybrid
 
 
 # ---------- المهن الهجينة ----------
@@ -22,7 +22,7 @@ def hybrid_page() -> None:
     study = left.selectbox("1. ماذا تدرس أو درست؟", list(hybrid.STUDIES), key="hy_study", format_func=lambda k: hybrid.STUDIES[k][0])
     interest = right.selectbox("2. ما المجال الذي تحبه؟", list(hybrid.INTERESTS), key="hy_interest", format_func=lambda k: hybrid.INTERESTS[k][0])
     name, gives, _ = hybrid.STUDIES[study]
-    liked, _, goal, learn = hybrid.INTERESTS[interest]
+    liked, _, goal = hybrid.INTERESTS[interest]
     found = hybrid.find(study, interest)
     with st.container(key="venn"):
         words, side = st.columns([5, 6], gap="large", vertical_alignment="center")
@@ -44,8 +44,8 @@ def hybrid_page() -> None:
         row, (target, shared, total) = max(steps, key=lambda s: s[1][1])
         ui.html(f'<div class="ladder3"><div><b>أنت الآن</b><span>{escape(name)}</span></div><div><b>{escape(row["name"])}</b><span>الخطوة الأولى الواقعية</span></div>'
                 f'<div><b>{escape(target["ar"])}</b><span>الخطوة الأبعد: {ui.counted(shared, "skill")} من مهاراتها الـ{total} موجودة في الخطوة الأولى</span></div></div>')
-    if learn in paths.PATHS:
-        st.button(f"ابنِ طريقي إلى {paths.PATHS[learn]['name']}", key="hy_path", type="primary", on_click=views.go, args=("path",), kwargs={"goal": learn})
+    target = atlas.by_english(goal)
+    st.button(f"ابنِ طريقي إلى {target['ar']}", key="hy_path", type="primary", on_click=views.go, args=("path",), kwargs={"goal": target["id"]})
     st.caption("الجمع بين الكلية والمهنة اختيار من نواة للاسترشاد، وليس شرطًا للتوظيف. المهن ومهاراتها من ESCO. بعض المهن تطلب شهادة أو ترخيصًا، فتحقق قبل أن تقرر.")
     ui.html('<h2 class="lead">جرّب تركيبة أخرى</h2>')
     picks = [("language", "ai"), ("law", "cyber"), ("library", "data"), ("education", "games"), ("society", "ux"), ("tourism", "content"), ("farm", "ai"), ("business", "data")]

@@ -26,20 +26,20 @@ STUDIES = {
     "engineering": ("هندسة", "تبني نظامًا يعمل في الواقع، وتحسب حدوده.", ("0713", "0714", "0715", "0732")),
     "computing": ("حاسبات ومعلومات", "تبرمج وتبني الأنظمة، وتحتاج مجالًا تطبقها فيه.", ("0613", "0612")),
 }
-# المجال: (الاسم، تخصصاته، المهنة الأبعد، مسار التعلم في «طريقي»)
+# المجال: (الاسم، تخصصاته، المهنة الأبعد التي يفتحها «طريقي»)
 INTERESTS = {
-    "data": ("البيانات والإحصاء", ("0542", "0612", "0541"), "data scientist", "data_science"),
-    "ai": ("الذكاء الاصطناعي", ("0613", "0542"), "artificial intelligence engineer", "ai"),
-    "code": ("البرمجة والتطبيقات", ("0613",), "software developer", "web_development"),
-    "cyber": ("الأمن السيبراني وحماية البيانات", ("0612", "0421"), "cybersecurity risk manager", "cybersecurity"),
-    "ux": ("تجربة المستخدم والتصميم", ("0211", "0212", "0613"), "user interface designer", "graphic_design"),
-    "games": ("الألعاب والرسوم المتحركة", ("0211", "0613"), "digital games developer", "game_dev"),
-    "content": ("المحتوى والتسويق الرقمي", ("0414", "0321"), "digital marketing manager", "digital_media"),
-    "learn": ("التعليم الرقمي", ("0111", "0613"), "e-learning architect", "education"),
-    "health": ("الصحة الرقمية", ("0914", "0912", "0322"), "clinical informatics manager", "medical_sciences"),
-    "place": ("الخرائط والمدن الذكية", ("0532", "0731"), "smart city consultant", ""),
-    "green": ("الطاقة والبيئة", ("0712", "0521", "0713"), "sustainability manager", ""),
-    "lead": ("إدارة المشروعات والابتكار", ("0413",), "product manager", "business_admin"),
+    "data": ("البيانات والإحصاء", ("0542", "0612", "0541"), "data scientist"),
+    "ai": ("الذكاء الاصطناعي", ("0613", "0542"), "artificial intelligence engineer"),
+    "code": ("البرمجة والتطبيقات", ("0613",), "software developer"),
+    "cyber": ("الأمن السيبراني وحماية البيانات", ("0612", "0421"), "cybersecurity risk manager"),
+    "ux": ("تجربة المستخدم والتصميم", ("0211", "0212", "0613"), "user interface designer"),
+    "games": ("الألعاب والرسوم المتحركة", ("0211", "0613"), "digital games developer"),
+    "content": ("المحتوى والتسويق الرقمي", ("0414", "0321"), "digital marketing manager"),
+    "learn": ("التعليم الرقمي", ("0111", "0613"), "e-learning architect"),
+    "health": ("الصحة الرقمية", ("0914", "0912", "0322"), "clinical informatics manager"),
+    "place": ("الخرائط والمدن الذكية", ("0532", "0731"), "smart city consultant"),
+    "green": ("الطاقة والبيئة", ("0712", "0521", "0713"), "sustainability manager"),
+    "lead": ("إدارة المشروعات والابتكار", ("0413",), "product manager"),
 }
 # الاسم في ESCO | الاسم المعروض | الكليات (* لأي كلية) | المجالات | لماذا أنت؟ | مشروع أول
 _ROWS = """

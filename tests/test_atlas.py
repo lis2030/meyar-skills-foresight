@@ -137,12 +137,25 @@ def test_specialty_pages():
     assert not app.exception and "لم نجد" in " ".join(i.value for i in app.info)
 
 
-def test_future_page_compares_one_source_only_and_opens_any_job():
-    from engine import art
-    app = _open(page="future", future_job="writer")
+def test_future_page_covers_every_occupation_and_keeps_one_source_in_the_chart():
+    from engine import art, outlook
+    app = _open(page="future")
     page = _page(app)
-    assert not app.exception and "كاتب محتوى" in page and "الرسم يضم 13 وظيفة" in page
+    assert not app.exception and "نعرض 13 وظيفة" in page and "الأسرع نموًا وتراجعًا عالميًا" in page and "2,998 مهنة" in page
+    next(t for t in app.text_input if t.key == "job_search").input("مترجم").run()
+    assert not app.exception and "مترجم فوري" in _page(app)
+    rows = [b for b in app.button if str(b.key).startswith("w_")]
+    rows[0].click().run()
+    assert app.session_state["page"] == "guide" and "مترجم" in _page(app) and "كل الأدلة المنشورة" in " ".join(e.label for e in app.expander)
+    app = _open(page="future", verdict="down", future_field="04")
+    shown = [b.key[2:] for b in app.button if str(b.key).startswith("w_")]
+    assert shown and all(outlook.ways()[i] == "down" for i in shown) and set(shown) <= {j["id"] for j in atlas.by_field()["04"]}
     assert art.horizon([("a", "مهنة", 50.0), ("b", "<x>", -20.0)], "a").count("data-id=") == 4 and "<x>" not in art.horizon([("b", "<x>", 5.0)], "")
+
+
+def test_a_near_match_is_said_to_be_near():
+    page = _page(_open(page="guide", job=atlas.by_english("blockchain developer")["id"]))
+    assert "هذه أقرب مهنة إليها" in page
 
 
 def test_ai_dots_cover_every_occupation():
@@ -182,7 +195,7 @@ def test_every_pair_gives_real_occupations():
         assert row["en"] in names and row["why"] and row["project"]
         assert set(row["studies"]) <= {"*", *hybrid.STUDIES} and set(row["interests"]) <= set(hybrid.INTERESTS), row["en"]
     for study in hybrid.STUDIES:
-        for interest, (_, _, goal, _) in hybrid.INTERESTS.items():
+        for interest, (_, _, goal) in hybrid.INTERESTS.items():
             found = hybrid.find(study, interest)
             assert found and goal in names and len({r["en"] for r in found}) == len(found)
             assert all(hybrid.to_learn(r, interest) for r in found)

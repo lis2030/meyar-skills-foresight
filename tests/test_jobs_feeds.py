@@ -261,7 +261,7 @@ def test_skills_sheet_is_bilingual_and_says_it_is_self_declared():
     page = cvsheet.html(_holder())
     arabic, english = page.split('<section lang="en"')
     assert cvsheet.DECLARED[0] in arabic and cvsheet.DECLARED[1] in english and "<b>منى" not in page and "منى &lt;b&gt;" in page
-    assert "Data Analysis" in english and "Intermediate" in english and "Sales analysis" in english and "Data analyst" in english and "تحليل مبيعات" in arabic
+    assert "Data analysis" in english and "Intermediate" in english and "Sales analysis" in english and "Data analyst" in english and "تحليل مبيعات" in arabic
     assert cvsheet.DECLARED[1] not in cvsheet.html(_holder(), (0,))
 
 

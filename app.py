@@ -13,6 +13,7 @@ import insight
 import studio
 import ui
 import views
+import way
 from engine import atlas, brand, market, store
 
 IS_ADMIN = auth.is_admin()
@@ -32,8 +33,7 @@ PAGES = {
     "creative": ("الصناعات الإبداعية", studio.render),
     "future": ("وظائف 2030", views.future_jobs),
     "ai": ("تأثير الذكاء الاصطناعي", careers.ai_jobs),
-    "trial": ("جرّب مهنة", careers.try_job),
-    "path": ("طريقي", views.my_path),
+    "path": ("طريقي", way.render),
     "passport": ("ملفي المهني", careers.my_passport),
     "board": ("وظائف متاحة", views.board),
     "university": ("للجامعات", views.for_universities),
@@ -51,12 +51,14 @@ else:
         st.session_state.pop(key, None)
 for key in [k for k in st.session_state if str(k).startswith("pr_")]:
     st.session_state[key] = st.session_state[key]  # مسودة المشروع تبقى عند فتح صفحة أخرى
-if "page" not in st.session_state:  # رابط مباشر مثل ?page=trial يصلح لرمز QR في التجربة الميدانية
+if "page" not in st.session_state:  # رابط مباشر مثل ?page=path يصلح لرمز QR في التجربة الميدانية
     st.session_state["page"] = st.query_params.get("page")
 if st.session_state["page"] == "plans":  # الاشتراكات تبويب داخل «للجامعات»، والرابط القديم يعمل
     st.session_state.update(page="university", campus=views.CAMPUS[1])
 if st.session_state["page"] == "employers":  # رابط مباشر نرسله للشركات: ?page=employers
     st.session_state.update(page="board", board_tab=views.EMPLOYER)
+if st.session_state["page"] == "trial":  # تبويب أُلغي، ورابطه القديم يفتح المهن
+    st.session_state["page"] = "guide"
 if st.session_state["page"] not in PAGES:
     st.session_state["page"] = "home"
 page = st.session_state["page"]
@@ -64,7 +66,7 @@ page = st.session_state["page"]
 MENU = [
     ("الرئيسية", [("الرئيسية", "home", {})]), ("المهن", [("المهن", "guide", {})]), ("المهن الهجينة", [("المهن الهجينة", "hybrid", {})]), ("اختر طريقك", [("اختر طريقك", "school", {})]),
     ("الصناعات الإبداعية", [("الصناعات الإبداعية", "creative", {})]), ("وظائف 2030", [("وظائف 2030", "future", {})]),
-    ("الذكاء الاصطناعي", [("تأثير الذكاء الاصطناعي", "ai", {})]), ("جرّب مهنة", [("جرّب مهنة", "trial", {})]),
+    ("الذكاء الاصطناعي", [("تأثير الذكاء الاصطناعي", "ai", {})]),
     ("طريقي", [("طريقي", "path", {})]), ("ملفي المهني", [("ملفي المهني", "passport", {})]),
     ("للجامعات", [(name, "university", {"campus": name}) for name in views.CAMPUS]),
 ]

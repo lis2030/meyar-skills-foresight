@@ -1,14 +1,15 @@
-"""صفحة الصناعات الإبداعية: الفرصة، والمسارات، وملف المشروع، ومختبر الجامعة."""
+"""صفحة الصناعات الإبداعية: المهن الإبداعية، وملف المشروع، ومختبر الجامعة."""
 from html import escape
 
 import streamlit as st
 
 import careers
+import guide
 import ui
 import views
-from engine import creative, future, passport, paths, places, store
+from engine import atlas, creative, future, passport, places, store
 
-TABS = ["الفرصة", "المسارات", "ابنِ مشروعك", "للجامعات"]
+TABS = ["المهن الإبداعية", "ابنِ مشروعك", "للجامعات"]
 
 
 def link(url: str, name: str) -> str:
@@ -16,15 +17,13 @@ def link(url: str, name: str) -> str:
 
 
 def render() -> None:
-    views.banner("الإبداع مهنة، وله سوق", "25 مسارًا إبداعيًا مرتبطة بأهداف مصر والدول العربية والعالم. اختر مسارك، واخرج بملف مشروع جاهز للتقديم.", "02")
+    views.banner("الإبداع مهنة، وله سوق", f"{len(creative.jobs())} مهنة إبداعية بمهاراتها واتجاهها. اختر مهنتك، واخرج بملف مشروع جاهز للتقديم.", "02")
+    ui.html('<div class="stats">' + _fact("600 مليون $", "صادرات الحرف اليدوية المستهدفة في مصر سنة 2030، مع 120 ألف فرصة عمل جديدة", "crafts")
+            + _fact("346 ألف", "وظيفة ثقافية تستهدفها السعودية في 2030", "saudijobs") + _fact("3.55%", "من وظائف العالم في الصناعات الثقافية والإبداعية", "unesco25") + "</div>")
     tabs = st.tabs(TABS, key="studio", on_change="rerun")
-    for tab, section in zip(tabs, (opportunity, tracks, project, campus)):
+    for tab, section in zip(tabs, (occupations, project, campus)):
         with tab:
             section()
-
-
-def _open(tab: str, **state) -> None:
-    views.go("creative", studio=tab, **state)
 
 
 def _fact(value: str, text: str, source: str) -> str:
@@ -32,66 +31,36 @@ def _fact(value: str, text: str, source: str) -> str:
     return f'<div class="stat"><b>{escape(value)}</b><span>{escape(text)}{link(url, publisher)}</span></div>'
 
 
-def opportunity() -> None:
-    for scope, name in creative.SCOPES.items():
-        ui.section(name, "building" if scope == "egypt" else "radar")
-        items = {k: s for k, s in creative.STRATEGIES.items() if s[0] == scope}
-        if items:
-            out = ""
-            for key, (_, title, value, text, source, lesson) in items.items():  # خمسة صفوف محاذاة بين البطاقات
-                publisher, _, url, _ = creative.SOURCES[source]
-                out += (f'<div class="strategy"><h3>{escape(title)}</h3><b>{escape(value)}</b><p>{escape(text)}.</p>'
-                        f'<p class="move"><b>لك أنت:</b> {escape(lesson)}</p><small>{link(url, publisher)}<span>يخدمه {len(creative.by_strategy(key))} من 25 مسارًا</span></small></div>')
-            ui.html(f'<div class="aligned n{len(items)}">{out}</div>')
-        extra = views.stat("1.7 تريليون $", "صادرات الخدمات الإبداعية في العالم سنة 2024", "unctad") if scope == "world" else ""
-        ui.html('<div class="stats">' + "".join(_fact(*f) for f in creative.FACTS[scope]) + extra + "</div>")
-    publisher, _, url, _ = creative.SOURCES["euromed"]
-    ui.html(f'<div class="notes"><p><b>الفجوة:</b> دراسة من 2023 لم تجد في مصر استراتيجية وطنية واحدة للاقتصاد الإبداعي كله، بل استراتيجيات لقطاعات مثل '
-            f'الحرف ({link(url, publisher)}). ولم نجد نحن استراتيجية أحدث منها تغطي القطاع كله.</p>'
-            '<p><b>الوجه الآخر:</b> اليونسكو تتوقع خسارة صنّاع الموسيقى 24% من إيراداتهم بحلول 2028 بسبب المحتوى المولّد آليًا. '
-            f'{link(future.SOURCES["unesco"][2], "المصدر")}. لذلك نعرض مع كل مسار الوظائف التي تكبر والتي تتراجع.</p></div>')
-    st.button("اختر مسارك", type="primary", on_click=_open, args=("المسارات",))
-
-
-def tracks() -> None:
-    left, middle, right = st.columns([11, 9, 8], vertical_alignment="bottom")
-    family = left.segmented_control("اختر العائلة", list(paths.FAMILIES), default="heritage", format_func=paths.FAMILIES.get,
-                                    key="family") or "heritage"
-    goal = right.selectbox("أو اختر هدفًا تريد خدمته", [None, *creative.STRATEGIES], key="strategy",
-                           format_func=lambda k: "كل الأهداف" if k is None else creative.STRATEGIES[k][1])
-    options = paths.creative_paths() if goal else paths.creative_paths(family)
-    if goal:
-        options = {k: options[k] for k in creative.by_strategy(goal)}
-    chosen = middle.selectbox("اختر المسار", list(options), format_func=lambda k: options[k]["name"], key=f"path_{goal or family}")
-    path = options[chosen]
-    with st.container(key="track"):
-        words, buttons = st.columns([5, 3], vertical_alignment="center")
-        words.html(f'<h3>{escape(path["name"])}</h3><div class="skills">{"".join(f"<span>{escape(s)}</span>" for s in path["skills"])}</div>')
-        with buttons:
-            a, b = st.columns([3, 2])
-            a.button("ابنِ ملف مشروع", key="track_project", type="primary", on_click=_open, args=("ابنِ مشروعك",), kwargs={"pr_path": chosen}, width="stretch")
-            b.button("ابنِ طريقي", key="track_path", on_click=views.go, args=("path",), kwargs={"goal": chosen}, width="stretch")
-    fits = "".join(f'<div><b>{escape(s[2])}</b><p><strong>{escape(s[1])}</strong> {escape(s[3])}. {link(creative.SOURCES[s[4]][2], "المصدر")}</p></div>'
-                   for s in creative.strategies(chosen))
-    towns = "".join(f"<p><b>{field}:</b> {'، '.join(found)}</p>" for field, found in creative.cities(chosen))
-    ui.html(f'<div class="pair"><div class="card"><h3>أهداف يخدمها هذا المسار</h3><div class="rows goals">{fits}</div>'
-            + (f"<h3>مدن مبدعة في مجالك ({link(places.UCCN[1], 'شبكة اليونسكو')})</h3>{towns}" if towns else "") + "</div>"
-            f'<div class="card"><h3>مشروع تبدأ به</h3><p><b>{escape(path["project"])}</b></p><h3>الشراكة الثلاثية</h3><div class="rows goals"><div><b>أنت</b><p>المبدع</p></div>'
-            f'<div><b>المكتبة</b><p>مكتبة جامعتك: المكان والمصادر</p></div><div><b>الراعي</b><p>جهات تناسب هذا المسار: {escape(path["sponsor"])}</p></div></div></div></div>')
-    ui.html("<h2>وظائف هذا المسار</h2>")
-    views.cards([views.job_card(future.JOBS[k]) for k in path["jobs"]])
-    st.caption("ربط المسارات بالأهداف اجتهاد من نواة، ولا يعني دعمًا رسميًا. فكرة الشراكة الثلاثية من توصيات الدراسة، والجهات اقتراحات وليست اتفاقات قائمة.")
+def occupations() -> None:
+    sizes = creative.sizes()
+    names = {"": f"الكل {sum(sizes.values())}", **{k: f"{name} {sizes[k]}" for k, name in creative.FAMILIES.items()}}
+    family = st.segmented_control("العائلة", list(names), default="", format_func=names.get, key="family", label_visibility="collapsed", on_change=views._from_start) or ""
+    left, right = st.columns([3, 2], vertical_alignment="bottom")
+    text = left.text_input("ابحث في المهن الإبداعية", key="creative_search", placeholder="مصور، مخرج، خزّاف، illustrator", on_change=views._from_start)
+    goal = right.selectbox("تخدم هدفًا بعينه", ["", *creative.STRATEGIES], key="strategy", format_func=lambda k: creative.STRATEGIES[k][1] if k else "كل الأهداف", on_change=views._from_start)
+    found = creative.jobs(family, goal)
+    if text.strip():
+        inside = {j["id"] for j in found}
+        found = [j for j in atlas.search(text, len(atlas.jobs())) if j["id"] in inside]
+    if found:
+        guide.paged(found, "cr")
+    else:
+        st.info("لا توجد مهنة إبداعية بهذه الشروط. جرّب اسمًا آخر، أو ابحث في صفحة «المهن».")
+    ui.html(f'<p class="source">القائمة من المجموعات التي يعدّها {link(creative.FRAME[1], creative.FRAME[0])} ثقافية، ومعها فنيو الصوت والصورة من قائمة يوروستات. '
+            f"التقسيم إلى عائلات واستبعاد {len(creative._LEFT)} مهنة تشغيل وإصلاح من نواة.</p>")
 
 
 START = {"pr_place": creative.GOVERNORATES[0], "pr_markets": ["local"], "pr_start": 5000, "pr_price": 250, "pr_cost": 150}
 
 
 def _sync() -> tuple:
-    """يحدّث الخانات التي كتبتها نواة عند تغيير المسار أو المحافظة، ولا يلمس ما كتبه المستخدم."""
+    """يحدّث الخانات التي كتبتها نواة عند تغيير المهنة أو المحافظة، ولا يلمس ما كتبه المستخدم."""
     state = st.session_state
-    for key, value in {**START, "pr_path": next(iter(paths.creative_paths()))}.items():
+    for key, value in START.items():
         state.setdefault(key, value)
-    now, before = (state["pr_path"], state["pr_place"]), state.get("pr_auto", {})
+    if not creative.is_creative(state.get("pr_path")):
+        state["pr_path"] = creative.jobs()[0]["id"]
+    now, before = (creative.kind(state["pr_path"]), state["pr_place"]), state.get("pr_auto", {})
     if state.get("pr_auto_for") != now:
         fresh = {"unique": places.advantage(now[1], now[0])}
         if state.get("pr_example"):
@@ -100,12 +69,12 @@ def _sync() -> tuple:
             if state.get(f"pr_{field}", "") in ("", before.get(field)):
                 state[f"pr_{field}"] = value
         state.update(pr_auto=fresh, pr_auto_for=now)
-    return now
+    return state["pr_path"], now[1]
 
 
 def _example() -> None:
     state = st.session_state
-    fresh = places.example(state["pr_place"], state["pr_path"])
+    fresh = places.example(state["pr_place"], creative.kind(state["pr_path"]))
     state.update({f"pr_{k}": v for k, v in fresh.items()}, pr_auto=fresh, pr_example=True)
 
 
@@ -130,21 +99,22 @@ def place_facts(place: str) -> str:
 
 
 def project() -> None:
-    options = paths.creative_paths()
+    options = {j["id"]: j for j in creative.jobs()}
     path, place = _sync()
+    kind = creative.kind(path)
     left, right = st.columns([3, 2], gap="large")
     with left:
         a, b = st.columns(2)
         a.button("املأ بمثال جاهز", icon=":material/auto_awesome:", on_click=_example, key="fill_example", width="stretch",
-                 help="مثال كامل يناسب المسار والمحافظة، وتعدّله كما تريد")
+                 help="مثال كامل يناسب المهنة والمحافظة، وتعدّله كما تريد")
         b.button("ابدأ من جديد", icon=":material/restart_alt:", on_click=_clear, key="clear_project", width="stretch")
         a, b = st.columns(2)
-        a.selectbox("المسار", list(options), format_func=lambda k: options[k]["name"], key="pr_path")
+        a.selectbox(f"المهنة ({len(options)})", list(options), format_func=lambda k: atlas.label(options[k]), key="pr_path")
         b.selectbox("المحافظة", creative.GOVERNORATES, key="pr_place")
-        name = st.text_input("اسم المشروع", key="pr_name", max_chars=80, placeholder=places.example(place, path)["name"])
+        name = st.text_input("اسم المشروع", key="pr_name", max_chars=80, placeholder=places.example(place, kind)["name"])
         problem = st.text_area("ما المشكلة، ومن يعاني منها؟", key="pr_problem", max_chars=500, height=80,
-                               placeholder="مثال: " + places.problem(place, path))
-        idea = st.text_area("فكرتك في سطرين", key="pr_idea", max_chars=500, height=80, placeholder=options[path]["project"])
+                               placeholder="مثال: " + places.problem(place, kind))
+        idea = st.text_area("فكرتك في سطرين", key="pr_idea", max_chars=500, height=80, placeholder=creative.start(path)["project"])
         unique = st.text_area("ما الذي يميز مكانك؟", key="pr_unique", max_chars=400, height=80,
                               placeholder="حرفة أو حكاية أو موقع أو لهجة")
         if place in places.PLACES:
@@ -173,7 +143,8 @@ def project() -> None:
             ui.html(f'<div class="answer up"><small>نقطة التعادل</small><b>{money["units"]:,} وحدة</b>'
                     f'<span>بعدها يبدأ الربح: {money["margin"]:,} جنيه من كل وحدة ({money["share"]}% من السعر).</span></div>')
         ui.section("أهداف تذكرها في تقديمك", "radar")
-        ui.html('<div class="chips">' + "".join(ui.pill(s[1], "info") for s in creative.strategies(path)) + "</div>")
+        ui.html('<ul class="serve">' + "".join(f"<li>مشروعك يخدم <b>{escape(s[1])}</b>: {escape(s[2])} {escape(s[3])}. {link(creative.SOURCES[s[4]][2], 'المصدر')}</li>" for s in creative.strategies(path)) + "</ul>")
+        st.caption("السطور جاهزة للنسخ، وهي في الملف الذي تنزّله. الربط من نواة ولا يعني دعمًا رسميًا.")
         with st.expander("احمِ حقوقك قبل النشر"):
             ui.html("<ul>" + "".join(f"<li>{escape(r)}</li>" for r in creative.RIGHTS) + "</ul>")
     ui.section("خطة 90 يومًا", "route")
@@ -181,7 +152,7 @@ def project() -> None:
     a, b = st.columns(2)
     a.download_button("نزّل ملف المشروع", creative.dossier_html(data), "creative_project.html", "text/html", type="primary",
                       icon=":material/download:", width="stretch")
-    title = name.strip() or options[path]["name"]
+    title = name.strip() or options[path]["ar"]
     b.button("أضفه إلى ملفي المهني", on_click=_keep, args=(title,), width="stretch")
     if st.session_state.get("pr_kept") == f"مشروع: {title}":
         a, b = st.columns([3, 2], vertical_alignment="center")
@@ -192,10 +163,10 @@ def project() -> None:
 
 def campus() -> None:
     ui.html('<div class="card pad"><h3>مختبر الإبداع في مكتبة الجامعة</h3><p>المكتبة عندها المكان والمصادر، والطلاب عندهم الموهبة، والجهات تبحث عن محتوى '
-            'ومنتجات. اختر المسارات المناسبة لكلياتك، وخذ خطة سنة بمؤشرات تقاس.</p></div>')
-    options = paths.creative_paths()
-    chosen = st.multiselect("اختر حتى 4 مسارات", list(options), default=["digital_heritage", "creative_marketing"], max_selections=4,
-                            format_func=lambda k: options[k]["name"], key="hub_paths", placeholder="اختر مسارًا")
+            'ومنتجات. اختر المهن المناسبة لكلياتك، وخذ خطة سنة بمؤشرات تقاس.</p></div>')
+    options = {j["id"]: j for j in creative.jobs()}
+    chosen = st.multiselect("اختر حتى 4 مهن", list(options), default=[atlas.by_english(n)["id"] for n in ("cultural archive manager", "graphic designer")], max_selections=4,
+                            format_func=lambda k: atlas.label(options[k]), key="hub_paths", placeholder="اختر مهنة")
     if not chosen:
         return
     ui.table(["المرحلة", "العمل", "المؤشر المقترح"], [[escape(v) for v in row.values()] for row in creative.hub_plan(chosen)])
@@ -205,4 +176,11 @@ def campus() -> None:
                            type="primary", icon=":material/download:")
     else:
         st.button("اشترك لتنزيل المقترح باسم جامعتك", on_click=views.go, args=("plans",))
+    with st.expander("أرقام وخطط منشورة تدعم مقترحك"):
+        for scope, name in creative.SCOPES.items():
+            plans = "".join(_fact(s[2], f"{s[1]}: {s[3]}", s[4]) for s in creative.STRATEGIES.values() if s[0] == scope)
+            ui.html(f'<h3>{name}</h3><div class="stats">{plans}' + "".join(_fact(*f) for f in creative.FACTS[scope]) + "</div>")
+        publisher, _, url, _ = creative.SOURCES["euromed"]
+        ui.html(f'<p><b>الفجوة:</b> دراسة من 2023 لم تجد في مصر استراتيجية وطنية واحدة للاقتصاد الإبداعي كله، بل استراتيجيات لقطاعات مثل الحرف ({link(url, publisher)}). ولم نجد أحدث منها تغطي القطاع كله.</p>'
+                f'<p><b>الوجه الآخر:</b> اليونسكو تتوقع خسارة صنّاع الموسيقى 24% من إيراداتهم بحلول 2028 بسبب المحتوى المولّد آليًا ({link(future.SOURCES["unesco"][2], "المصدر")}).</p>')
     st.caption("المؤشرات أهداف مقترحة للنقاش، وليست نتائج محققة.")

@@ -2,7 +2,7 @@
 import pytest
 
 import config
-from engine import adskills, craft_art, crafts, paths
+from engine import adskills, atlas, craft_art, crafts
 
 
 def _open(**state):
@@ -23,7 +23,7 @@ def test_twelve_crafts_are_complete_and_half_are_creative():
     found = crafts.all_crafts()
     assert len(found) == 12 and sum(c["family"] == "art" for c in found.values()) == 6
     for c in found.values():
-        assert all(c[k] for k in ("day", "kit", "safe", "first")) and c["plus"] and all(goal in paths.PATHS and len(jobs) == 2 for *_, jobs, goal in c["plus"]) and 3 <= len(c["steps"]) <= 6
+        assert all(c[k] for k in ("day", "kit", "safe", "first")) and c["plus"] and all(atlas.by_english(goal) and len(jobs) == 2 for *_, jobs, goal in c["plus"]) and 3 <= len(c["steps"]) <= 6
         assert crafts.openings(c, [{"title": c["name"]}]), c["name"]
 
 
@@ -55,8 +55,8 @@ def test_four_doors_open_and_university_path_still_works():
     _press(app, "road_page_craft")
     _press(app, "craft_pottery")
     assert not app.exception and "خزّاف" in _page(app)
-    _press(app, "plus_pottery_industrial_design")
-    assert not app.exception and app.session_state["page"] == "path" and app.session_state["goal"] == "industrial_design"
+    _press(app, "plus_pottery_0")
+    assert not app.exception and app.session_state["page"] == "path" and app.session_state["goal"] == atlas.by_english("ceramicist")["id"]
 
 
 @pytest.mark.parametrize("craft", list(crafts.all_crafts()))

@@ -117,6 +117,30 @@ def _first(job: dict) -> tuple:
 
 
 @lru_cache(maxsize=1)
+def common_first() -> list:
+    return sorted(jobs().values(), key=_first)
+
+
+@lru_cache(maxsize=1)
+def _twins() -> set:
+    return {name for name, n in Counter(job["ar"] for job in jobs().values()).items() if n > 1}
+
+
+def label(job: dict) -> str:
+    """الاسم في القوائم. المهنتان بالاسم نفسه يميزهما الاسم الإنجليزي."""
+    return f'{job["ar"]} ({job["en"]})' if job["ar"] in _twins() else job["ar"]
+
+
+@lru_cache(maxsize=1)
+def size() -> dict:
+    """أعداد الدليل كما هي في البيانات، فلا يُكتب رقم باليد."""
+    used = {s for job in jobs().values() for s in (*job["must"], *job["extra"])}
+    each = sorted(len(job["must"]) for job in jobs().values())
+    return {"jobs": len(jobs()), "specialties": len(by_specialty()), "skills": len(used), "must": each[len(each) // 2],
+            "tools": len({t for job in jobs().values() for t in job["tools"]})}
+
+
+@lru_cache(maxsize=1)
 def by_field() -> dict:
     """كود المجال العريض -> مهنه. المهن الشائعة بين الطلاب أولًا."""
     out = {}
@@ -145,18 +169,6 @@ def europe(job: dict) -> tuple | None:
     """(الدرجة من 4، الكلمة، النغمة) للمجموعة الأوسع التي تنتمي إليها المهنة."""
     level = EUROPE.get(job["isco"][:2])
     return (level, *EXPANSION[level]) if level else None
-
-
-def agreement(job: dict) -> str:
-    """حكم نواة: هل يقول المصدران الشيء نفسه؟"""
-    us, eu = trend(job), europe(job)
-    if not us or not eu:
-        return ""
-    if us["tone"] == "up" and eu[2] == "up":
-        return "المصدران الأمريكي والأوروبي يتفقان: الطلب يكبر."
-    if us["tone"] != "up" and eu[2] != "up":
-        return "المصدران الأمريكي والأوروبي يتفقان: لا تتوقع نموًا كبيرًا."
-    return "المصدران الأمريكي والأوروبي يختلفان، فاقرأ الرقمين قبل أن تقرر."
 
 
 # ---------- التخصصات ----------
@@ -248,6 +260,42 @@ def must(job: dict, limit: int | None = None) -> list:
     return [skills()[s] for s in ordered[:limit]]
 
 
+def extra(job: dict, limit: int | None = None) -> list:
+    """المهارات الاختيارية، الأخص بالمهنة أولًا."""
+    ordered = sorted(job["extra"], key=lambda s: (_spread()[s] or 999, s))
+    return [skills()[s] for s in ordered[:limit]]
+
+
+def doing(job: dict, limit: int = 6) -> list:
+    """ما يفعله صاحب المهنة: المهارات العملية دون المعارف، الأخص أولًا."""
+    return [s for s in must(job) if s["kind"] == "s"][:limit]
+
+
+@lru_cache(maxsize=1)
+def _used() -> list:
+    spread = Counter(s for job in jobs().values() for s in (*job["must"], *job["extra"]))
+    return [(skills()[i], spread[i], skills()[i]["search"].split("|")) for i in spread]
+
+
+def find_skills(text: str, limit: int = 10) -> list:
+    """بحث في كل مهارات المهن بالعربية أو الإنجليزية: الاسم نفسه، ثم بدايته، ثم كل الكلمات."""
+    said = " ".join(normalize_ar(text).split())
+    if len(said) < 2:
+        return []
+    words, found = said.split(), []
+    for skill, spread, names in _used():
+        best = min((0 if n == said else 1 if n.startswith(said) else 2 for n in names if all(w in n for w in words)), default=None)
+        if best is not None:
+            found.append((best, -spread, skill["id"], skill))
+    return [s for *_, s in sorted(found, key=lambda f: f[:3])[:limit]]
+
+
+@lru_cache(maxsize=8)
+def popular_skills(limit: int = 300) -> list:
+    return [s["ar"] for s, *_ in sorted(_used(), key=lambda u: -u[1])[:limit]]
+
+
+@lru_cache(maxsize=4096)
 def by_english(name: str) -> dict:
     return next(job for job in jobs().values() if job["en"] == name)
 
