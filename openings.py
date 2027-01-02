@@ -14,7 +14,7 @@ import views
 from engine import adskills, crafts, future, market, paths, store
 from engine.thesaurus_search import redact_contacts
 
-PAGE = 24
+PAGE = 12
 OWN = "nawa"  # إعلانات أصحاب الأعمال على نواة
 SORTS = {"fit": "الأقرب لمهاراتي", "new": "الأحدث", "closing": "تُغلق قريبًا"}
 LEVELS = {"all": "كل المستويات", "entry": "تناسب حديثي التخرج", "mid": "تحتاج خبرة", "senior": "خبرة متقدمة"}

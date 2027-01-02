@@ -95,7 +95,7 @@ def waiting_posts() -> None:
                 st.warning(flag)
             facts = (("البريد", f"{p['email']} ({'أثبت صاحبه ملكيته' if p['email_ok'] else 'لم نتحقق منه'})"), ("الموقع", p["website"] or "لم يُذكر"), ("المكان", f"{config.COUNTRIES[p['country'].upper()]}، {p['city']}"),
                      ("الخبرة", employers.YEARS.get(p["years"], "لم تُحدد")), ("يُغلق", p["closes"]), ("التقديم", p["link"]))
-            ui.html('<dl class="facts">' + "".join(f"<dt>{k}</dt><dd><bdi>{escape(v)}</bdi></dd>" for k, v in facts) + f'</dl><p class="adtext" dir="auto">{escape(p["text"])}</p>')
+            ui.html('<dl class="sheet">' + "".join(f"<dt>{k}</dt><dd><bdi>{escape(v)}</bdi></dd>" for k, v in facts) + f'</dl><p class="adtext" dir="auto">{escape(p["text"])}</p>')
             st.caption("المهارات التي راجعها صاحب العمل: " + ("، ".join(json.loads(p["skills"] or "[]")) or "لا شيء"))
             left, right = st.columns(2)
             known = left.checkbox("وثّق الشركة", value=bool(p["verified"]), key=f"post_ok_{p['id']}", help="بعد أن تتأكد منها بنفسك: تظهر بجانب إعلاناتها «شركة موثّقة»، وتُنشر إعلاناتها التالية فورًا بلا مراجعة.")
@@ -135,7 +135,7 @@ def accounts() -> None:
             return
         e = rows[who]
         facts = (("البريد", f"{e['email']} ({'أثبت صاحبه ملكيته' if e['email_ok'] else 'لم نتحقق منه'})"), ("الموقع", e["website"] or "لم يُذكر"), ("الدخول", "بكلمة مرور" if e["login"] else "حساب قديم بالكود"), ("منذ", e["created"]))
-        ui.html('<dl class="facts">' + "".join(f"<dt>{k}</dt><dd><bdi>{escape(v)}</bdi></dd>" for k, v in facts) + "</dl>")
+        ui.html('<dl class="sheet">' + "".join(f"<dt>{k}</dt><dd><bdi>{escape(v)}</bdi></dd>" for k, v in facts) + "</dl>")
         a, b = st.columns(2)
         if a.button("ألغِ التوثيق" if e["verified"] else "وثّق الشركة", key=f"account_ok_{who}", type="secondary" if e["verified"] else "primary", width="stretch"):
             store.verify_employer(who, not e["verified"])

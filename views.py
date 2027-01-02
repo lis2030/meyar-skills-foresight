@@ -11,7 +11,7 @@ import streamlit as st
 import config
 import ui
 from engine.common import normalize_ar
-from engine import adskills, art, atlas, careerjet, creative, curriculum_gap, exposure, future, horizon, isced, jobs_sheet, jooble, mailer, paths, program, remote, research, store
+from engine import adskills, art, atlas, careerjet, crafts, creative, curriculum_gap, exposure, future, horizon, isced, jobs_sheet, jooble, mailer, paths, program, remote, research, store
 from engine.catalog import COURSE_EXAMPLES, FUTURE_SKILLS
 from engine.excel_exporter import safe_cell
 
@@ -134,7 +134,6 @@ def outlook_link() -> str:
 
 
 def after_school() -> None:
-    title("بعد الثانوية العامة", "للطالب وولي الأمر: كيف قد يبدو السوق يوم التخرج، لا يوم التنسيق.")
     with st.expander("لا أعرف أي كلية تناسبني: مقياس الميول (دقيقتان)", expanded=bool(st.session_state.get("quiz_open"))):
         quiz()
     left, right = st.columns([2, 3])
@@ -852,7 +851,7 @@ def local_jobs() -> None:
 # ---------- الاشتراكات ----------
 def plans() -> None:
     title("الاشتراكات", "المعلومات الأساسية مجانية للطلاب دائمًا. الاشتراك للمؤسسات.")
-    ui.html(f'<div class="free">{ui.picture(art.plan("student"), "")}<div><h3>الطلاب وأولياء الأمور</h3><p>المهن والتخصصات، وبعد الثانوية، ووظائف 2030، '
+    ui.html(f'<div class="free">{ui.picture(art.plan("student"), "")}<div><h3>الطلاب وأولياء الأمور</h3><p>المهن والتخصصات، واختيار الطريق، ووظائف 2030، '
             'ومسار التعلم، والدليل السنوي، وإعلانات الوظائف عند نشرها.</p></div><b>مجاني دائمًا</b></div><div class="plans">'
             + "".join(f'<div class="{key}">{ui.picture(art.plan(key), "")}<h3>{escape(name)}</h3><p>{escape(text)}.</p></div>' for key, (name, text) in store.PLANS.items())
             + '</div><p class="sub">قيمة الاشتراك حسب حجم المؤسسة.</p>')
@@ -940,7 +939,7 @@ def evidence() -> None:
     ui.section("كل المصادر", "layers")
     ui.table(["الجهة", "المصدر", "النطاق"], [
         [escape(p), f'<a href="{escape(u)}" target="_blank" rel="noopener">{escape(t)}</a>', escape(s)]
-        for p, t, u, s in [*{**future.SOURCES, **{k: v for k, v in horizon.SOURCES.items() if k != "eces1"}}.values(), *creative.SOURCES.values()]])
+        for p, t, u, s in [*{**future.SOURCES, **{k: v for k, v in horizon.SOURCES.items() if k != "eces1"}}.values(), *creative.SOURCES.values(), *((*v, "مصر، الحرف والتعليم الفني") for v in crafts.SOURCES.values())]])
     ui.section("أبحاث علمية حسب الوظيفة", "search")
     key = st.selectbox("الوظيفة", list(future.JOBS), format_func=lambda k: future.JOBS[k]["name"], key="paper_job")
     papers = research.load_papers().get(key, [])

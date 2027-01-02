@@ -131,7 +131,7 @@ def home() -> None:
         with st.container(key="ads"):
             head, more = st.columns([4, 1], vertical_alignment="center")
             with head:
-                ui.html(f'<h2>وظائف متاحة الآن</h2><p class="sub">بجانب كل إعلان: إلى أين تتجه هذه الوظيفة.</p>')
+                ui.html(f'<h2>وظائف متاحة الآن</h2><p class="sub">من صفحات توظيف الشركات، ومن أصحاب الأعمال مباشرة.</p>')
             more.button("كل الوظائف", key="ads_more", on_click=go, args=("board",), type="primary", width="stretch")
             ui.html('<div class="ads">' + "".join(
                 f'<div><b>{escape(i["title"])}</b><span>{escape("، ".join(x for x in (i["company"], i["place"]) if x))}</span></div>' for i in ads) + "</div>")

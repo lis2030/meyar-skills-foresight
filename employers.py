@@ -203,7 +203,7 @@ def _leave() -> None:
 
 def profile(me: dict) -> None:
     facts = (("البريد", f"{me['email']} ({'تحققنا منه' if me['email_ok'] else 'لم نتحقق منه بعد'})"), ("الموقع", me["website"] or "لم يُذكر"), ("الباقة", "مجانية"), ("منذ", me["created"]))
-    ui.html('<dl class="facts">' + "".join(f"<dt>{k}</dt><dd><bdi>{escape(v)}</bdi></dd>" for k, v in facts) + "</dl>")
+    ui.html('<dl class="sheet">' + "".join(f"<dt>{k}</dt><dd><bdi>{escape(v)}</bdi></dd>" for k, v in facts) + "</dl>")
     if not me["email_ok"] and _prove(me["email"]):
         store.confirm_email(me["id"], me["email"])
         st.rerun()

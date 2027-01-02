@@ -2,7 +2,7 @@
 import pytest
 
 import config
-from engine import adskills, crafts, paths
+from engine import adskills, craft_art, crafts, paths
 
 
 def _open(**state):
@@ -23,7 +23,7 @@ def test_twelve_crafts_are_complete_and_half_are_creative():
     found = crafts.all_crafts()
     assert len(found) == 12 and sum(c["family"] == "art" for c in found.values()) == 6
     for c in found.values():
-        assert all(c[k] for k in ("day", "kit", "safe", "first")) and c["plus"] and all(goal in paths.PATHS for _, _, goal in c["plus"])
+        assert all(c[k] for k in ("day", "kit", "safe", "first")) and c["plus"] and all(goal in paths.PATHS and len(jobs) == 2 for *_, jobs, goal in c["plus"]) and 3 <= len(c["steps"]) <= 6
         assert crafts.openings(c, [{"title": c["name"]}]), c["name"]
 
 
@@ -39,7 +39,8 @@ def test_numbers_come_from_the_data_and_bad_news_is_not_hidden():
 
 def test_every_way_names_a_real_source():
     for ways in crafts.WAYS.values():
-        for _, _, keys in ways:
+        for icon, _, _, keys in ways:
+            assert craft_art.draw(icon, "prep").startswith("<svg")
             assert all(k in crafts.SOURCES for k in keys)
     assert all(url.startswith("https://") for _, _, url in crafts.SOURCES.values())
 
@@ -50,12 +51,12 @@ def test_four_doors_open_and_university_path_still_works():
     _press(app, "road_page_general")
     assert "التخرج المتوقع" in _page(app)
     _press(app, "road_page_prep")
-    assert not app.exception and "التلمذة الصناعية" in _page(app) and "متوقفة" in app.warning[0].value
+    assert not app.exception and "التلمذة الصناعية" in _page(app) and "متوقفة" in _page(app)
     _press(app, "road_page_craft")
     _press(app, "craft_pottery")
     assert not app.exception and "خزّاف" in _page(app)
-    _press(app, "plus_pottery_photography")
-    assert not app.exception and app.session_state["page"] == "path" and app.session_state["goal"] == "photography"
+    _press(app, "plus_pottery_industrial_design")
+    assert not app.exception and app.session_state["page"] == "path" and app.session_state["goal"] == "industrial_design"
 
 
 @pytest.mark.parametrize("craft", list(crafts.all_crafts()))
@@ -67,7 +68,7 @@ def test_every_craft_page_opens(craft):
 def test_home_doors_lead_to_the_page():
     app = _open(page="home")
     _press(app, "road_home_diploma")
-    assert not app.exception and app.session_state["page"] == "school" and "ثلاث طرق بعد الدبلوم" in _page(app)
+    assert not app.exception and app.session_state["page"] == "school" and "بعد الدبلوم: شهادتك بداية" in _page(app)
 
 
 def test_break_even_is_right_and_refuses_a_losing_price():
@@ -76,7 +77,7 @@ def test_break_even_is_right_and_refuses_a_losing_price():
     for key, value in (("shop_start", 12000), ("shop_month", 3000), ("shop_price", 250), ("shop_cost", 100)):
         app.number_input(key=key).set_value(value)
     app.run()
-    assert not app.exception and "20 عملًا في الشهر" in _page(app) and "27 عملًا" in _page(app)
+    assert not app.exception and "<b>20</b><span>عملًا في الشهر" in _page(app) and "<strong>27</strong>" in _page(app)
 
 
 def test_craft_jobs_are_workers_not_engineers_and_open_filtered():
@@ -92,3 +93,20 @@ def test_craft_ads_are_understood():
     assert {"التركيبات الكهربائية", "أنظمة الطاقة الشمسية"} <= set(found)
     assert adskills.field("كهربائي") == "engineering" and adskills.field("Welder") == "engineering" and adskills.field("نجار أثاث") == "engineering"
     assert "اللحام" in adskills.skills("MIG and TIG welding") and "النجارة" in adskills.skills("carpentry skills")
+
+
+def test_every_craft_and_door_has_its_own_picture():
+    import xml.etree.ElementTree as tree
+    seen = set()
+    for key in [*crafts.all_crafts(), *crafts.ROADS]:
+        tree.fromstring(craft_art.draw(key))
+        seen.add(craft_art.draw(key))
+        assert craft_art.back(key).startswith("#")
+    tree.fromstring(craft_art.medal("wood"))
+    tree.fromstring(craft_art.roads([(k, v[0]) for k, v in crafts.ROADS.items()]))
+    assert len(seen) == 16
+
+
+def test_style_names_are_not_reused_between_job_facts_and_company_sheets():
+    css = (config.ROOT / "assets" / "style.css").read_text(encoding="utf-8")
+    assert css.count("\n.facts {") == 1 and ".sheet dt" in css  # تكرار الاسم أفسد بطاقات المهنة مرة
